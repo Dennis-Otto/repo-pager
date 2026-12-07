@@ -16,6 +16,9 @@ Coding agents find these rules in short in [AGENTS.md](AGENTS.md), with the file
 - Keep *Allow edits by maintainers* on for a pull request from a fork. Without it the branch bot can't bring the pull request up to date, and a person has to.
 - Name the issue that a pull request fixes with `Fixes #123` in its description. The issue stays open until a release ships the fix and then closes with a link to the release; a fix whose type makes no release, such as `docs`, `ci` or `chore`, closes it at once with a line that says so.
 
+<!-- The text of this project about its requirements for changes starts below this line, and every update of the blueprint keeps it. -->
+<!-- The text of this project about its requirements for changes ends above this line. -->
+
 ## Tests
 
 New functionality comes with tests in the automated test suite, in the same pull request, and so does every change of behavior. A bug fix comes with a test that fails without the fix, so that the bug can't return unnoticed. `scripts/check.sh` fails when a line, a branch or a function of the code runs in no test. The tests run in workerd, the runtime of Cloudflare Workers, with the bindings of `wrangler.jsonc`, through the [Vitest integration of Cloudflare](https://developers.cloudflare.com/workers/testing/vitest-integration/), and `npm run dev` runs the Worker on your machine.
@@ -151,6 +154,9 @@ node .github/a11y/check.mjs site
 ```
 
 One page the website writes by itself: *Automation*, which the hooks of the blueprint make from `.github/workflows/` at every build, in English and, on a website in German, in German too. It shows every workflow with the comment at its top and what starts it, each schedule in words, the checks that `main` requires and the environments and secrets that each one uses, so a new workflow says there what it does once its comment does. A page `docs/automation.md` of your own takes its place.
+
+<!-- The text of this project about its website starts below this line, and every update of the blueprint keeps it. -->
+<!-- The text of this project about its website ends above this line. -->
 
 ## Pages in one column
 
