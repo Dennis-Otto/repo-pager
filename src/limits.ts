@@ -47,11 +47,7 @@ export const LIMITS = {
 
 /** A daily limit that the runtime refuses an operation over, as an error says it. */
 export type Limit =
-  | "kvReads"
-  | "kvWrites"
-  | "kvDeletes"
-  | "kvLists"
-  | "objects";
+  "kvReads" | "kvWrites" | "kvDeletes" | "kvLists" | "objects";
 
 /** The text of each limit in the catalogs. */
 const NAMES: Readonly<Record<Limit, Phrase>> = {
