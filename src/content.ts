@@ -71,9 +71,7 @@ export function excerpt(body: string | null | undefined): string | undefined {
 
 /** A line of the notes of a release: a heading, such as Features, an item below it, or a text. */
 export type NoteLine =
-  | { heading: string }
-  | { item: string }
-  | { text: string };
+  { heading: string } | { item: string } | { text: string };
 
 /** The notes of a release, as many lines as its message shows. */
 export interface ReleaseNotes {
