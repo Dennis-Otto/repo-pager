@@ -16,7 +16,7 @@ bash scripts/check.sh
 On Windows, run them in Git Bash. While you work, the quicker steps of the checks:
 
 - `npm test`: the tests in workerd, the runtime of Cloudflare Workers, with every line, branch and function covered.
-- `npx --no -- biome check --write .`: the format of the code, and the fixes that Biome can make for its rules.
+- `npx --no -- biome check --write .`: the format of the code, and the fixes that Biome can make for its rules; it leaves out the files of the blueprint, which the check *lint* checks with the Biome of the blueprint.
 - `npm run typecheck`: the types, in the strict mode of the compiler, after Wrangler wrote those of `wrangler.jsonc`.
 - `npm run build`: the Worker, bundled as Cloudflare bundles it, without an upload.
 - `npm run dev`: the Worker on your machine. Its secrets live in Cloudflare, set with `npx wrangler secret put NAME`, and those of `npm run dev` in `.dev.vars`, which git ignores: never in the repository.
