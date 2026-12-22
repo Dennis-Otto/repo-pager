@@ -1,5 +1,8 @@
 # Kosten
 
+<!-- Lists inside lists take four spaces here: the website shows fewer as one flat list. -->
+<!-- markdownlint-configure-file { "MD007": { "indent": 4 } } -->
+
 Der Pager läuft im kostenlosen Plan von Cloudflare, dessen Limits pro Tag zählen und um 00:00 UTC zurückgesetzt werden. Diese Seite sagt, was jedes Limit ist, was jede Art von Ereignis kostet und wie weit ein voller Tag einer echten Flotte von Repositorys unter ihnen bleibt. `test/costs.test.ts` misst jede Zahl hier durch den Worker, wie Cloudflare ihn ausführt, und schlägt fehl, wenn eine Änderung eine Art von Ereignis teurer macht oder der Tag nicht mehr passt.
 
 ## Die Limits des kostenlosen Plans
@@ -14,10 +17,9 @@ Der Pager läuft im kostenlosen Plan von Cloudflare, dessen Limits pro Tag zähl
 | Schreibzugriffe auf Workers KV | 1.000 | [Workers KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
 | Löschungen in Workers KV | 1.000 | [Workers KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
 | Auflistungen von Workers KV | 1.000 | [Workers KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
-| Ereignisse von Workers Logs | 200.000 | [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) |
-| Aufnahme von Observability, die Ereignisse von Workers Logs und die Traces zusammen, ab 2026-12-01 | 0,5 GB | [Observability pricing](https://developers.cloudflare.com/observability/pricing/) |
+| Aufnahme von Observability, die Ereignisse von Workers Logs und die Traces zusammen | 0,5 GB | [Observability pricing](https://developers.cloudflare.com/observability/pricing/) |
 
-Jedes Ereignis, das GitHub zustellt, jedes Update von Telegram und jeder Lauf des Zeitplans ist eine Anfrage an den Worker. Über diesem Limit beantwortet Cloudflare jede Anfrage mit seinem Fehler 1027, bevor der Worker läuft, was der tägliche *Health*-Check des Steuer-Repositorys als 429 sieht. Über jedem anderen Limit scheitert der Zugriff im Worker: Der Pager sagt es dir dann einmal an diesem Tag in Telegram, soweit er noch kann, und seine Antwort an den Health-Check trägt das Limit in ihrem Feld `limit` (`src/limits.ts`). Ein Ereignis, das gescheitert ist, kommt mit dem Zeitplan erneut, sobald das Limit zurückgesetzt ist, wie [So arbeitet er](how-it-works.md#wenn-ein-ereignis-scheitert) beschreibt.
+Jedes Ereignis, das GitHub zustellt, jedes Update von Telegram und jeder Lauf des Zeitplans ist eine Anfrage an den Worker. Über diesem Limit beantwortet Cloudflare jede Anfrage mit seinem Fehler 1027, bevor der Worker läuft, was der tägliche *Health*-Check des Steuer-Repositorys als 429 sieht. Über jedem anderen Limit scheitert der Zugriff im Worker: Der Pager sagt es dir dann einmal an diesem Tag in Telegram, soweit er noch kann, und seine Antwort an den Health-Check trägt das Limit in ihrem Feld `limit` (`src/limits.ts`). Ein Ereignis, das gescheitert ist, kommt mit dem Zeitplan erneut, sobald das Limit zurückgesetzt ist, wie [So arbeitet er](how-it-works.de.md#wenn-ein-ereignis-scheitert) beschreibt.
 
 ## Was jede Art von Ereignis kostet
 
@@ -33,10 +35,15 @@ Der Worker prüft die Signatur einer Zustellung und liest die Regeln selbst, sod
 | Ein Lauf eines Pull Requests, der scheiterte | 1 | 0 | 0 | 0 |
 | Ein Lauf eines Tags oder eines Branches ohne Pull Request, der scheiterte oder grün wurde, etwa die Prüfung eines Releases | 1 | 1 | 2 | 0 |
 | Ein Lauf eines Releases, das noch nicht gemergt werden kann | 1 | 1 | 0 | 0 |
-| Ein Pull Request oder ein Kommentar des Maintainers oder eines Bots | 1 | 0 | 0 | 0 |
-| Eine Zustellung von *Workflow run* oder *Check run*, von einer App, die sie noch hat | 1 | 0 | 0 | 0 |
+| Ein Pull Request des Maintainers oder eines Bots, außer seinem Ende | 1 | 0 | 0 | 0 |
+| Das Ende eines Pull Requests des Maintainers oder eines Bots, das seine Bilder beendet | 1 | 1 | 1 | 0 |
+| Ein Kommentar des Maintainers oder eines Bots zu einem eigenen | 1 | 0 | 0 | 0 |
+| Eine Zustellung von *Workflow run*, von einer App, die es noch hat | 1 | 0 | 0 | 0 |
+| Ein Job von GitHub Actions als *Check run*, von einer App, die es noch hat | 1 | 0 | 0 | 0 |
 
-Ein Lauf kommt als Ende seiner Check-Suite: Dieses Ereignis sendet GitHub einmal pro Lauf, wo *Workflow run* dreimal pro Lauf kommt und *Check run* zweimal für jeden Job, etwa 14 Zustellungen pro Lauf mit fünf Jobs. Der Pager liest den Lauf einer Suite, die etwas bedeuten kann, mit einem Aufruf von GitHub, der nichts von den Limits von Cloudflare kostet. Ein Fehlschlag, der sich zeigt, nachdem sein Neustart nicht half, schreibt seine Sache und die Verknüpfung seines Themas, zwei Schreibzugriffe. Gelesen wird auch ein Lauf eines Tags oder eines Branches ohne Pull Request, denn dort läuft ein Workflow eines Releases, etwa die Prüfung eines Releases, das von Hand veröffentlicht wurde; eine Flotte, deren Checks auf Pull Requests laufen, hat davon wenige.
+Ein Lauf kommt als Ende seiner Check-Suite: Dieses Ereignis sendet GitHub einmal pro Lauf, wo *Workflow run* dreimal pro Lauf kommt und *Check run* zweimal für jeden Job, etwa 14 Zustellungen pro Lauf mit fünf Jobs. Der Pager liest den Lauf einer Suite, die etwas bedeuten kann, mit einem Aufruf von GitHub, der nichts von den Limits von Cloudflare kostet.
+
+Ein Fehlschlag, der sich zeigt, nachdem sein Neustart nicht half, schreibt seine Sache und die Verknüpfung seines Themas, zwei Schreibzugriffe. Gelesen wird auch ein Lauf eines Tags oder eines Branches ohne Pull Request, denn dort läuft ein Workflow eines Releases, etwa die Prüfung eines Releases, das von Hand veröffentlicht wurde; eine Flotte, deren Checks auf Pull Requests laufen, hat davon wenige.
 
 Ohne *Check run* sieht der Pager einen scheiternden Check einer anderen App als GitHub Actions auf `main` nicht mehr, etwa eines externen CI: Die Läufe von GitHub Actions rufen über ihre Check-Suites, die Checks anderer Apps nicht. Hake *Check run* an, wenn dich ein solcher Check rufen soll; es kostet zwei Anfragen an den Worker pro Job jedes Laufs.
 
@@ -51,7 +58,11 @@ Ein Bericht eines Laufs in seinem Thema kommt mit 🗑 Thema löschen und einem 
 - **Sein Thema geht** in einem Lauf, den schlimmstenfalls er allein weckt, mit einer Auflistung, dem Lesen der Texte, die warten, und seines Eintrags, einem Löschen von Workers KV statt eines Schreibens, da ein Bericht sich nie wieder öffnet, und einem `deleteForumTopic`. Der Lauf danach listet noch einmal auf und liest die Texte, die warten, wie nach dem Thema jeder erledigten Sache, und jeder der beiden schreibt eine Zeile der Notiz.
 - **Ein Druck auf 🗑** kostet ein Lesen, ein Löschen und die Aufrufe `deleteForumTopic` und `answerCallbackQuery`.
 
-Ein Hinweis unter der Nachricht einer Sache, etwa *🚨 Neu in diesem Alarm* oder ein neuer Kommentar, antwortet auf diese Nachricht und trägt ⬇️ Zeigen ([Entscheidung 0034](decisions/0034-a-notice-answers-its-thing-and-brings-its-message-back-with-a-button.md)) und kostet dafür nichts mehr: dasselbe eine `sendMessage`, ohne Lesen, Schreiben oder Auflisten von Workers KV und ohne eigene Anfrage. Ein Druck auf ⬇️ Zeigen ist eine Anfrage an den Worker und an das Durable Object, wie jeder Druck, mit einem Lesen und einem Schreiben von Workers KV und den Aufrufen von Telegram `answerCallbackQuery`, `sendMessage`, `deleteMessage` und `editMessageReplyMarkup` für den Hinweis; ein abgelehnter Druck, auf eine erledigte Sache, kostet ein Lesen und kein Schreiben. Löscht Telegram die alte Nachricht nicht mehr, wie eine, die älter als 48 Stunden ist, nimmt ein `editMessageText` ihr die Knöpfe, bei jeder neuen Nachricht einer Sache, und eine Sache, die ein Thema verlässt, das Telegram nicht findet, benennt es mit einem `editForumTopic` um, ohne Lesen oder Schreiben. Nichts am vollen Tag unten drückt einen Knopf oder verlässt ein Thema, also kostet er, was er kostete.
+Ein Hinweis unter der Nachricht einer Sache, etwa *🚨 Neu in diesem Alarm* oder ein neuer Kommentar, antwortet auf diese Nachricht und trägt ⬇️ Zeigen ([Entscheidung 0034](decisions/0034-a-notice-answers-its-thing-and-brings-its-message-back-with-a-button.md)) und kostet dafür nichts mehr: dasselbe eine `sendMessage`, ohne Lesen, Schreiben oder Auflisten von Workers KV und ohne eigene Anfrage.
+
+Ein Druck auf ⬇️ Zeigen ist eine Anfrage an den Worker und an das Durable Object, wie jeder Druck, mit einem Lesen und einem Schreiben von Workers KV und den Aufrufen von Telegram `answerCallbackQuery`, `sendMessage`, `deleteMessage` und `editMessageReplyMarkup` für den Hinweis; ein abgelehnter Druck, auf eine erledigte Sache, kostet ein Lesen und kein Schreiben.
+
+Löscht Telegram die alte Nachricht nicht mehr, wie eine, die älter als 48 Stunden ist, nimmt ein `editMessageText` ihr die Knöpfe, bei jeder neuen Nachricht einer Sache, und eine Sache, die ein Thema verlässt, das Telegram nicht findet, benennt es mit einem `editForumTopic` um, ohne Lesen oder Schreiben. Nichts am vollen Tag unten drückt einen Knopf oder verlässt ein Thema, also kostet er, was er kostete.
 
 ## Ein voller Tag
 
@@ -60,14 +71,16 @@ Am 2026-11-16 liefen in den zehn Repositorys des Maintainers 11.746 Läufe von G
 | | Vorher | Jetzt |
 | --- | --- | --- |
 | Zustellungen, Anfragen an den Worker | etwa 160.000 | etwa 13.200 |
-| Anfragen an das Durable Object | etwa 160.000 | etwa 7.900 |
-| Lesezugriffe auf Workers KV | Tausende, einer pro grünem Job auf `main` | etwa 6.800 |
+| Anfragen an das Durable Object | etwa 160.000 | etwa 8.000 |
+| Lesezugriffe auf Workers KV | Tausende, einer pro grünem Job auf `main` | etwa 6.900 |
 | Auflistungen von Workers KV | 96 | höchstens 24: 4, solange nichts fällig ist, und zwei für jeden von zehn Berichten von Läufen, deren Thema geht |
-| Ereignisse von Workers Logs | etwa 320.000 | keine, solange nichts scheitert, etwa 23.600, sollte jede Zustellung scheitern, die etwas bedeutet |
+| Ereignisse von Workers Logs | etwa 320.000 | keine, solange nichts scheitert, etwa 23.900, sollte jede Zustellung scheitern, die etwas bedeutet |
 
 Der Tag nimmt zehn Berichte von Läufen, jeden in seinem Thema, das in einem eigenen Lauf des Zeitplans geht: Mit ihnen schreibt er 28-mal in Workers KV, löscht 10 Einträge und schreibt 222 Zeilen im Speicher des Durable Objects. Die Schreibvorgänge sind das engste Limit: Jeder Bericht ist ein Schreiben, also lässt ein Tag des Durchgangs durch die alten Themen unten Platz für etwa 27 Berichte, und ein Tag ohne ihn für etwa 300. Das ist unter einem Drittel jedes Limits. Der vollste Tag dieser Woche, 2026-11-13, hatte 36.380 Läufe: etwa 41.000 Anfragen an den Worker, noch unter der Hälfte jedes Limits.
 
-Workers Logs behält ein Ereignis für jede Zeile, die der Worker oder das Durable Object schreibt, und von sich aus eines mehr für jede Anfrage an einen von beiden, ihr Aufruf-Log. Der Pager schreibt nur eine Zeile, wenn etwas scheitert, und `wrangler.jsonc` schaltet die Aufruf-Logs ab, sodass ein Tag, an dem nichts scheitert, gar kein Ereignis schreibt; mit ihnen schrieb der volle Tag etwa 21.100. Sollte jede Zustellung, die etwas bedeutet, den ganzen Tag scheitern, in jedem ihrer drei Versuche, etwa solange GitHub ausfällt, schreibt der Tag etwa 23.600 Ereignisse, unter einem Drittel der 200.000, und bei 4 KB pro Ereignis etwa 97 MB, unter einem Drittel der 0,5 GB, die Cloudflare ab 2026-12-01 zählt. Auch am vollsten Tag der Woche bliebe jede Zeile erhalten. `test/costs.test.ts` hält beides fest.
+Workers Logs behält ein Ereignis für jede Zeile, die der Worker oder das Durable Object schreibt, und von sich aus eines mehr für jede Anfrage an einen von beiden, ihr Aufruf-Log. Der Pager schreibt nur eine Zeile, wenn etwas scheitert, und `wrangler.jsonc` schaltet die Aufruf-Logs ab, sodass ein Tag, an dem nichts scheitert, gar kein Ereignis schreibt; mit ihnen schrieb der volle Tag etwa 21.100.
+
+Sollte jede Zustellung, die etwas bedeutet, den ganzen Tag scheitern, in jedem ihrer drei Versuche, etwa solange GitHub ausfällt, schreibt der Tag etwa 23.900 Ereignisse, bei 4 KB pro Ereignis etwa 98 MB, unter einem Drittel der 0,5 GB eines Tages. Bis zum 2026-11-30 zählte Cloudflare stattdessen 200.000 Ereignisse am Tag, von denen das ebenfalls unter einem Drittel ist. Auch am vollsten Tag der Woche bliebe jede Zeile erhalten. `test/costs.test.ts` hält beides fest.
 
 Die 4 KB sind etwa das, was ein Ereignis brauchte, solange die Aufruf-Logs an waren: Für den 2026-11-16, den Tag, der die 200.000 Ereignisse aufbrauchte, zeigt die Nutzungsseite von Cloudflare Observability etwa 0,74 GB, also 3,7 bis 4 KB pro Ereignis. Was eine Zeile des Pagers braucht, ist nicht gemessen: Die zwei Tage nach der Änderung zeigen 0,00 GB. Ein Ereignis müsste 7 KB brauchen, um jenes Drittel zu überschreiten, und 21 KB für das ganze Kontingent.
 
@@ -75,12 +88,12 @@ Die meisten dieser Läufe sind Läufe der Workflows des Blueprints, die ein `wor
 
 ## Der Durchgang durch die alten Themen
 
-Die Themen, die vor 0.11.0 erledigt waren, gehen einmal, mit einem Durchgang des Zeitplans durch die Verknüpfungen der Themen ([So arbeitet er](how-it-works.md#ein-thema-pro-sache)). Er kostet nur, was vom Tag übrig ist, als letzter Schritt jedes Laufs, in Grenzen, die `test/costs.test.ts` zusammen mit dem vollen Tag oben unter einem Drittel jedes Limits hält:
+Die Themen, die vor 0.11.0 erledigt waren, gehen einmal, mit einem Durchgang des Zeitplans durch die Verknüpfungen der Themen ([So arbeitet er](how-it-works.de.md#ein-thema-pro-sache)). Er kostet nur, was vom Tag übrig ist, als letzter Schritt jedes Laufs, in Grenzen, die `test/costs.test.ts` zusammen mit dem vollen Tag oben unter einem Drittel jedes Limits hält:
 
 | Jeder Lauf, höchstens | Ein Tag, höchstens | Mit dem vollen Tag |
 | --- | --- | --- |
 | 1 Auflistung von 20 Verknüpfungen | 96 Auflistungen | 120 von 1.000 Auflistungen |
-| 40 Lesevorgänge, die Sache jeder Verknüpfung und ihr Eintrag | 3.840 Lesevorgänge | 10.655 von 100.000 Lesevorgängen |
+| 40 Lesevorgänge, die Sache jeder Verknüpfung und ihr Eintrag | 3.840 Lesevorgänge | 10.754 von 100.000 Lesevorgängen |
 | 3 Schreibvorgänge, einer für jede Sache, deren Thema ging | 288 Schreibvorgänge | 316 von 1.000 Schreibvorgängen |
 | 10 Aufrufe von `deleteForumTopic` bei Telegram | 960 Löschungen | kein Limit von Cloudflare |
 | 1 Zeile im Speicher des Durable Objects, wo er steht | 96 Zeilen | 318 von 100.000 Zeilen |
@@ -107,7 +120,9 @@ Die Einstellungen sind die von [Workers Logs](https://developers.cloudflare.com/
 
 ### Was du weiterhin siehst
 
-- **Jeden Fehler mit seinem Grund** in den Logs des Workers im Dashboard von Cloudflare, drei Tage lang, ab 2026-12-01 sieben: Die Zeile nennt das Ereignis von GitHub, das Update von Telegram oder den Lauf des Zeitplans, der gescheitert ist, und die Antwort, an der er scheiterte, etwa `A GitHub check_suite failed: GitHub answered 503: unavailable`. Eine Zustellung, die endgültig gescheitert ist, wird ein Eintrag des Alarms des Steuer-Repositorys, wie [So arbeitet er](how-it-works.md#wenn-ein-ereignis-scheitert) beschreibt. Ohne das Log jedes Aufrufs hinterließe eine Ausnahme, die kein Handler fängt, keine Spur, darum fängt der Worker jede, die eine Anfrage oder der Zeitplan auslösen kann, und loggt sie als eine solche Zeile, etwa `A request to /telegram failed: the daily limit of the free plan of Cloudflare: objects`.
+- **Jeden Fehler mit seinem Grund** in den Logs des Workers im Dashboard von Cloudflare, sieben Tage lang: Die Zeile nennt das Ereignis von GitHub, das Update von Telegram oder den Lauf des Zeitplans, der gescheitert ist, und die Antwort, an der er scheiterte, etwa `A GitHub check_suite failed: GitHub answered 503: unavailable`.
+    - Eine Zustellung, die endgültig gescheitert ist, wird ein Eintrag des Alarms des Steuer-Repositorys, wie [So arbeitet er](how-it-works.de.md#wenn-ein-ereignis-scheitert) beschreibt.
+    - Ohne das Log jedes Aufrufs hinterließe eine Ausnahme, die kein Handler fängt, keine Spur, darum fängt der Worker jede, die eine Anfrage oder der Zeitplan auslösen kann, und loggt sie als eine solche Zeile, etwa `A request to /telegram failed: the daily limit of the free plan of Cloudflare: objects`.
 - **Jede Zustellung von GitHub und die Antwort des Pagers darauf** mit ihrem Status in den letzten Zustellungen auf der Seite *Advanced* deiner GitHub App, wo du eine auch erneut zustellen kannst.
 - **Die Anfragen, die Fehler und die Zeit des Workers und des Durable Objects** in den Metriken des Workers im Dashboard, die nichts vom Kontingent von Observability verbrauchen.
 - **Jede Anfrage live** mit ihrem Aufruf-Log in `npx wrangler tail` oder in der Live-Ansicht der Logs, solange du zusiehst; Cloudflare behält keine davon.

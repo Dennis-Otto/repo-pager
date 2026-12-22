@@ -1,6 +1,6 @@
 # The schedule has GitHub deliver a failed event again, and every signal may come twice
 
-- Status: accepted
+- Status: accepted, amended by [0030](0030-a-run-comes-once-as-its-check-suite-and-the-worker-answers-what-means-nothing.md): a check suite is overtaken by no newer one
 - Date: 2026-11-08
 
 ## Context

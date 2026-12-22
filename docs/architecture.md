@@ -20,35 +20,48 @@ The Worker has no dependency at run time: it uses only the Web APIs of workerd, 
   <img src="images/diagrams/the-path-of-a-request.svg" alt="The path of a request through the Worker: Telegram calls the Worker at /telegram with a button or a text of the maintainer, the GitHub App at /github with an event, and the control repository at /control with an answer. src/index.ts turns away every other path and method. An event of GitHub is checked in the Worker itself, by screen() of src/routes.ts: its signature first, then the rules of rules.ts, and an event that means nothing is answered there, without Workers KV and without the Durable Object. The rest goes to Serial, the one Durable Object of src/serial.ts, which runs one change at a time, as it does with the run of the schedule every 15 minutes. routes.ts checks where a request of Telegram or of the control repository comes from, by the secret header of Telegram or the signature of the control repository, and refuses it without a change otherwise. updates.ts, rules.ts, control.ts and schedule.ts decide what it means, and pager.ts and actions.ts apply it: the state of the things in Workers KV, through store.ts, one message per thing in Telegram, through render.ts, texts.ts and telegram.ts, and the action of a button on GitHub, through github.ts.">
 </picture>
 
-A request reaches the code of the pager only on one of its three routes and with `POST`; `src/index.ts` answers everything else itself, and `GET /` with `ok` for a check of its health. An event of GitHub is checked and read in the Worker itself: its signature first, then the rules, and one that means nothing, such as a run that skipped its jobs or a comment of a bot, is answered there, without a read of Workers KV and without a request of the Durable Object, each of which counts against a daily limit of the free plan ([Costs](costs.md)). Each other request goes to the one Durable Object, which proves its origin first and then runs its change under one lock, so a button pressed twice and two checks that fail at the same moment each see what the change before them wrote. An update of Telegram that fails is logged and answered with `200`, so that Telegram doesn't send it again and a button doesn't act twice; an event of GitHub that fails is answered with `500`, and the schedule has GitHub deliver it again, three attempts in all, since GitHub never does it by itself, as [How it works](how-it-works.md) describes under *When an event fails*.
+A request reaches the code of the pager only on one of its three routes and with `POST`; `src/index.ts` answers everything else itself, and `GET /` with `ok` for a check of its health.
+
+An event of GitHub is checked and read in the Worker itself: its signature first, then the rules, and one that means nothing, such as a run that skipped its jobs or a comment of a bot, is answered there, without a read of Workers KV and without a request of the Durable Object, each of which counts against a daily limit of the free plan ([Costs](costs.md)).
+
+Each other request goes to the one Durable Object, which proves its origin first and then runs its change under one lock, so a button pressed twice and two checks that fail at the same moment each see what the change before them wrote.
+
+An update of Telegram that fails is logged and answered with `200`, so that Telegram doesn't send it again and a button doesn't act twice; an event of GitHub that fails is answered with `500`, and the schedule has GitHub deliver it again, three attempts in all, since GitHub never does it by itself, as [How it works](how-it-works.md) describes under *When an event fails*.
 
 ## The modules
 
-| Module | What it owns |
-| --- | --- |
-| `index.ts` | The handlers of the Worker: the three routes, the methods, the settings that have to be there, the events of GitHub that mean nothing, answered without the Durable Object, and the schedule. |
-| `serial.ts` | The one Durable Object, which runs every request that changes something and every run of the schedule one after another: Workers KV has no compare-and-swap. |
-| `routes.ts` | The check of the origin of each request, and which module serves it; `screen()` checks and reads an event of GitHub in the Worker itself. |
-| `limits.ts`, `due.ts` | The daily limits of the free plan of Cloudflare, the message when one is used up, and the note of when the schedule next has something to do, so that a quiet run reads nothing of Workers KV ([Costs](costs.md)). |
-| `context.ts` | The settings, the state, the APIs and the texts of a request or a run of the schedule, which the tests make with a simulated network and clock, and the count of its calls to the network. |
-| `settings.ts` | The variables of `wrangler.jsonc` and the secrets, and which of them are missing. |
-| `updates.ts` | A pressed button or a text of the maintainer; only the chat of `TELEGRAM_CHAT_ID` and its user are served. |
-| `rules.ts` | What counts: the one place that decides which event of GitHub needs the maintainer, and as what. [How it works](how-it-works.md) lists the same rules in words. |
-| `control.ts` | The answers of the control repository: a draft, a note, a proposal of one action of the allowlist, or the end of a job that failed. |
-| `schedule.ts` | The run every 15 minutes: what ⏰ Later put aside, a job or a text whose answer didn't come in time, the reminder of a vulnerability report that still waits in triage, and the reminder of the token of Claude. |
-| `advisories.ts` | The reminder of a private vulnerability report on the day before its acknowledgement is due, which reads only the state of the advisory. |
-| `deliveries.ts` | The events of GitHub that failed, which the schedule has GitHub deliver again, three attempts in all, within the 50 calls of a request; an event whose attempts all failed is an entry of the alarm of the control repository. |
-| `pager.ts` | What a signal does to the things: one message per thing, edited in place, and a new message, which notifies, only when something new needs the maintainer. |
-| `buttons.ts` | The allowlist: which buttons each kind of thing offers in each of its states. |
-| `actions.ts` | What each button of the allowlist does; it checks again what it acts on, such as the head of a release pull request. |
-| `topics.ts` | One topic of the chat per thing, opened, renamed and marked ✅ when its thing is done. |
-| `pictures.ts`, `zip.ts` | The pictures of a visual change from the artifacts of its check, and a reader of ZIP files that checks every length and refuses what it doesn't know. |
-| `usage.ts` | The line under an answer of Claude that names the models, the effort and the tokens of its run. |
-| `render.ts`, `texts.ts` | The text of each message in the HTML of Telegram, with everything from GitHub escaped, and the catalog of every text in English and German. |
-| `telegram.ts` | The Bot API of Telegram, whose address holds the token of the bot, so no error and no log names it. |
-| `github.ts` | The REST and GraphQL APIs of GitHub, with the tokens of the app, each made for one repository and the permissions of one call. |
-| `store.ts` | The records of the things in Workers KV: as little as possible, nothing secret, and a closed thing expires after 30 days. |
-| `crypto.ts` | The signatures of GitHub and of the control repository, the secret header of Telegram, compared in constant time, and the short ids of the things, with Web Crypto. |
+- `index.ts`: The handlers of the Worker: the three routes, the methods, the settings that have to be there, the events of GitHub that mean nothing, answered without the Durable Object, and the schedule.
+- `serial.ts`: The one Durable Object, which runs every request that changes something and every run of the schedule one after another: Workers KV has no compare-and-swap.
+- `routes.ts`: The check of the origin of each request, and which module serves it; `screen()` checks and reads an event of GitHub in the Worker itself.
+- `limits.ts`, `due.ts`: The daily limits of the free plan of Cloudflare, the message when one is used up, and the note of when the schedule next has something to do, so that a quiet run reads nothing of Workers KV ([Costs](costs.md)).
+- `context.ts`: The settings, the state, the APIs and the texts of a request or a run of the schedule, which the tests make with a simulated network and clock, and the count of its calls to the network.
+- `settings.ts`: The variables of `wrangler.jsonc` and the secrets, and which of them are missing.
+- `updates.ts`: A pressed button or a text of the maintainer; only the chat of `TELEGRAM_CHAT_ID` and its user are served.
+- `rules.ts`: What counts: the one place that decides which event of GitHub needs the maintainer, and as what. [How it works](how-it-works.md) lists the same rules in words.
+- `content.ts`: What a thing says: the start of an issue, a pull request, a discussion or a comment for its quote, and the notes of a release, read as plain text.
+- `control.ts`: The answers of the control repository: a draft, a note, a proposal of one action of the allowlist, or the end of a job that failed.
+- `schedule.ts`: The run every 15 minutes: what ⏰ Later put aside, a job or a text whose answer didn't come in time, the reminder of a vulnerability report that still waits in triage, and the topics of done things whose hours are over.
+- `workflows.ts`: The part of the schedule for a workflow that fails on `main`: whether the rerun of its first attempt helped, and its message when it didn't.
+- `tokens.ts`: The days on which the three tokens of the maintainer expire, and their reminders.
+- `sweep.ts`: The one sweep of the topics that were done before `DONE_TOPIC_HOURS` came.
+- `advisories.ts`: The reminder of a private vulnerability report on the day before its acknowledgement is due, which reads only the state of the advisory.
+- `deliveries.ts`: The events of GitHub that failed, which the schedule has GitHub deliver again, three attempts in all, within the 50 calls of a request; an event whose attempts all failed is an entry of the alarm of the control repository.
+- `pager.ts`: What a signal does to the things: one message per thing, edited in place, and a new message, which notifies, only when something new needs the maintainer.
+- `buttons.ts`: The allowlist: which buttons each kind of thing offers in each of its states.
+- `actions.ts`: What each button of the allowlist does; it checks again what it acts on, such as the head of a release pull request.
+- `topics.ts`: One topic of the chat per thing, opened, renamed and marked ✅ when its thing is done.
+- `pictures.ts`, `zip.ts`: The pictures of a visual change from the artifacts of its check, and a reader of ZIP files that checks every length and refuses what it doesn't know.
+- `translations.ts`: The notes of a release in the language of the pager: its headings from the catalog, its items from the control repository, each line checked.
+- `health.ts`, `status.ts`: The health of the pager, which the control repository asks for once a day, and the same in words for `/status`.
+- `version.ts`: The version that runs, and the release of the pager that didn't go live yet.
+- `open.ts`: The answer to `/open`: each thing that still waits for the maintainer.
+- `usage.ts`: The line under an answer of Claude that names the models, the effort and the tokens of its run.
+- `render.ts`, `texts.ts`: The text of each message in the HTML of Telegram, with everything from GitHub escaped, and the catalog of every text in English and German.
+- `telegram.ts`: The Bot API of Telegram, whose address holds the token of the bot, so no error and no log names it.
+- `github.ts`: The REST and GraphQL APIs of GitHub, with the tokens of the app, each made for one repository and the permissions of one call.
+- `deadlines.ts`: How long a call to the network may take, so that one that hangs holds nothing behind it.
+- `store.ts`: The records of the things in Workers KV: as little as possible, nothing secret, and a closed thing expires after 30 days.
+- `crypto.ts`: The signatures of GitHub and of the control repository, the secret header of Telegram, compared in constant time, and the short ids of the things, with Web Crypto.
 
 Only `telegram.ts`, `github.ts` and `store.ts` talk to the services, and `context.ts` gives them their network, their store and their clock. So a test replaces those three in one place and runs every other module as it runs on Cloudflare.
 

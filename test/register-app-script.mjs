@@ -6,7 +6,13 @@
 // `npm test` run in workerd, which starts no process.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
@@ -74,11 +80,12 @@ async function register(args, standIns, browse = async () => {}) {
     }
   });
   const code = await new Promise((resolve) => child.on("exit", resolve));
-  const pages = (await browsed) ?? [];
   const calls = readFileSync(log, "utf8")
     .split("\n")
     .filter(Boolean)
     .map((line) => JSON.parse(line));
+  rmSync(folder, { recursive: true, force: true });
+  const pages = (await browsed) ?? [];
   return { code, output, pages, calls };
 }
 
@@ -199,6 +206,9 @@ describe("scripts/register-app.mjs", () => {
     assert.equal(result.code, 1);
     assert.deepEqual(result.calls, [{ args: LIST, input: "" }]);
     assert.match(result.output, /npx wrangler login/);
+    // npm run deploy refuses outside Workers Builds (scripts/deploy-worker.sh).
+    assert.match(result.output, /npx wrangler deploy/);
+    assert.doesNotMatch(result.output, /npm run deploy/);
     assert.match(result.output, /Nothing was created on GitHub\./);
   });
 

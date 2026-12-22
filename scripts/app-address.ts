@@ -128,6 +128,6 @@ export function conversionFailed(
 /** What to do when Wrangler can't reach the secrets of the Worker. */
 export const WRANGLER_NOT_READY = [
   "Wrangler can't list the secrets of the Worker that wrangler.jsonc names, so it couldn't store those of the app either.",
-  "Sign in with `npx wrangler login` and deploy the Worker with `npm run deploy`, as docs/setup.md shows, then run the script again.",
+  "Sign in with `npx wrangler login` and deploy the Worker with `npx wrangler deploy`, as docs/setup.md shows, then run the script again.",
   "Nothing was created on GitHub.",
 ].join("\n");

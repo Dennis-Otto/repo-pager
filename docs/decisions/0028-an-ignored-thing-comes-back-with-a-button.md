@@ -1,6 +1,6 @@
 # An ignored thing comes back with a button
 
-- Status: accepted
+- Status: accepted, amended by [0031](0031-a-done-topic-goes-with-a-button-and-after-the-hours-of-the-instance.md): an ignored thing in its topic offers 🗑 Delete topic too
 - Date: 2026-11-13
 
 ## Context

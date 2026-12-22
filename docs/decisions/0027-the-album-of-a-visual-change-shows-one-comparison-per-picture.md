@@ -1,6 +1,6 @@
 # The album of a visual change shows one comparison per picture, of one frame
 
-- Status: accepted
+- Status: accepted, amended by [0029](0029-a-visual-change-sends-one-message-per-pull-request-with-the-few-changes-that-the-eye-sees.md): an album shows three pictures at most, of those whose change the eye sees
 - Date: 2026-11-13
 
 ## Context

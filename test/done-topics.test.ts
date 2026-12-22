@@ -5,7 +5,7 @@
 // new topic once it opens again. The topic of a report of a run goes the same way,
 // and its record with it.
 import { env } from "cloudflare:test";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { keyboard } from "../src/buttons.ts";
 import { handleControl } from "../src/control.ts";
@@ -48,6 +48,11 @@ import {
   withTopics,
   world,
 } from "./helpers.ts";
+
+// Also after a test that failed, so that the next one lists and logs for real.
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const HOUR = 60 * 60 * 1000;
 const at = { repo: REPO, installation: 9 };

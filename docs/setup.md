@@ -1,10 +1,23 @@
 # Set up
 
-Repo Pager is self-hosted: you run an instance of your own, with your own bot of Telegram, your own Worker on Cloudflare, your own GitHub App, a few secrets and your own private control repository. These steps take about half an hour, on the free plans of Cloudflare and Telegram, and nothing of them is stored in GitHub. Do them in this order: each step needs the one before.
+<!-- Lists inside lists take four spaces here: the website shows fewer as one flat list. -->
+<!-- markdownlint-configure-file { "MD007": { "indent": 4 } } -->
+
+Repo Pager is self-hosted: you run an instance of your own, with your own bot of Telegram, your own Worker on Cloudflare, your own GitHub App, a few secrets and your own private control repository. These steps take about half an hour, on the free plans of Cloudflare and Telegram. Do them in this order: each step needs the one before.
+
+**You need:**
+
+- an account on GitHub, on Cloudflare and in Telegram;
+- Git, Node 24 and [`gh`](https://cli.github.com), signed in with `gh auth login`, on your computer;
+- a Claude subscription that includes Claude Code, and its command line `claude`, for the drafts, the fixes and the answers to your questions. Without them, set only `PAGER_URL` in step 7: the messages, 🔀 Merge, 🔁 Rerun, ⏰ Later and ✖ Ignore work all the same, and so does the daily check of the pager's health.
+
+The secrets of the Worker live in Cloudflare alone, and those of your control repository in that private repository on GitHub.
 
 Run the commands in Git Bash or another shell of Unix, in a checkout of your copy of this repository, after `npm ci --ignore-scripts`. Read a secret with `read -rs`, so that it stays out of the history of the shell.
 
-**Run every step in one and the same shell.** The steps keep what the later ones need in variables of the shell: `CONTROL`, your control repository, in [Your copy](#your-copy); `TOKEN`, the token of the bot, in step 1; `WORKER`, the address of the Worker, in step 2; and `WEBHOOK_SECRET` and `CONTROL_SECRET`, the two random secrets, in step 3. A new shell has forgotten them, and a command that needs one stops with what to do: set `CONTROL` and `WORKER` again as their steps do, and read `TOKEN` again as step 1 does. A random secret can't come back, since Cloudflare never shows a secret again: make it anew as step 3 does, as steps 5 and 7 say.
+**Run every step in one and the same shell.** The steps keep what the later ones need in variables of the shell: `CONTROL`, your control repository, in [Your control repository](#your-control-repository); `TOKEN`, the token of the bot, in step 1; `WORKER`, the address of the Worker, in step 2; and `WEBHOOK_SECRET` and `CONTROL_SECRET`, the two random secrets, in step 3. A new shell has forgotten them, and a command that needs one stops with what to do: set `CONTROL` and `WORKER` again as their steps do, and read `TOKEN` again as step 1 does. A random secret can't come back, since Cloudflare never shows a secret again: make it anew as step 3 does, as steps 5 and 7 say.
+
+**On this page:** [Why there is no shared app](#why-there-is-no-shared-app) · [Your copy](#your-copy) · [1. The bot of Telegram](#1-the-bot-of-telegram) · [2. The Worker on Cloudflare](#2-the-worker-on-cloudflare) · [3. The secrets of the Worker](#3-the-secrets-of-the-worker) · [4. The GitHub App](#4-the-github-app) · [5. The webhook of Telegram](#5-the-webhook-of-telegram) · [6. Try it](#6-try-it) · [7. The control repository](#7-the-control-repository) · [Later on](#later-on) · [Keep your copy current](#keep-your-copy-current)
 
 ## Why there is no shared app
 
@@ -19,38 +32,25 @@ There is no app of Repo Pager to install and no pager that serves several people
 
 Make a copy of this repository: a fork, or a repository of your own. `wrangler.jsonc` is the configuration of an instance, and the values in it are those of the maintainer's own; set yours there and commit them, before step 2:
 
-| In `wrangler.jsonc` | Your value |
-| --- | --- |
-| `name` | The name of your Worker, such as `repo-pager`, which its address takes |
-| `kv_namespaces` | No `id`: the one there names the namespace of the maintainer's instance, and your first deployment creates your own and writes its id there |
-| `MAINTAINER_LOGIN` | Your account on GitHub, the name alone, such as `octocat`: with an `@` or an address, the pager answers no request and its log says so |
-| `OWNERS` | Empty, or the organizations whose repositories the pager watches as well, separated by commas, such as `octo-org`: read [Repositories of an organization](#repositories-of-an-organization) first |
-| `CONTROL_REPOSITORY` | Your private control repository, which you create below and set up in step 7, such as `octocat/repo-pager-control` |
-| `LANGUAGE` | `de` for German, `en` or empty for English |
-| `CLAUDE_TOKEN_EXPIRES` | The day on which your token of Claude expires, or empty |
-| `TIME_ZONE` | Your time zone, a name of the [IANA](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) such as `Europe/Berlin` or `America/New_York`, in which the pager writes each moment of a message, such as when a workflow failed; empty for UTC |
-| `PICTURES` | How many pictures the album of a [visual change](how-it-works.md#the-pictures-of-a-visual-change) shows at most, the largest changes that the eye sees: `3`, or empty, for three, fewer for fewer, `0` for no album, only the message |
-| `DONE_TOPIC_HOURS` | How many hours the [topic of a thing that is done](how-it-works.md#a-topic-per-thing) stays, with ✅ and its button 🗑 Delete topic, before the pager deletes it with every message: `24` for a day, `0` with the next run of the schedule, empty to keep every done topic until you delete it |
+- **`name`:** The name of your Worker, such as `repo-pager`, which its address takes
+- **`kv_namespaces`:** No `id`: the one there names the namespace of the maintainer's instance, and your first deployment creates your own and writes its id there
+- **`MAINTAINER_LOGIN`:** Your account on GitHub, the name alone, such as `octocat`: with an `@` or an address, the pager answers no request and its log says so
+- **`OWNERS`:** Empty, or the organizations whose repositories the pager watches as well, separated by commas, such as `octo-org`: read [Repositories of an organization](#repositories-of-an-organization) first
+- **`CONTROL_REPOSITORY`:** Your private control repository, which you create below and set up in step 7, such as `octocat/repo-pager-control`
+- **`LATER_HOURS`:** How many hours ⏰ Later puts a thing aside, from 1 to 336; `4` as it is
+- **`LANGUAGE`:** `de` for German, `en` or empty for English
+- **`CLAUDE_TOKEN_EXPIRES`:** The day on which your token of Claude expires, or empty
+- **`TIME_ZONE`:** Your time zone, a name of the [IANA](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) such as `Europe/Berlin` or `America/New_York`, in which the pager writes each moment of a message, such as when a workflow failed; empty for UTC
+- **`PICTURES`:** How many pictures the album of a [visual change](how-it-works.md#the-pictures-of-a-visual-change) shows at most, the largest changes that the eye sees: `3`, or empty, for three, fewer for fewer, `0` for no album, only the message
+- **`DONE_TOPIC_HOURS`:** How many hours the [topic of a thing that is done](how-it-works.md#a-topic-per-thing) stays, with ✅ and its button 🗑 Delete topic, before the pager deletes it with every message: `24` for a day, `0` with the next run of the schedule, empty to keep every done topic until you delete it
 
 **The workflows of your copy:** a copy brings the more than thirty workflows of this repository along, most of them on a schedule: its checks, its bots and its release, which serve this repository with its own secrets and apps. The pager needs none of them, since Cloudflare builds and deploys it. A fork starts with GitHub Actions off: leave them off. A repository of your own runs them: turn them off under *Settings* → *Actions* → *General*, or keep only *CI*, which tests a change of your copy, and turn off each of the others with `gh workflow disable NAME`.
 
 The tests of your copy pass with your values: they take them from `wrangler.jsonc`, and `bash scripts/check.sh` runs them once more with those of another instance, so that a change of your own and an update come through a green pull request.
 
-### Repositories of an organization
+### Your control repository
 
-The pager watches the repositories of `MAINTAINER_LOGIN` and of each owner that `OWNERS` names; it drops the events of every other repository without a message ([decision 0025](decisions/0025-the-pager-watches-the-repositories-of-owners-beside-its-maintainer.md)). Who counts as you stays `MAINTAINER_LOGIN`, in the organization's repositories too: what you open there is yours, and what anyone else opens, a member of the organization as well, is a contribution, with its message.
-
-Which repositories send their events is decided by the installations of the GitHub App, and a private app, as `github-app.json` registers it, can only be installed on the account that owns it. So decide before step 4:
-
-| The pager watches | The GitHub App | The control repository |
-| --- | --- | --- |
-| The repositories of your account | Yours, private, as step 4 registers it | In your account |
-| The repositories of one organization | The organization's, private: `node scripts/register-app.mjs "$WORKER" --org ORGANIZATION`, which needs the right to manage the organization's apps | In the organization |
-| Those of your account and of organizations | Yours or an organization's, made public in its settings, under *Advanced* → *Make public*, and installed on each account | In your account |
-
-A public app can be installed by anyone, yet it holds none of your secrets, and nothing that its other installations send reaches your chat: the Worker serves only the repositories of `MAINTAINER_LOGIN` and `OWNERS`. With a control repository in an organization, the questions and reports of your own agents don't pass: its workflow *Agents* forwards only what the owner of the repository sent, and an organization sends nothing.
-
-A fine-grained token has one owner, your account or one organization, which may have to approve it first: `GITHUB_USER_TOKEN` of step 3 and `PAGER_FIX_TOKEN` of step 7 act only in the repositories of the owner that you choose for them. Choose the organization when the pager watches its repositories alone.
+If the pager watches the repositories of an organization, read [the next section](#repositories-of-an-organization) first: it says where the control repository belongs.
 
 The commands below name your control repository with a variable of the shell. Create it now, private, from [the template of the control repository](https://github.com/Dennis-Otto/repo-pager-control-template), because step 3 gives it a secret and step 4 installs the app on it; step 7 sets up the rest:
 
@@ -67,7 +67,27 @@ gh api -X DELETE "repos/$CONTROL/contents/.github/dependabot.yml" \
   -f sha="$(gh api "repos/$CONTROL/contents/.github/dependabot.yml" --jq .sha)"
 ```
 
-The template holds the workflows of the control repository and their scripts, and its README is their guide. Your copy stays private, because the logs of its runs show issues, drafts and what Claude read. Until step 7, its daily check *Health* fails, which GitHub mails you.
+The template holds the workflows of the control repository and their scripts, and its README is their guide. Your copy stays private, because the logs of its runs show issues, drafts and what Claude read. Until step 7, its daily check *Health* fails, which opens an issue there; the first run that passes closes it.
+
+### Repositories of an organization
+
+The pager watches the repositories of `MAINTAINER_LOGIN` and of each owner that `OWNERS` names; it drops the events of every other repository without a message ([decision 0025](decisions/0025-the-pager-watches-the-repositories-of-owners-beside-its-maintainer.md)). Who counts as you stays `MAINTAINER_LOGIN`, in the organization's repositories too: what you open there is yours, and what anyone else opens, a member of the organization as well, is a contribution, with its message.
+
+Which repositories send their events is decided by the installations of the GitHub App, and a private app, as `github-app.json` registers it, can only be installed on the account that owns it. So decide before step 4:
+
+- **The repositories of your account**
+    - *The GitHub App:* Yours, private, as step 4 registers it
+    - *The control repository:* In your account
+- **The repositories of one organization**
+    - *The GitHub App:* The organization's, private: `node scripts/register-app.mjs "$WORKER" --org ORGANIZATION`, which needs the right to manage the organization's apps
+    - *The control repository:* In the organization
+- **Those of your account and of organizations**
+    - *The GitHub App:* Yours or an organization's, made public in its settings, under *Advanced* → *Make public*, and installed on each account
+    - *The control repository:* In your account
+
+A public app can be installed by anyone, yet it holds none of your secrets, and nothing that its other installations send reaches your chat: the Worker serves only the repositories of `MAINTAINER_LOGIN` and `OWNERS`. With a control repository in an organization, the questions and reports of your own agents don't pass: its workflow *Agents* forwards only what the owner of the repository sent, and an organization sends nothing.
+
+A fine-grained token has one owner, your account or one organization, which may have to approve it first: `GITHUB_USER_TOKEN` of step 3 and `PAGER_FIX_TOKEN` of step 7 act only in the repositories of the owner that you choose for them. Choose the organization when the pager watches its repositories alone.
 
 ## 1. The bot of Telegram
 
@@ -86,7 +106,9 @@ The template holds the workflows of the control repository and their scripts, an
 
     The chat id is personal: keep it out of the repository. It goes to Cloudflare as a secret in step 3.
 
-4. Give the chat topics, one per thing: open the Mini App of @BotFather, choose the bot, then *Bot Settings* → *Threads Settings*, switch on **Threaded Mode**, and leave **Disallow users to create new threads** off, so that you can open topics of your own. The pager then opens a topic for each new thing and names it, such as *🚨 repo-blueprint needs you*, and a text in it goes to the control repository with that thing; a topic that you open is a conversation of its own. Groups stay off: the pager serves your private chat only. Without Threaded Mode, the pager writes everything into the main view, and works as it does with topics; [How it works](how-it-works.md#a-topic-per-thing) says what happens when Telegram refuses a topic.
+4. Give the chat topics, one per thing: open the Mini App of @BotFather, choose the bot, then *Bot Settings* → *Threads Settings*, switch on **Threaded Mode**, and leave **Disallow users to create new threads** off, so that you can open topics of your own.
+    - The pager then opens a topic for each new thing and names it, such as *🚨 repo-blueprint needs you*, and a text in it goes to the control repository with that thing; a topic that you open is a conversation of its own. Groups stay off: the pager serves your private chat only.
+    - Without Threaded Mode, the pager writes everything into the main view, and works as it does with topics; [How it works](how-it-works.md#a-topic-per-thing) says what happens when Telegram refuses a topic.
 
 ## 2. The Worker on Cloudflare
 
@@ -103,7 +125,7 @@ The first deployment also creates the namespace of Workers KV that holds the sta
 WORKER=https://repo-pager.ACCOUNT.workers.dev   # the address that the deployment named
 ```
 
-Until step 3 is done, the Worker answers each webhook with `503`.
+Until step 4 is done, the Worker answers each webhook with `503`, since it has no secrets yet.
 
 ## 3. The secrets of the Worker
 
@@ -127,7 +149,7 @@ WEBHOOK_SECRET=$(node -e "process.stdout.write(require('node:crypto').randomByte
 printf %s "$WEBHOOK_SECRET" | npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
 CONTROL_SECRET=$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")
 printf %s "$CONTROL_SECRET" | npx wrangler secret put CONTROL_SECRET
-printf %s "$CONTROL_SECRET" | gh secret set PAGER_CONTROL_SECRET -R "${CONTROL:?set CONTROL as in Your copy}"
+printf %s "$CONTROL_SECRET" | gh secret set PAGER_CONTROL_SECRET -R "${CONTROL:?set CONTROL as in Your control repository}"
 ```
 
 The lines of a random secret make it anew and set it, in the Worker and, for `CONTROL_SECRET`, in the control repository too: for a secret that a new shell has forgotten, run them again, and then the step that needs it.
@@ -154,50 +176,51 @@ The app sends the events of your repositories to the Worker and merges a release
 node scripts/register-app.mjs "$WORKER"
 ```
 
-For the app of an organization, add `--org ORGANIZATION`, as [Repositories of an organization](#repositories-of-an-organization) says. Open the address that it prints, in the browser that is signed in to GitHub, and confirm the app. GitHub shows its name, *Repo Pager*, in a field above the button: an app's name is unique on GitHub, so give yours one of your own there, of at most 34 characters, such as *Repo Pager of octocat*. The script puts its App ID, private key and webhook secret into the secrets of the Worker, without a file, and prints the page that installs it. GitHub hands out the key and the secret only once, so before it sends the manifest, the script asks Wrangler to list the secrets of the Worker, and stops with what to do when Wrangler isn't signed in or the Worker isn't deployed yet. Should Wrangler still fail to store one, the script names the secrets that are stored and those that are missing, and the page of the app's settings where you make a new private key and set a new webhook secret, or where you delete the app to run the script again. **Install the app** on the repositories that the pager watches **and on your control repository**, where it sends the drafts, the fixes and the free text. Which messages need more in a watched repository than the app, [What a watched repository needs](#what-a-watched-repository-needs) says.
+For the app of an organization, add `--org ORGANIZATION`, as [Repositories of an organization](#repositories-of-an-organization) says.
+
+Open the address that it prints, in the browser that is signed in to GitHub, and confirm the app. GitHub shows its name, *Repo Pager*, in a field above the button: an app's name is unique on GitHub, so give yours one of your own there, of at most 34 characters, such as *Repo Pager of octocat*.
+
+The script puts its App ID, private key and webhook secret into the secrets of the Worker, without a file, and prints the page that installs it. GitHub hands out the key and the secret only once, so before it sends the manifest, the script asks Wrangler to list the secrets of the Worker, and stops with what to do when Wrangler isn't signed in or the Worker isn't deployed yet.
+
+Should Wrangler still fail to store one, the script names the secrets that are stored and those that are missing, and the page of the app's settings where you make a new private key and set a new webhook secret, or where you delete the app to run the script again.
+
+**Install the app** on the repositories that the pager watches **and on your control repository**, where it sends the drafts, the fixes and the free text. Which messages need more in a watched repository than the app, [What a watched repository needs](#what-a-watched-repository-needs) says.
 
 The app is private, so only the account that owns it can install it: yours, or the organization of `--org`. To install it on more than one account, make it public, as [Repositories of an organization](#repositories-of-an-organization) describes. Its permissions:
 
-| Permission | Access | For |
-| --- | --- | --- |
-| Actions | Read and write | A workflow that fails on `main`, and the jobs that failed in it; 🔁 Rerun, which reads a run that failed and runs its failed jobs again; the pictures of a visual check |
-| Checks | Read | The end of each run of a workflow, as the end of its check suite; a release whose checks finished; with the event *Check run*, which only you tick, a required check of another app than GitHub Actions that fails on `main` |
-| Code scanning alerts | Read | An alert of severity high or critical |
-| Contents | Read and write | 🔀 Merge of a release; the events to the control repository; whether a release is still a draft after a failed release, which GitHub lists only to a token that may write the contents |
-| Discussions | Read and write | A new discussion or a comment on one; ✅ Send of a reply in a discussion, as the app |
-| Issues | Read | A new issue, a comment on one or on a pull request, a reopen, and its end; a `bot-failure` issue |
-| Metadata | Read | Required by GitHub; the required checks of `main` |
-| Pull requests | Read | A new pull request, its reviews, the comments in its code, its new commits, a reopen and ready for review; the state of a release pull request; who opened a pull request whose pictures changed, and its head |
-| Repository security advisories | Read | A private vulnerability report and its advisory published; on day 6, whether a report still waits in triage, the one field that the pager reads of it |
-| Secret scanning alerts | Read | An alert of secret scanning and the file of its secret, never the secret |
+- **Actions** (Read and write): A workflow that fails on `main`, and the jobs that failed in it; 🔁 Rerun, which reads a run that failed and runs its failed jobs again; the pictures of a visual check
+- **Checks** (Read): The end of each run of a workflow, as the end of its check suite; a release whose checks finished; with the event *Check run*, which only you tick, a required check of another app than GitHub Actions that fails on `main`
+- **Code scanning alerts** (Read): An alert of severity high or critical
+- **Contents** (Read and write): 🔀 Merge of a release; the events to the control repository; whether a release is still a draft after a failed release, which GitHub lists only to a token that may write the contents
+- **Discussions** (Read and write): A new discussion or a comment on one; ✅ Send of a reply in a discussion, as the app
+- **Issues** (Read): A new issue, a comment on one or on a pull request, a reopen, and its end; a `bot-failure` issue
+- **Metadata** (Read): Required by GitHub; the required checks of `main`
+- **Pull requests** (Read): A new pull request, its reviews, the comments in its code, its new commits, a reopen and ready for review; the state of a release pull request; who opened a pull request whose pictures changed, and its head
+- **Repository security advisories** (Read): A private vulnerability report and its advisory published; on day 6, whether a report still waits in triage, the one field that the pager reads of it
+- **Secret scanning alerts** (Read): An alert of secret scanning and the file of its secret, never the secret
 
 Its events are only those that the rules of the pager read: *Check suite*, *Code scanning alert*, *Discussion*, *Discussion comment*, *Issue comment*, *Issues*, *Pull request*, *Pull request review*, *Pull request review comment*, *Release*, *Repository advisory* and *Secret scanning alert*. Each event that GitHub delivers is a request of the Worker, and the free plan of Cloudflare takes 100,000 a day, so the app asks for none that comes many times per run of GitHub Actions: the end of a run comes once, as the end of its check suite, where *Workflow run* comes three times per run and *Check run* twice per job of it ([Costs](costs.md)).
 
-**An app that you registered with an older `github-app.json`** has the events *Check run* and *Workflow run*, which used up the free plan of Cloudflare on a busy day of a fleet of repositories: on 2026-11-16, ten repositories ran 11,746 runs of GitHub Actions, which came as about 160,000 deliveries. Drop both in the settings of the app, under *Permissions & events*, at the end of the page under *Subscribe to events*: untick **Check run** and **Workflow run**, keep **Check suite** ticked, and save the changes with the button at the bottom. Neither needs an installation to accept anything, and the pager needs neither since it reads runs from their check suites: it reads each run from its check suite and answers a delivery of either at once. Keep *Check run* only if a ruleset of `main` requires a check of another app than GitHub Actions, such as an outside CI, whose failure should page; it costs two requests per job of every run.
-
-An app that you registered before 🔁 **Rerun** came has *Actions: Read*: raise it to *Read and write* in the settings of the app, under *Permissions & events*, and accept the new permission for each installation, as GitHub asks you in a mail. Until then, the button says that GitHub refused it.
-
-An app that you registered before discussions came has neither *Discussions* nor its events: give it *Discussions: Read and write* in the settings of the app, under *Permissions & events*, subscribe it to the events *Discussion* and *Discussion comment*, and accept the new permission for each installation. Until then, no discussion reaches the pager.
-
-An app that you registered before the comments on issues and pull requests came lacks their event: subscribe it to *Issue comment* in the settings of the app, under *Permissions & events*. Its permissions *Issues* and *Pull requests* cover it, so no installation needs to accept anything. Until then, no comment on an issue or a pull request reaches the pager, and a thing still closes with its issue or pull request.
-
-An app that you registered before the reviews came lacks their events: subscribe it to *Pull request review* and *Pull request review comment* in the settings of the app, under *Permissions & events*. Its permission *Pull requests* covers them, so no installation needs to accept anything. Until then, neither a review nor a reply in the thread of a review reaches the pager, while new commits, a reopen and ready for review come with the events that the app has.
-
-An app that you registered before the vulnerability reports and the secrets came lacks both: give it *Repository security advisories: Read* and *Secret scanning alerts: Read* in the settings of the app, under *Permissions & events*, subscribe it to the events *Repository advisory* and *Secret scanning alert*, and accept the new permissions for each installation. Until then, GitHub tells of a report and a secret only by mail, as before.
+An app that you registered with an older `github-app.json` lacks some of them, or sends more than the pager reads: [An app from an older manifest](#an-app-from-an-older-manifest) says what to change.
 
 ### What a watched repository needs
 
 The pager works in any repository where its app is installed, but a few of its messages and one button follow the conventions of [repo-blueprint](https://github.com/Dennis-Otto/repo-blueprint), the template of its maintainer's repositories: its release workflows, its bots and the workflow of its [issue assistant](https://github.com/Dennis-Otto/issue-assistant). In a repository without them, those messages don't come, and everything else works as ever:
 
-| What the pager does | What the watched repository needs |
-| --- | --- |
-| A contribution, its comments, reviews and new commits; a discussion; a workflow or a required check that fails on `main`; ✍️ **Draft a reply**, ✅ **Send**, 🔁 **Rerun**, 🛠 **Start fix**, ✅ **Confirm**, ⏰ **Later** and ✖ **Ignore** | Nothing but the app |
-| A code-scanning alert, a secret that secret scanning found, a private vulnerability report | The features of GitHub that find them: code scanning, secret scanning and private vulnerability reporting, turned on in the settings of the repository |
-| The release message with 🔀 **Merge** | [release-please](https://github.com/googleapis/release-please), whose release pull request comes from a branch `release-please--…` of the repository itself, with a title such as `chore: release 1.2.3` |
-| A release that fails, as an entry of the alarm | The release workflows of the blueprint, `.github/workflows/release.yml` and `verify-release.yml`, with the build `build-release.yml`, which fails as the run of `release.yml` that calls it; a release workflow of another name pages only when it fails on `main` |
-| The pictures of a pull request that changes how something looks | The visual check of the blueprint, `.github/workflows/visual.yml`, whose artifact holds each picture that looks different, before and after |
-| A failure of a bot that the pager missed, and *🖼 Upload the new social preview* | The bot-health bot of the blueprint, whose issues carry the label `bot-failure`; without it, a bot that fails on `main` still pages as a workflow that fails there |
-| 🤖 **Assistant again** on an issue | The workflow `.github/workflows/issue-assistant.yml` of the issue assistant, which takes the input `override`; without it, the button answers that the repository has no issue assistant, and nothing starts |
+- A contribution, its comments, reviews and new commits; a discussion; a workflow or a required check that fails on `main`; ✍️ **Draft a reply**, ✅ **Send**, 🔁 **Rerun**, 🛠 **Start fix**, ✅ **Confirm**, ⏰ **Later**, ✖ **Ignore** and ↩️ **Bring back**
+    - *Needs:* Nothing but the app
+- A code-scanning alert, a secret that secret scanning found, a private vulnerability report
+    - *Needs:* The features of GitHub that find them: code scanning, secret scanning and private vulnerability reporting, turned on in the settings of the repository
+- The release message with 🔀 **Merge**
+    - *Needs:* [release-please](https://github.com/googleapis/release-please), whose release pull request comes from a branch `release-please--…` of the repository itself, with a title such as `chore: release 1.2.3`
+- A release that fails, as an entry of the alarm
+    - *Needs:* The release workflows of the blueprint, `.github/workflows/release.yml` and `verify-release.yml`, with the build `build-release.yml`, which fails as the run of `release.yml` that calls it; a release workflow of another name pages only when it fails on `main`
+- The pictures of a pull request that changes how something looks
+    - *Needs:* The visual check of the blueprint, `.github/workflows/visual.yml`, whose artifact holds each picture that looks different, before and after
+- A failure of a bot that the pager missed, and *🖼 Upload the new social preview*
+    - *Needs:* The bot-health bot of the blueprint, whose issues carry the label `bot-failure`; without it, a bot that fails on `main` still pages as a workflow that fails there
+- 🤖 **Assistant again** on an issue
+    - *Needs:* The workflow `.github/workflows/issue-assistant.yml` of the issue assistant, which takes the input `override`; without it, the button answers that the repository has no issue assistant, and nothing starts
 
 ## 5. The webhook of Telegram
 
@@ -232,16 +255,30 @@ curl -s "https://api.telegram.org/bot${TOKEN:?read the token of the bot as in st
 
 ## 7. The control repository
 
-Your private control repository, which `CONTROL_REPOSITORY` names, drafts the replies, starts the fixes and answers the free text, with Claude Code and your own subscription. You made it from the template at the start, so its workflows are there, and [the README of the template](https://github.com/Dennis-Otto/repo-pager-control-template#readme) describes each of its jobs, secrets and variables; [How it works](how-it-works.md#the-control-repository) has the contract between the two: the events that the pager sends it and the signed answers that the pager takes. Besides `PAGER_CONTROL_SECRET` of step 3, it needs the token of your Claude subscription from `claude setup-token`, the address of the Worker, the name of your app in its address, `github.com/apps/NAME`, which is the only bot whose events start Claude, and for 🛠 **Start fix** a fine-grained token of yours for the watched repositories and for the control repository itself, with *Contents*, *Pull requests* and *Workflows* read and write, which opens the pull request of a fix and that of a change of the template. In a new shell, set `CONTROL` and `WORKER` again, as in [Your copy](#your-copy) and in step 2, since these lines stop without them. `PAGER_CONTROL_SECRET` stays as step 3 set it; should step 3 have stopped before its last line, make `CONTROL_SECRET` anew with its three lines there, since the Worker and the control repository need the same one:
+Your private control repository, which `CONTROL_REPOSITORY` names, drafts the replies, starts the fixes and answers the free text, with Claude Code and your own subscription.
+
+You made it from the template at the start, so its workflows are there, and [the README of the template](https://github.com/Dennis-Otto/repo-pager-control-template#readme) describes each of its jobs, secrets and variables; [How it works](how-it-works.md#the-control-repository) has the contract between the two: the events that the pager sends it and the signed answers that the pager takes.
+
+Besides `PAGER_CONTROL_SECRET` of step 3, it needs the token of your Claude subscription from `claude setup-token`, the address of the Worker, the name of your app in its address, `github.com/apps/NAME`, which is the only bot whose events start Claude, and for 🛠 **Start fix** a fine-grained token of yours for the watched repositories and for the control repository itself, with *Contents*, *Pull requests* and *Workflows* read and write, which opens the pull request of a fix and that of a change of the template.
+
+In a new shell, set `CONTROL` and `WORKER` again, as in [Your control repository](#your-control-repository) and in step 2, since these lines stop without them. `PAGER_CONTROL_SECRET` stays as step 3 set it; should step 3 have stopped before its last line, make `CONTROL_SECRET` anew with its three lines there, since the Worker and the control repository need the same one:
 
 ```sh
-: "${CONTROL:?set CONTROL as in Your copy}" "${WORKER:?set WORKER as in step 2}"
+: "${CONTROL:?set CONTROL as in Your control repository}" "${WORKER:?set WORKER as in step 2}"
 claude setup-token                                   # prints the token of your subscription
 gh secret set CLAUDE_CODE_OAUTH_TOKEN -R "$CONTROL"  # paste it
 gh variable set PAGER_URL -R "$CONTROL" --body "$WORKER"
 gh variable set PAGER_APP -R "$CONTROL" --body repo-pager-of-octocat   # the name of your app in its address
 gh secret set PAGER_FIX_TOKEN -R "$CONTROL"
 ```
+
+**The runner of Claude:** the job that runs Claude takes GitHub's egress-firewall runner, `ubuntu-24.04-firewall`, which lets it reach a few hosts only. GitHub offers it as a technical preview: in an account without it, the job waits for a runner that never comes, and each draft, fix and text ends in 😢 after an hour. Then name another runner, which gives up that wall, as [the README of the template](https://github.com/Dennis-Otto/repo-pager-control-template#what-you-need) explains:
+
+```sh
+gh variable set PAGER_AI_RUNNER -R "$CONTROL" --body ubuntu-24.04
+```
+
+The same README has two settings of the repository that are worth their minute: which merges it allows and which actions may run.
 
 Then write how you write into `pager/voice.md` of your control repository: a draft of a reply in your name follows it, and the template's copy is only an example. For a pager in German, `gh variable set PAGER_LANGUAGE -R "$CONTROL" --body de` lets the report of a change of the template speak German too. Once a week, the workflow *Template* of your control repository brings what changed in the template as a pull request, and the pager tells you; your README and your voice stay as they are ([decision 0019](decisions/0019-the-control-repository-comes-from-a-public-template-which-every-copy-follows.md)).
 
@@ -250,14 +287,16 @@ Then write a question to the bot, such as *What fails on main?*: the 👀 says t
 ## Later on
 
 - **Your tokens expire,** and the pager reminds you three weeks before each, in a topic of its own, with how to renew it, and once more on the day it expires; the reminder closes by itself once the pager sees the new day, or before with ✅ **Renewed**:
-  - **The token of Claude** in the control repository: `CLAUDE_TOKEN_EXPIRES` in `wrangler.jsonc` names the day. Renew it with `claude setup-token` and `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R "$CONTROL"`, then change the day in a pull request.
-  - **`GITHUB_USER_TOKEN`** of the Worker: GitHub names its day in the answers of its API, which the pager reads once a day. Regenerate it on the page of your [fine-grained tokens](https://github.com/settings/personal-access-tokens), with a new day, and set it with `npx wrangler secret put GITHUB_USER_TOKEN`; the pager asks GitHub about a new token at once. When GitHub refuses the token, because it expired or was revoked, the reminder says so, and ✅ **Send** and 🤖 **Assistant again** too.
-  - **`PAGER_FIX_TOKEN`** of the control repository: its daily check *Health* reads the day from GitHub and sends it along. Regenerate it the same way and set it with `gh secret set PAGER_FIX_TOKEN -R "$CONTROL"`.
-- **The health of the pager:** the workflow *Health* of the control repository asks the pager once a day how it is, as [How it works](how-it-works.md#when-the-pager-breaks) describes, which takes about a minute of its Actions minutes. Its run fails when the schedule stopped, Telegram refuses the bot or its webhook reported an error in the last day, GitHub refuses the app, or a token expires within a week; GitHub then notifies you of the failed run by itself, also when Telegram or the Worker is what broke. Start it by hand in the Actions tab to check the pager after a change, or write `/status` to the bot, which answers with the same at once.
+    - **The token of Claude** in the control repository: `CLAUDE_TOKEN_EXPIRES` in `wrangler.jsonc` names the day. Renew it with `claude setup-token` and `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R "$CONTROL"`, then change the day in a pull request.
+    - **`GITHUB_USER_TOKEN`** of the Worker: GitHub names its day in the answers of its API, which the pager reads once a day. Regenerate it on the page of your [fine-grained tokens](https://github.com/settings/personal-access-tokens), with a new day, and set it with `npx wrangler secret put GITHUB_USER_TOKEN`; the pager asks GitHub about a new token at once. When GitHub refuses the token, because it expired or was revoked, the reminder says so, and ✅ **Send** and 🤖 **Assistant again** too.
+    - **`PAGER_FIX_TOKEN`** of the control repository: its daily check *Health* reads the day from GitHub and sends it along. Regenerate it the same way and set it with `gh secret set PAGER_FIX_TOKEN -R "$CONTROL"`.
+- **The health of the pager:** the workflow *Health* of the control repository asks the pager once a day how it is, as [How it works](how-it-works.md#when-the-pager-breaks) describes, which takes about a minute of its Actions minutes.
+    - Its run fails when the schedule stopped, Telegram refuses the bot or its webhook reported an error in the last day, GitHub refuses the app, or a token expires within a week; it then opens an issue in the control repository that mentions you, also when Telegram or the Worker is what broke, and closes it with the next run that passes.
+    - Start it by hand in the Actions tab to check the pager after a change, or write `/status` to the bot, which answers with the same at once.
 - **A secret that leaked:** set a new one with `npx wrangler secret put NAME`; for the app, make a new private key in its settings and set `GITHUB_APP_PRIVATE_KEY`; for the bot, `/revoke` at @BotFather, then `TELEGRAM_BOT_TOKEN` and step 5 again.
 - **How long "Later" waits** is `LATER_HOURS` in `wrangler.jsonc`. A change of `wrangler.jsonc` goes live once it is on the `main` of your copy, as [Keep your copy current](#keep-your-copy-current) says.
-- **The mails of GitHub Actions** can go off once the pager pages for every [workflow that fails on `main`](how-it-works.md#a-workflow-that-fails-on-main): in the settings of your account on GitHub, under *Notifications*, *System*, *Actions*, turn off *Email*, but keep *Web and Mobile* on and look at your notifications on github.com or in the GitHub app: the pager can't page a failure of itself, so the failed run of *Health* of the control repository reaches you only that way once *Email* is off. If you would rather keep that one by mail, leave *Email* on and filter your mail instead: keep the mails of Actions of your control repository and drop the others. A run of a pull request still shows on the pull request.
-- **The language** of the pager is `LANGUAGE` in `wrangler.jsonc`: `de` for German, `en` or empty for English. It names every text that the pager sends, and the Worker passes it with each job to the control repository, whose answers follow it. In any language but English, the control repository also translates the notes of each release, with a job for `pager-translate`, once the template of the control repository brings it; until your copy has it, the headings of the notes come in your language and their items stay English ([how it works](how-it-works.md#the-notes-of-a-release-in-your-language)). A message that the pager showed already takes the new words when its thing changes. A change goes live once it is on the `main` of your copy, as [Keep your copy current](#keep-your-copy-current) says.
+- **The mails of GitHub Actions** can go off once the pager pages for every [workflow that fails on `main`](how-it-works.md#a-workflow-that-fails-on-main): in the settings of your account on GitHub, under *Notifications*, *System*, *Actions*, turn off *Email*. A failure of the pager itself still reaches you: the daily check *Health* of the control repository opens an issue that mentions you, which GitHub tells you as it tells you of every mention. A run of a pull request still shows on the pull request.
+- **The language** of the pager is `LANGUAGE` in `wrangler.jsonc`: `de` for German, `en` or empty for English. It names every text that the pager sends, and the Worker passes it with each job to the control repository, whose answers follow it. In any language but English, the control repository also translates the notes of each release; without it, the headings of the notes come in your language and their items stay English ([how it works](how-it-works.md#the-notes-of-a-release-in-your-language)). A message that the pager showed already takes the new words when its thing changes. A change goes live once it is on the `main` of your copy, as [Keep your copy current](#keep-your-copy-current) says.
 
 ## Keep your copy current
 
@@ -271,8 +310,22 @@ git merge --no-edit vX.Y.Z   # the tag of the release
 ```
 
 - **The tag, never `main`:** the `main` of this repository holds changes that no release has yet. *Sync fork* on GitHub merges that `main`, so bring the releases of a fork in by their tags as well.
-- **Your `wrangler.jsonc` stays yours:** where a release changes `wrangler.jsonc` next to one of your values, the merge stops with a conflict there. Keep your values of [the table above](#your-copy), the name of your Worker, the id of your namespace and your settings, and take everything else that the release changes, such as a new setting or binding; then `git add wrangler.jsonc` and `git commit --no-edit`.
+- **Your `wrangler.jsonc` stays yours:** where a release changes `wrangler.jsonc` next to one of your values, the merge stops with a conflict there. Keep your values of [Your copy](#your-copy), the name of your Worker, the id of your namespace and your settings, and take everything else that the release changes, such as a new setting or binding; then `git add wrangler.jsonc` and `git commit --no-edit`.
 - **Check it:** `npm ci --ignore-scripts && npm test` runs the tests with your values.
 - **What the release asks of you:** its notes name each step beyond the code, such as a new permission or event of the GitHub App, which you accept in the settings of your app, or a new secret of the Worker.
 
 Then `git push`: the push to `main` goes live by itself when Workers Builds deploys your copy with `npx wrangler deploy`; without it, run `npx wrangler deploy` now, as [Releases and Cloudflare](releases.md#in-a-copy-of-the-pager) describes. A change of your own values in `wrangler.jsonc`, such as `LANGUAGE` or `LATER_HOURS`, goes live the same way, and `npx wrangler rollback` takes back a version that misbehaves. Your control repository follows its template by itself, with the pull requests of its workflow *Template* (step 7).
+
+### An app from an older manifest
+
+A release may bring a permission or an event that the GitHub App of your instance doesn't have yet. You add it in the settings of the app, under *Permissions & events*:
+
+- **Check run and Workflow run to drop:** such an app has the events *Check run* and *Workflow run*, which used up the free plan of Cloudflare on a busy day of a fleet of repositories: on 2026-11-16, ten repositories ran 11,746 runs of GitHub Actions, which came as about 160,000 deliveries.
+    - Drop both in the settings of the app, under *Permissions & events*, at the end of the page under *Subscribe to events*: untick **Check run** and **Workflow run**, keep **Check suite** ticked, and save the changes with the button at the bottom.
+    - Neither needs an installation to accept anything, and the pager needs neither since it reads runs from their check suites: it reads each run from its check suite and answers a delivery of either at once.
+    - Keep *Check run* only if a ruleset of `main` requires a check of another app than GitHub Actions, such as an outside CI, whose failure should page; it costs two requests per job of every run.
+- **🔁 Rerun:** an app from before it has *Actions: Read*: raise it to *Read and write* in the settings of the app, under *Permissions & events*, and accept the new permission for each installation, as GitHub asks you in a mail. Until then, the button says that GitHub refused it.
+- **Discussions:** an app from before them has neither *Discussions* nor its events: give it *Discussions: Read and write* in the settings of the app, under *Permissions & events*, subscribe it to the events *Discussion* and *Discussion comment*, and accept the new permission for each installation. Until then, no discussion reaches the pager.
+- **Comments:** an app from before them lacks their event: subscribe it to *Issue comment* in the settings of the app, under *Permissions & events*. Its permissions *Issues* and *Pull requests* cover it, so no installation needs to accept anything. Until then, no comment on an issue or a pull request reaches the pager, and a thing still closes with its issue or pull request.
+- **Reviews:** an app from before them lacks their events: subscribe it to *Pull request review* and *Pull request review comment* in the settings of the app, under *Permissions & events*. Its permission *Pull requests* covers them, so no installation needs to accept anything. Until then, neither a review nor a reply in the thread of a review reaches the pager, while new commits, a reopen and ready for review come with the events that the app has.
+- **Vulnerability reports and secrets:** an app from before them lacks both: give it *Repository security advisories: Read* and *Secret scanning alerts: Read* in the settings of the app, under *Permissions & events*, subscribe it to the events *Repository advisory* and *Secret scanning alert*, and accept the new permissions for each installation. Until then, GitHub tells of a report and a secret only by mail, as before.

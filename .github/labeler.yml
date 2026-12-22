@@ -45,4 +45,4 @@
           - .github/chat.*
           - .github/social-preview.html
           - scripts/screenshots.sh
-          - "test/{chat,social-preview,brand}.test.ts"
+          - "test/{chat,docs,social-preview,brand}.test.ts"

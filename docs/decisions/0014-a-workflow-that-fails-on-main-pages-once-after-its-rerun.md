@@ -1,6 +1,6 @@
 # A workflow that fails on main pages once, after its rerun
 
-- Status: accepted
+- Status: accepted, amended by [0030](0030-a-run-comes-once-as-its-check-suite-and-the-worker-answers-what-means-nothing.md): a run comes as the end of its check suite, whose failed delivery comes again
 - Date: 2026-11-08
 
 ## Context
