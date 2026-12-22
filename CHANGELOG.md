@@ -7,6 +7,22 @@ requests when there is none.
 
 ## Unreleased
 
+## [0.14.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.13.0...v0.14.0) (2026-12-22)
+
+
+### Features
+
+* the chat follows edited, deleted and moved issues, and a late event undoes nothing ([#348](https://github.com/Dennis-Otto/repo-pager/issues/348)) ([a9d7c66](https://github.com/Dennis-Otto/repo-pager/commit/a9d7c66b1b79abc3067af1d2d1b64f1e4bd51764))
+* the reminder of a token closes by itself once the token is renewed ([#347](https://github.com/Dennis-Otto/repo-pager/issues/347)) ([782b053](https://github.com/Dennis-Otto/repo-pager/commit/782b053cb6e35b4aa630d44c595b946a4146b67b))
+
+
+### Bug fixes
+
+* a text, an edit and a proposal survive a moment of GitHub or Telegram ([#344](https://github.com/Dennis-Otto/repo-pager/issues/344)) ([3c7f2a6](https://github.com/Dennis-Otto/repo-pager/commit/3c7f2a6e07949cb5aa4ddbc25ebb2c2879140838))
+* an event of GitHub that failed comes again ([#345](https://github.com/Dennis-Otto/repo-pager/issues/345)) ([ff99707](https://github.com/Dennis-Otto/repo-pager/commit/ff997079120c5609dfad7f9068ceb5490d07af44))
+* **routes:** a request is checked before it takes its turn ([#350](https://github.com/Dennis-Otto/repo-pager/issues/350)) ([dfac87f](https://github.com/Dennis-Otto/repo-pager/commit/dfac87f777ccfe7fa3cd67b6ab8cd4313d8ebe9e))
+* the READMEs say at once what the pager is, and the set-up has no dead ends ([#349](https://github.com/Dennis-Otto/repo-pager/issues/349)) ([40c9b75](https://github.com/Dennis-Otto/repo-pager/commit/40c9b75f9c7ac84175752383dccc131acc341821))
+
 ## [0.13.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.12.0...v0.13.0) (2026-11-19)
 
 ### Features
