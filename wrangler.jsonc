@@ -28,8 +28,9 @@
   ],
   // The one Durable Object of the pager, src/serial.ts, which runs every change of
   // that state one after another, in one place. Its own SQLite storage, the one the
-  // Free plan of Workers offers for it, holds only the pager's notes on itself: the
-  // last run of the schedule and the days of the tokens.
+  // Free plan of Workers offers for it, holds only the pager's notes on itself, such
+  // as the last run of the schedule and what failed in it, the days of the tokens and
+  // the deliveries of GitHub that it saw.
   "durable_objects": {
     "bindings": [{ "name": "SERIAL", "class_name": "Serial" }]
   },

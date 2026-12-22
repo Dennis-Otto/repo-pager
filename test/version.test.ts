@@ -91,6 +91,30 @@ describe("a release of the pager", () => {
     });
   });
 
+  it("stays the newest that came out, though the event of an older one comes after it", async () => {
+    const w = await world();
+    const newest = NEXT.replace(/0$/, "2");
+    const between = NEXT.replace(/0$/, "1");
+    await noteRelease(w.context, at.repo, `v${newest}`);
+    w.clock.now = START + DEPLOY_WITHIN;
+    await checkDeployed(w.context);
+    expect(await noted(w)).toMatchObject({ version: newest, told: true });
+    // GitHub delivers the event of the release before it late.
+    expect(await noteRelease(w.context, at.repo, `v${between}`, START)).toBe(
+      false,
+    );
+    expect(await noted(w)).toEqual({ version: newest, at: START, told: true });
+    await checkDeployed(w.context);
+    expect(w.net.telegram("sendMessage")).toHaveLength(1);
+    // A newer one takes its place, and is told of on its own.
+    const later = NEXT.replace(/0$/, "3");
+    expect(await noteRelease(w.context, at.repo, `v${later}`)).toBe(true);
+    expect(await noted(w)).toEqual({
+      version: later,
+      at: START + DEPLOY_WITHIN,
+    });
+  });
+
   it("that didn't go live in time is told once, in a message of its own", async () => {
     const w = await world();
     await noteRelease(w.context, at.repo, `v${NEXT}`);
