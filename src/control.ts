@@ -29,6 +29,7 @@ import { html, link, securityPage } from "./render.ts";
 import {
   answering,
   beforeJob,
+  type Contribution,
   type Decision,
   type Item,
   isClosed,
@@ -50,6 +51,7 @@ import {
 import { checked, notesKey, translates } from "./translations.ts";
 import { MAX_DRAFT } from "./updates.ts";
 import { footer, type Usage, usageOf } from "./usage.ts";
+import { textAnswered } from "./waiting.ts";
 
 /** How old a signed request of the control repository may be, in seconds. */
 export const WINDOW = 300;
@@ -86,6 +88,12 @@ export const PROPOSABLE: Partial<Record<Labeled, readonly Target["kind"][]>> = {
   ignore: [...LATER, "workflow"],
 };
 
+/** A reply to the person of a contribution that comes with the answer to a text about it. */
+interface Drafted {
+  item: string;
+  text: string;
+}
+
 /**
  * A body of the control repository. A note or a failure without an item, and a
  * proposal, answer in the chat; their message names the text of the maintainer that
@@ -94,7 +102,7 @@ export const PROPOSABLE: Partial<Record<Labeled, readonly Target["kind"][]>> = {
  */
 export type Message = (
   | { type: "draft"; item: string; text: string }
-  | { type: "note"; item?: string; text: string }
+  | { type: "note"; item?: string; text: string; reply?: Drafted }
   | { type: "failed"; item?: string; text: string; action?: Labeled }
   | { type: "proposal"; text: string; action: Labeled; target: Target }
   | { type: "ask"; id: string; question: string; options: string[] }
@@ -230,6 +238,20 @@ function translationOf(message: Fields): Message | null {
   return { type: "translation", item, of, lines: lines as string[] };
 }
 
+/**
+ * The reply that comes with an answer, or none: one that doesn't check out, such as
+ * one that is too long to post as it is shown, is passed over, so that the answer
+ * isn't lost with it.
+ */
+function draftedOf(value: unknown): { reply?: Drafted } {
+  const { item, text } = (value ?? {}) as Fields;
+  return typeof item === "string" &&
+    !blank(text) &&
+    (text as string).length <= MAX_DRAFT
+    ? { reply: { item, text: text as string } }
+    : {};
+}
+
 function shape(message: Fields): Message | null {
   const { type, item, text, action } = message;
   if (type === "ask") {
@@ -252,7 +274,7 @@ function shape(message: Fields): Message | null {
       return typeof item === "string" ? { type, item, text } : null;
     case "note":
       if (item === undefined) {
-        return { type, text };
+        return { type, text, ...draftedOf(message.reply) };
       }
       return typeof item === "string" ? { type, item, text } : null;
     case "failed":
@@ -348,6 +370,7 @@ async function settle(
   for (const step of [
     () => context.telegram.react(asked, reaction),
     () => context.store.settle([asked]),
+    () => textAnswered(context, asked),
   ]) {
     try {
       await step();
@@ -713,6 +736,58 @@ export async function handleControl(
   return context.exclusive(() => take(context, message));
 }
 
+/** Show a draft that the maintainer's own text keeps from being the reply, only to read. */
+async function toRead(
+  context: Context,
+  item: Contribution,
+  draft: string,
+): Promise<void> {
+  await noticeBelow(
+    context,
+    item,
+    context.t("message.otherDraft", {
+      thing: html(`${item.repo}#${item.number}`),
+      draft: html(draft, MAX_DRAFT),
+    }),
+  );
+}
+
+/**
+ * Show the reply that came with the answer to a text about a contribution as its
+ * draft, with ✅ Send and ✏️ Edit, below the answer, which notified already: also on a
+ * thing that is done, which waits for the press then. A draft that the maintainer
+ * wrote himself stays, and this one is only to read. The answer is in the chat by now,
+ * so a failure goes to the log, or the control repository would send it again.
+ */
+async function offerReply(
+  context: Context,
+  { item: id, text }: Drafted,
+): Promise<void> {
+  try {
+    const item = await context.store.get(id);
+    if (item?.kind !== "contribution") {
+      return;
+    }
+    if (item.state === "draft" && item.ownDraft === true) {
+      await toRead(context, item, text);
+      return;
+    }
+    item.draft = text;
+    item.draftVersion += 1;
+    item.state = "draft";
+    item.note = null;
+    delete item.ownDraft;
+    delete item.ignoredFrom;
+    delete item.jobStarted;
+    await show(context, item, true, true);
+  } catch (error) {
+    console.error(
+      `The reply that came with an answer isn't shown: ${describe(error)}`,
+    );
+    await noteLimit(context, error);
+  }
+}
+
 /** Do what a body of the control repository says. */
 async function take(context: Context, message: Message): Promise<Response> {
   if (message.tokens !== undefined) {
@@ -750,6 +825,9 @@ async function take(context: Context, message: Message): Promise<Response> {
       `🤖 ${html(message.text, MAX_DRAFT)}${line === null ? "" : `\n\n<i>${html(line)}</i>`}`,
       await threadFor(context, message),
     );
+    if (message.type === "note" && message.reply !== undefined) {
+      await offerReply(context, message.reply);
+    }
     await settle(context, message, message.type !== "failed");
     return new Response("said");
   }
@@ -778,14 +856,7 @@ async function take(context: Context, message: Message): Promise<Response> {
     // below its message, and the failure of a job that he needs no more says
     // nothing.
     if (message.type === "draft") {
-      await noticeBelow(
-        context,
-        item,
-        context.t("message.otherDraft", {
-          thing: html(`${item.repo}#${item.number}`),
-          draft: html(message.text, MAX_DRAFT),
-        }),
-      );
+      await toRead(context, item, message.text);
     }
     return new Response("kept");
   }

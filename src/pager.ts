@@ -57,6 +57,7 @@ import {
   type Alert,
   answering,
   type Contribution,
+  commentOf,
   type Discussion,
   type Entry,
   type Former,
@@ -98,6 +99,7 @@ import {
   translates,
 } from "./translations.ts";
 import { noteRelease } from "./version.ts";
+import { noteJob } from "./waiting.ts";
 
 export interface Context {
   settings: Settings;
@@ -274,6 +276,7 @@ export async function askForDraft(
   item: Contribution,
 ): Promise<string | null> {
   const { discussion, comment } = item;
+  const since = context.now();
   const failed = await toControl(context, "pager-draft", {
     item: item.id,
     repo: item.repo,
@@ -300,6 +303,7 @@ export async function askForDraft(
     item.jobStarted = context.now();
     // The job just asked for answers the newest comment.
     delete answering(item)?.redraft;
+    await noteJob(context, { event: "pager-draft", since, item: item.id });
   }
   return failed;
 }
@@ -731,6 +735,13 @@ async function discussion(
     await show(context, item, true);
     return "discussion shown anew, its draft waits for the older one";
   }
+  if (signal.answered === true) {
+    // The question has its answer, so the comment may well only say thank you: no run
+    // of Claude goes for it unless the maintainer asks, and ❤️ answers it at one tap.
+    item.note = context.t("note.answerChosen");
+    await show(context, item, open);
+    return "discussion shown after its answer, without a draft";
+  }
   const failed = await draftOrWhyNot(context, item);
   // Without its job, the thing offers ✍️ Draft a reply, and its note says why.
   item.note = failed;
@@ -803,7 +814,8 @@ async function endedIgnored(
  * there, is done, as pictures are once their pull request closed: its buttons go,
  * its topic gets ✅, and its message says why, in place, which notifies nobody,
  * since the maintainer was there or GitHub told him. A job that still drafts for
- * it finds it done, and its draft isn't shown.
+ * it finds it done, and its draft isn't shown. A comment of someone else that he
+ * didn't answer, such as the thanks with which someone closes their issue, keeps ❤️.
  */
 async function finish(
   context: Context,
@@ -814,12 +826,24 @@ async function finish(
   known.note = context.t(note);
   delete known.jobStarted;
   delete answering(known)?.redraft;
+  if (THANKABLE.has(note) && commentOf(known) !== null) {
+    known.unanswered = true;
+  }
   await show(context, known);
 }
 
+/** The ends after which a comment is still there, and without an answer of the maintainer. */
+const THANKABLE: ReadonlySet<string> = new Set([
+  ENDS.answered,
+  ENDS.closed,
+  CLOSED.closed,
+  CLOSED.merged,
+]);
+
 /**
  * A discussion that GitHub dealt with: its open thing is done, unless a comment
- * that the thing shows came after that, which still waits.
+ * that the thing shows came after that, or waits while someone else marks an answer to
+ * the question.
  */
 async function discussionDone(
   context: Context,
@@ -834,6 +858,20 @@ async function discussionDone(
   }
   if (await endedIgnored(context, known, ENDS[signal.reason])) {
     return `ignored discussion done: ${signal.reason}`;
+  }
+  const waiting = known.discussion.comment;
+  if (
+    signal.reason === "answered" &&
+    waiting !== undefined &&
+    waiting !== signal.answer &&
+    signal.own !== true
+  ) {
+    // Someone who says thank you and marks the answer within seconds, or who asks one
+    // thing more: the comment still waits, whatever becomes of the question. Only a
+    // mark of the maintainer himself says that he has seen it.
+    known.note = context.t(ENDS.answered);
+    await show(context, known);
+    return "an answer was marked, and a comment still waits";
   }
   await finish(context, known, ENDS[signal.reason]);
   return `discussion done: ${signal.reason}`;

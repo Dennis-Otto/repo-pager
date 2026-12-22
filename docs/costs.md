@@ -55,6 +55,8 @@ A press of 🗑 Delete topic is a request of the Worker and of the Durable Objec
 
 `/clear` costs one list of Workers KV for its question, and its button another, with a read and a write of each thing and one call of Telegram per topic, 20 topics at most.
 
+A text to the control repository, a draft and a fix set the alarm of the Durable Object, which looks after two minutes whether the job waits for a runner: two rows of its storage, and for each look a request of the object, two rows and at most four calls of GitHub, without a read or a write of Workers KV. Most jobs are answered within one or two looks, and no job gets more than eleven.
+
 A report of a run in its topic comes with 🗑 Delete topic and a small record ([decision 0035](decisions/0035-the-topic-of-a-report-goes-like-the-topic-of-a-done-thing.md)):
 
 - **Its post** is a request of the Worker and of the Durable Object, with the read of the pause of new topics, one write of its record and the calls of Telegram `getMe`, `createForumTopic` and `sendMessage`. Where `DONE_TOPIC_HOURS` is set, it writes one row of the storage of the Durable Object, for the note of what is due.

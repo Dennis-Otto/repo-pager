@@ -530,14 +530,14 @@ describe("the text of a message", () => {
     );
   });
 
-  it("quotes the start of what a contribution says, escaped and folded", () => {
+  it("quotes the start of what a contribution says, escaped", () => {
     const said = contribution({
       excerpt:
         '</blockquote><a href="https://evil.example/">x</a> <b>&amp;</b> <tg-spoiler>',
     });
     const text = render(said, START, en);
     expect(text).toContain(
-      '<a href="https://github.com/Dennis-Otto/demo/issues/12">#12 Title</a>\n<blockquote expandable>&lt;/blockquote&gt;&lt;a href=&quot;https://evil.example/&quot;&gt;x&lt;/a&gt; &lt;b&gt;&amp;amp;&lt;/b&gt; &lt;tg-spoiler&gt;</blockquote>',
+      '<a href="https://github.com/Dennis-Otto/demo/issues/12">#12 Title</a>\n<blockquote>&lt;/blockquote&gt;&lt;a href=&quot;https://evil.example/&quot;&gt;x&lt;/a&gt; &lt;b&gt;&amp;amp;&lt;/b&gt; &lt;tg-spoiler&gt;</blockquote>',
     );
     expect(text.match(/<blockquote/g)).toHaveLength(1);
     // The quote comes before the draft, which stays whole.
@@ -547,11 +547,11 @@ describe("the text of a message", () => {
       en,
     );
     expect(drafted).toMatch(
-      /<blockquote expandable>It breaks<\/blockquote>\n\n<b>Draft of a reply<\/b>.*\n<blockquote>Thanks<\/blockquote>$/,
+      /<blockquote>It breaks<\/blockquote>\n\n<b>Draft of a reply<\/b>.*\n<blockquote>Thanks<\/blockquote>$/,
     );
     // A closed thing still says what it was about.
     expect(render({ ...said, state: "sent" }, START, en)).toContain(
-      "<blockquote expandable>",
+      "<blockquote>",
     );
     expect(render(contribution(), START, en)).not.toContain("blockquote");
   });

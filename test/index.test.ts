@@ -5,6 +5,7 @@ import {
   createExecutionContext,
   createScheduledController,
   env,
+  runInDurableObject,
   waitOnExecutionContext,
 } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
@@ -17,10 +18,12 @@ import worker from "../src/index.ts";
 import { forgetTold } from "../src/limits.ts";
 import { html } from "../src/render.ts";
 import { schedule } from "../src/routes.ts";
+import type { Serial } from "../src/serial.ts";
 import type { PagerEnv } from "../src/settings.ts";
 import { type Contribution, itemId, keys } from "../src/store.ts";
 import { TelegramError } from "../src/telegram.ts";
 import { languageOf, texts } from "../src/texts.ts";
+import { SENT, type SentJob } from "../src/waiting.ts";
 import { appKey, base, CHAT, json, Net, REPO, settings } from "./helpers.ts";
 
 /** The texts of the language that wrangler.jsonc sets. */
@@ -579,6 +582,27 @@ describe("the schedule", () => {
     );
     await schedule(context);
     expect(errors).toEqual(["The schedule failed: TypeError"]);
+  });
+});
+
+describe("the alarm of the Durable Object", () => {
+  it("looks after the jobs that went, with the settings of the object, and rests without them", async () => {
+    const object = (env as PagerEnv).SERIAL.getByName("alarm");
+    await runInDurableObject(object, async (instance: Serial, state) => {
+      const job: SentJob = {
+        event: "pager-text",
+        since: Date.now(),
+        text: { message: 500, thread: null },
+      };
+      await state.storage.put(SENT, [job]);
+      // The environment of the tests has no secrets: a pager like that stands still.
+      await instance.alarm();
+      expect(net.calls).toEqual([]);
+      Object.assign(instance, { env: await secrets() });
+      net.on("GET", /\/installation$/, () => json({}, 404));
+      await instance.alarm();
+      expect(await state.storage.get(SENT)).toEqual([]);
+    });
   });
 });
 

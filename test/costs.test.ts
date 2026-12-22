@@ -151,6 +151,12 @@ async function counted(): Promise<PagerEnv> {
       cost.rowsWritten += 1;
       return local.put(key, value);
     },
+    getAlarm: () => local.getAlarm(),
+    // Cloudflare counts an alarm that is set as a row.
+    setAlarm: (at: number) => {
+      cost.rowsWritten += 1;
+      return local.setAlarm(at);
+    },
   };
   const context = (settings: Settings) =>
     makeContext(

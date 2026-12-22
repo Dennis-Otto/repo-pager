@@ -8,7 +8,7 @@ import { collect } from "./body.ts";
 import { base64, base64url, utf8 } from "./crypto.ts";
 import { DEADLINES, inTime, NO_ANSWER } from "./deadlines.ts";
 import type { Payload } from "./rules.ts";
-import type { Discussion } from "./store.ts";
+import type { Contribution, Discussion, IssueComment } from "./store.ts";
 import type { Fetch } from "./telegram.ts";
 
 const API = "https://api.github.com";
@@ -309,6 +309,16 @@ const REPLY = `mutation($discussion: ID!, $replyTo: ID, $body: String!) {
     comment { id }
   }
 }`;
+
+/** A ❤️ on a comment on a discussion, or on a review, which the REST API can't react to. */
+const HEART = `mutation($subject: ID!) {
+  addReaction(input: {subjectId: $subject, content: HEART}) {
+    reaction { content }
+  }
+}`;
+
+/** How long a job is in the queue before it counts as one that waits for a runner. */
+const QUEUED_FOR = 60_000;
 
 export class GitHub {
   private readonly appId: string;
@@ -963,6 +973,98 @@ export class GitHub {
     const response = await this.asUser("GET", "/rate_limit");
     await this.json(response);
     return response.headers.get("github-authentication-token-expiration");
+  }
+
+  /**
+   * Put a ❤️ on the comment that a contribution shows, which changes nothing when it
+   * has one: on that of a discussion as the app, whose token has the discussions, and
+   * on any other in the maintainer's name, as a reply goes. A review has its reactions
+   * in the GraphQL API alone, which names it by another id.
+   */
+  async heart(
+    item: Pick<
+      Contribution,
+      "installation" | "repo" | "number" | "discussion" | "comment"
+    >,
+  ): Promise<void> {
+    const { installation, repo, number, discussion, comment } = item;
+    if (discussion !== undefined) {
+      const token = await this.token(installation, repo, {
+        discussions: "write",
+      });
+      await this.graphql(token, HEART, { subject: discussion.comment });
+      return;
+    }
+    const { id, kind } = comment as IssueComment;
+    if (kind === "review") {
+      const review = await this.json<{ node_id: string }>(
+        await this.asUser(
+          "GET",
+          `/repos/${repo}/pulls/${number}/reviews/${id}`,
+        ),
+      );
+      await this.graphql(this.userToken as string, HEART, {
+        subject: review.node_id,
+      });
+      return;
+    }
+    const where = kind === "reviewComment" ? "pulls" : "issues";
+    await this.json(
+      await this.asUser(
+        "POST",
+        `/repos/${repo}/${where}/comments/${id}/reactions`,
+        { content: "heart" },
+      ),
+    );
+  }
+
+  /**
+   * Whether the run of a repository dispatch waits for a runner of GitHub: the first
+   * one of this event since a time, whose title GitHub makes from the event. It waits
+   * when one of its jobs has been in the queue for a minute and none runs.
+   */
+  async waitsForRunner(
+    installation: number,
+    repo: string,
+    event: string,
+    since: number,
+  ): Promise<boolean> {
+    const token = await this.token(installation, repo, { actions: "read" });
+    // GitHub names the time of a run to the second.
+    const from = new Date(since).toISOString().replace(/\.\d+Z$/, "Z");
+    const created = encodeURIComponent(`>=${from}`);
+    const found = await this.json<{
+      workflow_runs: { id: number; display_title?: string }[];
+    }>(
+      await this.call(
+        token,
+        "GET",
+        `/repos/${repo}/actions/runs?event=repository_dispatch&created=${created}&per_page=30`,
+      ),
+    );
+    const run = found.workflow_runs.findLast((each) =>
+      each.display_title?.startsWith(event),
+    );
+    if (run === undefined) {
+      return false;
+    }
+    const { jobs } = await this.json<{
+      jobs: { status: string; created_at: string }[];
+    }>(
+      await this.call(
+        token,
+        "GET",
+        `/repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`,
+      ),
+    );
+    return (
+      jobs.every((job) => job.status !== "in_progress") &&
+      jobs.some(
+        (job) =>
+          job.status === "queued" &&
+          this.now() - Date.parse(job.created_at) > QUEUED_FOR,
+      )
+    );
   }
 
   /** Post a comment in the maintainer's name. Returns its address. */

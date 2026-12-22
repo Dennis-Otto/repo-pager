@@ -9,6 +9,7 @@ import {
   type Alarm,
   type Alert,
   type Contribution,
+  commentOf,
   DELIVERY_ENTRY,
   type Decision,
   type Entry,
@@ -27,6 +28,7 @@ export const ACTIONS = [
   "draft",
   "send",
   "edit",
+  "heart",
   "ignore",
   "restore",
   "later",
@@ -62,6 +64,26 @@ function contribution(item: Contribution): Action[] {
     default:
       return [];
   }
+}
+
+/**
+ * The actions of a contribution with ❤️ after those that write a reply, while it shows
+ * a comment of someone else that waits: a ❤️ on it is all the answer that thanks need.
+ * A done one keeps it when the maintainer didn't answer the comment.
+ */
+function withHeart(item: Contribution, offered: Action[]): Action[] {
+  if (
+    commentOf(item) === null ||
+    (isDone(item) && item.unanswered === undefined)
+  ) {
+    return offered;
+  }
+  const at = offered.findIndex((action) =>
+    ["later", "ignore"].includes(action),
+  );
+  return at < 0
+    ? [...offered, "heart"]
+    : [...offered.slice(0, at), "heart", ...offered.slice(at)];
 }
 
 /**
@@ -140,11 +162,14 @@ function actionsOf(item: Item): Action[] {
     case "contribution":
       // A discussion gets its draft by itself, which it sends, edits or ignores;
       // the issue assistant answers issues only.
-      return item.discussion === undefined
-        ? contribution(item)
-        : contribution(item).filter(
-            (action) => action !== "later" && action !== "assistant",
-          );
+      return withHeart(
+        item,
+        item.discussion === undefined
+          ? contribution(item)
+          : contribution(item).filter(
+              (action) => action !== "later" && action !== "assistant",
+            ),
+      );
     case "alarm":
     case "alert":
       return bundle(item);
@@ -181,7 +206,8 @@ function actionsOf(item: Item): Action[] {
 
 /**
  * A short number for the head commit of a release (32-bit FNV-1a), so that a Merge
- * button names the head that it was offered at.
+ * button names the head that it was offered at, and for a comment, so that ❤️ names
+ * the one that its message showed.
  */
 export function headTag(sha: string): number {
   let hash = 0x811c9dc5;
@@ -194,8 +220,8 @@ export function headTag(sha: string): number {
 /**
  * The data of a button, at most 64 bytes as Telegram allows: the action, the id of
  * the thing and, for "Send", the version of the draft that the message shows, for
- * "Merge" the head of the release that it shows; an option of a decision carries
- * its place instead, as options() makes it.
+ * "Merge" the head of the release that it shows, and for ❤️ the comment; an option of
+ * a decision carries its place instead, as options() makes it.
  */
 export function callbackData(action: Action, item: Item): string {
   let version = "";
@@ -203,6 +229,8 @@ export function callbackData(action: Action, item: Item): string {
     version = `:${item.draftVersion}`;
   } else if (action === "merge" && item.kind === "release") {
     version = `:${headTag(item.sha)}`;
+  } else if (action === "heart" && item.kind === "contribution") {
+    version = `:${headTag(String(commentOf(item)))}`;
   }
   return `${action}:${item.id}${version}`;
 }

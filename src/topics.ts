@@ -512,6 +512,12 @@ export interface About {
    */
   path?: string;
   /**
+   * The pager takes a reply to the person of a contribution with the answer to the
+   * text, and shows it as the draft of the thing: the control repository brings none
+   * to a pager that doesn't say so.
+   */
+  drafts?: true;
+  /**
    * Where GitHub shows it: the issue, the pull request, the discussion or the
    * comment that its reply answers, the pull request of pictures, or the pages
    * of a bundle and each entry.
@@ -527,9 +533,13 @@ export interface About {
 /** What a text in the topic of a thing tells the control repository about the thing. */
 export function about(item: Item, now: number, t: Texts): About {
   const links: string[] = [];
-  const named: Pick<About, "number" | "version" | "path"> = {};
+  const named: Pick<About, "number" | "version" | "path" | "drafts"> = {};
   switch (item.kind) {
     case "contribution":
+      links.push(item.url);
+      named.number = item.number;
+      named.drafts = true;
+      break;
     case "pictures":
       links.push(item.url);
       named.number = item.number;

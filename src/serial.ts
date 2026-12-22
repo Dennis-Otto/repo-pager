@@ -15,10 +15,16 @@ import {
   type Delivered,
   deliver,
   type Handled,
+  lookAfterJobs,
   schedule,
   serve,
 } from "./routes.ts";
-import type { PagerEnv, Settings, Wrong } from "./settings.ts";
+import {
+  type PagerEnv,
+  readSettings,
+  type Settings,
+  type Wrong,
+} from "./settings.ts";
 import { type Reach, tellWrong } from "./wrong-settings.ts";
 
 export class Serial extends DurableObject<PagerEnv> {
@@ -67,6 +73,18 @@ export class Serial extends DurableObject<PagerEnv> {
   /** A run of the schedule. */
   schedule(settings: Settings): Promise<void> {
     return schedule(this.context(settings));
+  }
+
+  /**
+   * The alarm of the object, which a job of the control repository sets: whether it
+   * waits for a runner of GitHub (src/waiting.ts). It has no request to bring its
+   * settings, so it reads them itself; a pager whose settings are wrong stands still.
+   */
+  override async alarm(): Promise<void> {
+    const read = readSettings(this.env);
+    if ("settings" in read) {
+      await lookAfterJobs(this.context(read.settings));
+    }
   }
 
   /** A run of the schedule of a pager whose settings are wrong: it only says so. */

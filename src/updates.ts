@@ -27,6 +27,7 @@ import {
 } from "./store.ts";
 import { type Keyboard, REACTIONS, threadOf } from "./telegram.ts";
 import { about } from "./topics.ts";
+import { noteJob } from "./waiting.ts";
 
 /**
  * The fields of a message of Telegram that carry what the pager can't read: a
@@ -454,6 +455,7 @@ async function freeText(
     return "free text that is too long";
   }
   let sent: "went" | "uncertain" | "nowhere";
+  const since = context.now();
   try {
     sent = await toRun(context, message, text, item);
   } catch (error) {
@@ -479,6 +481,11 @@ async function freeText(
   // Its answer turns the 👀 into 👍, or the schedule into 😢 when none comes; the
   // answer goes into the thread that the text came from, which the store keeps.
   await context.store.ask(message.message_id, context.now(), thread);
+  await noteJob(context, {
+    event: "pager-text",
+    since,
+    text: { message: message.message_id, thread },
+  });
   if (sent === "uncertain") {
     // The text waits for its answer as any other, rather than being written again
     // at once, which could start a second run of Claude.

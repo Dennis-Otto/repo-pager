@@ -49,7 +49,7 @@ It never writes to say that all is well. [What counts][what counts] has every ru
   <img src="docs/images/screenshots/chat-contribution-en.png" alt="A new issue in the topic of its contribution: sam-lee reports that the sync of paperless-sync stops when a tag has a slash, quoted in the message, with the buttons Draft a reply, Assistant again, Later and Ignore. A minute after Draft a reply, the same message, edited, shows the draft of a reply in the maintainer's voice, with the buttons Send, Edit, Later and Ignore">
 </picture>
 
-Any other text to the bot is a question to Claude: *why?* in the topic of a failed workflow is enough. An answer that proposes an action comes with one ✅ **Confirm** button. `/open` lists what still waits for you, `/clear` deletes the topics of what is done, and `/status` says how the pager is.
+Any other text to the bot is a question to Claude, who reads the thing of its topic on GitHub: *why?* in the topic of a failed workflow is enough, and *what can I answer him?* below a comment brings the reply, ready to send. An answer that proposes an action comes with one ✅ **Confirm** button. `/open` lists what still waits for you, `/clear` deletes the topics of what is done, and `/status` says how the pager is.
 
 ## How it works
 
