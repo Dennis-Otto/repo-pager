@@ -249,7 +249,7 @@ Then write a question to the bot, such as *What fails on main?*: the 👀 says t
 
 ## Later on
 
-- **Your tokens expire,** and the pager reminds you three weeks before each, in a topic of its own, with how to renew it, and once more on the day it expires; ✅ **Renewed** closes the reminder:
+- **Your tokens expire,** and the pager reminds you three weeks before each, in a topic of its own, with how to renew it, and once more on the day it expires; the reminder closes by itself once the pager sees the new day, or before with ✅ **Renewed**:
   - **The token of Claude** in the control repository: `CLAUDE_TOKEN_EXPIRES` in `wrangler.jsonc` names the day. Renew it with `claude setup-token` and `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R "$CONTROL"`, then change the day in a pull request.
   - **`GITHUB_USER_TOKEN`** of the Worker: GitHub names its day in the answers of its API, which the pager reads once a day. Regenerate it on the page of your [fine-grained tokens](https://github.com/settings/personal-access-tokens), with a new day, and set it with `npx wrangler secret put GITHUB_USER_TOKEN`; the pager asks GitHub about a new token at once. When GitHub refuses the token, because it expired or was revoked, the reminder says so, and ✅ **Send** and 🤖 **Assistant again** too.
   - **`PAGER_FIX_TOKEN`** of the control repository: its daily check *Health* reads the day from GitHub and sends it along. Regenerate it the same way and set it with `gh secret set PAGER_FIX_TOKEN -R "$CONTROL"`.

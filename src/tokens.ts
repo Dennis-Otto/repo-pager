@@ -7,7 +7,8 @@
  * against no limit; and PAGER_FIX_TOKEN of the control repository, whose day its
  * bodies carry as tokens.fix, such as that of its daily check of the health. What
  * the pager learned of them stays in the storage of its Durable Object, never a
- * token itself: a reminder names the token, the day and how to renew it.
+ * token itself: a reminder names the token, the day and how to renew it, and is
+ * over by itself once the token has another day (endReminder()).
  */
 import { describe } from "./context.ts";
 import { sha256Hex } from "./crypto.ts";
@@ -23,7 +24,9 @@ const DAY = 24 * 60 * 60 * 1000;
 export const REMIND_DAYS = 21;
 
 /** The tokens of the maintainer that the pager watches. */
-export type Token = "claude" | "user" | "fix";
+export const WATCHED = ["claude", "user", "fix"] as const;
+
+export type Token = (typeof WATCHED)[number];
 
 /** What the pager knows of a token. */
 export interface TokenState {
@@ -39,6 +42,8 @@ export interface Tokens {
   checked?: { day: string; token: string };
   user?: TokenState;
   fix?: TokenState;
+  /** The id of the last reminder of each token, until the pager ended it. */
+  reminded?: Partial<Record<Token, string>>;
 }
 
 /** The key of the tokens in the storage of the Durable Object. */
@@ -226,7 +231,7 @@ function dueOf(context: Context, token: Token, state: TokenState): Due | null {
  * that GitHub refuses or one from before the pager kept the day, keeps its text.
  * Returns false when the token has another day by now, or is no longer watched,
  * since it was renewed or removed: the reminder of the old day is then over and
- * shows nothing new, rather than a countdown to a day that no longer applies.
+ * says so, rather than a countdown to a day that no longer applies.
  */
 export async function refreshReminder(
   context: Context,
@@ -238,6 +243,7 @@ export async function refreshReminder(
   const token = item.token ?? "claude";
   const current = (await watchedTokens(context))[token];
   if (current?.expires !== item.expires) {
+    item.note = context.t("note.tokenRenewed");
     return false;
   }
   const due = dueOf(context, token, { expires: item.expires });
@@ -249,6 +255,67 @@ export async function refreshReminder(
     item.expired = true;
   }
   return true;
+}
+
+/**
+ * The id of the reminder of a token in the state that it has: one per token and
+ * day, or per day since which GitHub refuses it.
+ */
+function reminderOf(token: Token, state: TokenState): Promise<string> {
+  const name =
+    state.refused === undefined
+      ? `${token}-token:${state.expires}`
+      : `${token}-token:refused:${state.refused}`;
+  return itemId(keys.reminder(name));
+}
+
+/** Keep which reminder of a token is the last, or that none waits for its end. */
+async function noteReminder(
+  context: Context,
+  token: Token,
+  id: string | null,
+): Promise<void> {
+  const tokens = await readTokens(context);
+  if ((tokens.reminded?.[token] ?? null) === id) {
+    return;
+  }
+  const { [token]: _before, ...others } = tokens.reminded ?? {};
+  await context.local.put<Tokens>(TOKENS, {
+    ...tokens,
+    reminded: id === null ? others : { ...others, [token]: id },
+  });
+}
+
+/**
+ * End the last reminder of a token that has another state by now, such as a new day
+ * after its renewal, or that is no longer watched: an open one is done, also one
+ * that ⏰ Later put aside, edited in place, which notifies nobody, so that nobody
+ * has to press ✅ Renewed after the renewal. While GitHub refuses the token, its
+ * reminder of that takes the place of the one of its day, which says no more. The
+ * storage of the Durable Object names the last reminder, so this reads Workers KV
+ * only once the state changed.
+ */
+async function endReminder(
+  context: Context,
+  token: Token,
+  state: TokenState | undefined,
+): Promise<void> {
+  const last = (await readTokens(context)).reminded?.[token];
+  if (
+    last === undefined ||
+    (state !== undefined && last === (await reminderOf(token, state)))
+  ) {
+    return;
+  }
+  const item = await context.store.get(last);
+  if (item?.kind === "reminder" && item.state === "open") {
+    item.state = "done";
+    if (state?.refused === undefined) {
+      item.note = context.t("note.tokenRenewed");
+    }
+    await show(context, item);
+  }
+  await noteReminder(context, token, null);
 }
 
 /**
@@ -267,17 +334,14 @@ async function remindOf(
   if (due === null) {
     return null;
   }
-  const name =
-    state.refused === undefined
-      ? `${token}-token:${state.expires}`
-      : `${token}-token:refused:${state.refused}`;
-  const id = await itemId(keys.reminder(name));
+  const id = await reminderOf(token, state);
   // The id of a reminder names no other kind of thing.
   const known = (await context.store.get(id)) as Reminder | null;
   if (known !== null) {
     // A reminder from before the pager kept whether it said that the token
     // expired has said so when its text is already that of the expired token.
     if (!due.expired || known.expired === true || known.text === due.text) {
+      await noteReminder(context, token, id);
       return null;
     }
     known.state = "open";
@@ -285,6 +349,7 @@ async function remindOf(
     known.text = due.text;
     known.expired = true;
     await show(context, known, true);
+    await noteReminder(context, token, id);
     return id;
   }
   await show(context, {
@@ -301,6 +366,7 @@ async function remindOf(
     ...(due.expires === undefined ? {} : { expires: due.expires }),
     ...(due.expired ? { expired: true as const } : {}),
   });
+  await noteReminder(context, token, id);
   return id;
 }
 
@@ -325,8 +391,8 @@ export async function watchedTokens(
 
 /**
  * The step of the schedule for the tokens: the check of GITHUB_USER_TOKEN once a
- * day, then the reminder of each token that is due, as far as the calls of this
- * run reach. Each goes apart from the others: the check that fails, or a reminder,
+ * day, then, for each token, the end of a reminder whose token was renewed and the
+ * reminder that is due, as far as the calls of this run reach. Each goes apart from the others: the check that fails, or a reminder,
  * stops none of the reminders after it, and comes again in the next run. Returns
  * the ids of the reminders that it showed.
  */
@@ -338,12 +404,20 @@ export async function remindTokens(
     await checkUserToken(context, await readTokens(context));
   });
   const shown: string[] = [];
-  for (const [token, state] of Object.entries(await watchedTokens(context))) {
+  const states = await watchedTokens(context);
+  for (const token of WATCHED) {
     if (!canShow(context)) {
       break;
     }
+    const state = states[token];
+    await apart(`the end of the reminder of the ${token} token`, () =>
+      endReminder(context, token, state),
+    );
+    if (state === undefined || !canShow(context)) {
+      continue;
+    }
     await apart(`the reminder of the ${token} token`, async () => {
-      const id = await remindOf(context, token as Token, state);
+      const id = await remindOf(context, token, state);
       if (id !== null) {
         shown.push(id);
       }
