@@ -9,16 +9,22 @@ requests when there is none.
 
 ## [0.15.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.14.0...v0.15.0) (2026-12-22)
 
-
 ### Features
 
-* one script sets an instance up, from a fresh copy to a pager that answers /status ([#354](https://github.com/Dennis-Otto/repo-pager/issues/354)) ([10fd6e5](https://github.com/Dennis-Otto/repo-pager/commit/10fd6e546bb14d1a858bc7880967471aa9f59ac1))
-* quiet hours, and the pager says what is wrong with its settings and its GitHub App ([#352](https://github.com/Dennis-Otto/repo-pager/issues/352)) ([8308cae](https://github.com/Dennis-Otto/repo-pager/commit/8308cae09858202d1f65daaebab70a8f4871d7fc))
-
+- **Quiet hours:** set `QUIET_HOURS` in `wrangler.jsonc`, such as `22:00-07:00` in your time zone, and no message notifies between these two times. Each still comes at once, silently and with its buttons, and after them one message lists what came and still waits for you; when nothing does, none comes. Empty, as it is, everything stays as it was.
+- **The pager says what your GitHub App lacks:** a release that reads a new event or uses a new permission stayed silent about it until you followed its notes. Now the pager compares your app and its installations with its manifest once a day and after each update, and reminds you once, with what is missing and the page of GitHub that adds it. The reminder closes by itself once nothing is missing, and `/status` names the same.
+- **A wrong setting says so in the chat:** with a secret that isn't set, or a value in `wrangler.jsonc` that the pager can't take, it used to stand still with a line in the log alone. Now it sends one message that names each such setting and what it takes, answers any text with the same, and marks the message ✅ once the settings are right.
+- `/status` names the last daily limit of the free plan of Cloudflare that was used up, for a week.
+- **One script sets a pager up:** `node scripts/set-up.mjs` in your copy asks for the few things that only you know, and does the rest of the set-up with them: your values in `wrangler.jsonc`, the private control repository, the Worker on Cloudflare, your chat id, every secret, the webhook and the commands of the bot, and the GitHub App. At the end it asks the new pager how it is. Run it again whenever it stopped: it goes on with what is missing. The steps by hand stay as they were.
 
 ### Bug fixes
 
-* **telegram:** 🗑 Delete topic deletes the topic in which it is pressed, every time ([#355](https://github.com/Dennis-Otto/repo-pager/issues/355)) ([bfe1d2c](https://github.com/Dennis-Otto/repo-pager/commit/bfe1d2c41bf1cb0fe1b2b38494c97316491d1618))
+- **🗑 Delete topic deletes the topic in which you press it, every time.** Once the next version of a repository was ready, the topic of the version before answered *This button is out of date* and stayed, and once that version was published too, the press deleted its topic instead. The same button now also works in the topic of a thing that the pager has forgotten after 30 days, and in that of a workflow that is green again and has just failed anew. Only the topic of a thing that is open again stays, and the press says so. The buttons that are in your chat already work too.
+- **A button that no longer does anything says why:** in place of *This button is out of date*, the answer names how the thing is now, such as *✅ Green again*, and its message then has the buttons that act. An older message keeps 🗑 Delete topic.
+- The ✅ topic of a workflow that failed once more and then passed on its own goes after `DONE_TOPIC_HOURS` again; it stayed for good.
+- 🔁 Rerun on a workflow that passed in the meantime turns its message ✅, instead of only saying so.
+- A done thing that Telegram keeps out of its topic no longer shows a 🗑 that has nothing to delete, and one that gets a new topic now has it.
+- **A new issue in an outage is no longer lost:** when the pager failed on the event of a new issue or pull request, such as in an outage of Telegram, any newer event of an issue in that repository kept it from coming again, also the label that a bot put on it a minute later. Now it always comes again, with the title and the text that it has by then, unless it was closed in the meantime.
 
 ## [0.14.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.13.0...v0.14.0) (2026-12-22)
 
