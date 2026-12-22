@@ -189,7 +189,7 @@ export async function show(
   if (old !== null && !fresh) {
     let moved: number | null = null;
     try {
-      moved = await moveIntoTopic(context, item, text, buttons);
+      moved = await moveIntoTopic(context, item, text);
     } catch (error) {
       // Such as too many requests at once: the edit in place shows the change, and
       // the next change tries the move again.
@@ -204,7 +204,7 @@ export async function show(
     shown = moved !== null || (await context.telegram.edit(old, text, buttons));
   }
   if (!shown) {
-    item.messageId = await sendThing(context, item, text, buttons, silent);
+    item.messageId = await sendThing(context, item, text, silent);
   }
   try {
     try {
@@ -222,6 +222,30 @@ export async function show(
     await context.store.put(item);
   }
   return !shown;
+}
+
+/**
+ * Show a thing in its own message, message, as it is now, in place, after a press of
+ * a button that it no longer offers, such as after a change that Telegram refused to
+ * show: the message has the right buttons again. Nothing is written, since nothing
+ * changed, and a refusal of Telegram leaves the message as it is.
+ */
+export async function refresh(
+  context: Context,
+  item: Item,
+  message: number,
+): Promise<void> {
+  try {
+    await context.telegram.edit(
+      message,
+      render(item, context.now(), context.t),
+      keyboard(item, context.t),
+    );
+  } catch (error) {
+    if (!(error instanceof TelegramError)) {
+      throw error;
+    }
+  }
 }
 
 /**
@@ -1820,8 +1844,10 @@ async function workflowFailed(context: Context, signal: Ran): Promise<string> {
         since: now,
         last: now,
         snoozedUntil: now + WAIT,
-        // A workflow that fails again keeps its topic, as a bundle does.
+        // A workflow that fails again keeps its topic, as a bundle does, which
+        // shows it green, and goes at its time, until this failure shows.
         topic: known?.topic ?? null,
+        ...(known?.doneAt === undefined ? {} : { doneAt: known.doneAt }),
       }
     : known;
   if (fresh || signal.run > item.run) {

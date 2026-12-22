@@ -37,13 +37,13 @@ import {
   beforeJob,
   type Former,
   type Item,
-  isDone,
+  isTopicDone,
   type Pending,
 } from "./store.ts";
 import { sweepTopics } from "./sweep.ts";
 import { REACTIONS } from "./telegram.ts";
 import { refreshReminder, remindTokens } from "./tokens.ts";
-import { clearTopic, retitle } from "./topics.ts";
+import { clearTopic, keepFormers, retitle } from "./topics.ts";
 import { checkDeployed } from "./version.ts";
 import { canSettle, settle } from "./workflows.ts";
 import { settled } from "./wrong-settings.ts";
@@ -294,7 +294,7 @@ async function clearTopics(
       let changed = await clearFormers(context, item, after);
       const since = item.doneAt;
       if (since !== undefined && since + after <= context.now()) {
-        if (!isDone(item) || (item.topic ?? null) === null) {
+        if (!isTopicDone(item) || (item.topic ?? null) === null) {
           // A done mark that no longer holds goes, or every run would read it again.
           delete item.doneAt;
           changed = true;
@@ -349,11 +349,7 @@ async function clearFormers(
   if (kept.length === item.formers.length) {
     return false;
   }
-  if (kept.length === 0) {
-    delete item.formers;
-  } else {
-    item.formers = kept;
-  }
+  keepFormers(item, kept);
   return true;
 }
 

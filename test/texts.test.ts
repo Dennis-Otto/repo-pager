@@ -269,7 +269,9 @@ describe("the pager in German", () => {
     expect(w.net.telegram("editMessageText")[0]?.body.text).toContain(
       "⏰ Zurück am 04.11.2026 um 12:00 UTC.",
     );
-    expect(await press(w, `send:${ID}:1`)).toBe("Der Knopf ist veraltet.");
+    expect(await press(w, `send:${ID}:1`)).toBe(
+      "Nichts getan: Die Sache ist inzwischen weiter, wie ihre Nachricht jetzt zeigt.",
+    );
     expect(await press(w, "nonsense")).toBe("Diesen Knopf kenne ich nicht.");
     await w.context.store.put(issue({ state: "draft", draft: "Danke!" }));
     expect(await press(w, `edit:${ID}`)).toBe(

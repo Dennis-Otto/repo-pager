@@ -595,6 +595,15 @@ export function isDone(item: Item): boolean {
   return isClosed(item) || (item.kind === "release" && item.state === "merged");
 }
 
+/**
+ * Whether the topic of a thing shows it as done, and may go with its messages: the
+ * thing is done, or it is a workflow that failed again and waits unseen for its
+ * rerun, whose topic still shows the failure before it, which passed.
+ */
+export function isTopicDone(item: Item): boolean {
+  return isDone(item) || (item.kind === "workflow" && item.state === "waiting");
+}
+
 /** The id of the thing with this key: short enough for the data of a button. */
 export async function itemId(key: string): Promise<string> {
   return `i${(await sha256Hex(key)).slice(0, 15)}`;

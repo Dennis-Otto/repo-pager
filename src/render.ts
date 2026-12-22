@@ -241,6 +241,11 @@ function named(state: Item["state"]): state is Named {
   return (STATES as readonly string[]).includes(state);
 }
 
+/** The state of a thing in the words that its message shows, or null where it has none. */
+export function stateOf(item: Item, t: Texts): string | null {
+  return named(item.state) ? t(`state.${item.state}`) : null;
+}
+
 /** What a contribution is: an issue, a pull request, a discussion or a comment on one. */
 function contributionHead(
   item: Contribution,
@@ -499,7 +504,7 @@ function decisionText(item: Decision, t: Texts): string {
  * the rest leaves, and the start of what a contribution says the room after that.
  */
 export function render(item: Item, now: number, t: Texts): string {
-  const state = named(item.state) ? t(`state.${item.state}`) : null;
+  const state = stateOf(item, t);
   // The moment, not the hours until it: the message stays as it is until then.
   const back =
     item.snoozedUntil !== null && item.snoozedUntil > now

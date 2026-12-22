@@ -51,7 +51,7 @@ A run of the schedule, every 15 minutes, is a request of the Worker and of the D
 
 The topic of a thing that is done goes in such a run, once the hours of `DONE_TOPIC_HOURS` are over, and costs no request of its own: the write that makes the thing done notes when, in the metadata of its record, so the note of what is due wakes the list only when a topic is due, and each deleted topic costs one read and one write of Workers KV and one call of Telegram, ten things per run at most; a topic of a version before a release costs one more call and shares the write of the release.
 
-A press of 🗑 Delete topic is a request of the Worker and of the Durable Object, like any press, with the same read and write.
+A press of 🗑 Delete topic is a request of the Worker and of the Durable Object, like any press, with the same read and write; in a topic that is no longer that of its thing, it writes only for a release that kept the topic for the schedule.
 
 A report of a run in its topic comes with 🗑 Delete topic and a small record ([decision 0035](decisions/0035-the-topic-of-a-report-goes-like-the-topic-of-a-done-thing.md)):
 
@@ -62,7 +62,7 @@ A report of a run in its topic comes with 🗑 Delete topic and a small record (
 
 A notice below a thing's message, such as *🚨 New in this alarm* or a new comment, answers that message and carries ⬇️ Show ([decision 0034](decisions/0034-a-notice-answers-its-thing-and-brings-its-message-back-with-a-button.md)), and costs nothing more for it: the same one `sendMessage`, with no read, write or list of Workers KV and no request of its own.
 
-A press of ⬇️ Show is a request of the Worker and of the Durable Object, like any press, with one read and one write of Workers KV, and the calls of Telegram `answerCallbackQuery`, `sendMessage`, `deleteMessage` and `editMessageReplyMarkup` for the notice; a press that is refused, on a thing that is done, costs one read and no write.
+A press of ⬇️ Show is a request of the Worker and of the Durable Object, like any press, with one read and one write of Workers KV, and the calls of Telegram `answerCallbackQuery`, `sendMessage`, `deleteMessage` and `editMessageReplyMarkup` for the notice; a press that is refused, on a thing that is done, costs one read and no write, and one call of Telegram that takes the button off or shows the thing as it is now.
 
 When Telegram deletes the old message no more, as for one older than 48 hours, one `editMessageText` takes its buttons off, for every new message of a thing, and a thing that leaves a topic that Telegram doesn't find renames it with one `editForumTopic`, without a read or a write. Nothing of the busy day below presses a button or leaves a topic, so it costs what it cost.
 

@@ -3,12 +3,12 @@
  * The first message of a thing opens its topic, named after its repository and what
  * it is; its later messages, a draft, the prompt of an edit and the answers to a
  * text written in the topic go into it. A done thing gets ✅ in front of the name of
- * its topic and the button 🗑 Delete topic, which deletes the topic with every
- * message of it; where the instance sets DONE_TOPIC_HOURS, the schedule does so
- * once they are over. A topic that the maintainer deleted by hand is gone the same
- * way, and the next message of the thing opens a new topic. A chat
- * without topics, or a topic that Telegram refuses, keeps the thing in the main view,
- * as before topics; a refusal pauses new topics for a while, and an open thing that
+ * its topic and the button 🗑 Delete topic, which deletes the topic that it is in
+ * with every message of it, whatever became of the thing since; where the instance
+ * sets DONE_TOPIC_HOURS, the schedule does so once they are over. A topic that the
+ * maintainer deleted by hand is gone the same way, and the next message of the thing
+ * opens a new topic. A chat without topics, or a topic that Telegram refuses, keeps
+ * the thing in the main view, as before topics; a refusal pauses new topics for a while, and an open thing that
  * waits in the main view moves into a topic of its own with its next change.
  * The report of a run opens a topic of its own as well, which keeps a small record
  * for 🗑 Delete topic and the hours of the instance, never with ✅ in its name.
@@ -18,7 +18,14 @@ import { cut } from "./content.ts";
 import { describe } from "./context.ts";
 import type { Context } from "./pager.ts";
 import { render, securityPage } from "./render.ts";
-import { type Item, isDone, type Kind, type Topic } from "./store.ts";
+import {
+  type Former,
+  type Item,
+  isDone,
+  type Kind,
+  type Release,
+  type Topic,
+} from "./store.ts";
 import {
   type Keyboard,
   type Sent,
@@ -189,17 +196,16 @@ async function intoNewTopic(
 }
 
 /**
- * Send a message of a thing that opens a new topic of the thing, named after it,
- * which the thing keeps. A topic that the thing leaves so, one that Telegram
- * doesn't find for a new message, is renamed ↪️ Moved (leftBehind()). Returns the
- * id of the message, or null when there is no topic to be had, and the thing has
- * none.
+ * Send a message of a thing, with its buttons, that opens a new topic of the thing,
+ * named after it, which the thing keeps. A topic that the thing leaves so, one that
+ * Telegram doesn't find for a new message, is renamed ↪️ Moved (leftBehind()).
+ * Returns the id of the message, or null when there is no topic to be had, and the
+ * thing has none.
  */
 async function intoThingTopic(
   context: Context,
   item: Item,
   text: string,
-  buttons: Keyboard,
   silent = false,
 ): Promise<number | null> {
   // The topic that the thing leaves, which a failure below forgets.
@@ -210,7 +216,8 @@ async function intoThingTopic(
     name,
     COLORS[item.kind],
     text,
-    buttons,
+    // Those of a message in a topic, which the thing gets only with this one.
+    keyboard(item, context.t, true),
     silent,
   );
   if (sent === null) {
@@ -260,8 +267,9 @@ async function leftBehind(
 }
 
 /**
- * Send a new message of a thing: into its topic, which its first message opens, or
- * into the main view when the chat has no topics or Telegram refuses one. A topic
+ * Send a new message of a thing, with the buttons that it has where the message
+ * goes: into its topic, which its first message opens, or into the main view when
+ * the chat has no topics or Telegram refuses one. A topic
  * that the maintainer deleted is done for him, so the next message of its thing,
  * such as one whose message went with the topic or a bundle that opens again, opens
  * a new topic, which the thing keeps. So does a thing without a topic, such as one
@@ -274,14 +282,13 @@ export async function sendThing(
   context: Context,
   item: Item,
   text: string,
-  buttons: Keyboard,
   silent: boolean,
 ): Promise<number> {
   const topic: Topic | null = item.topic ?? null;
   if (topic !== null) {
     const message = await context.telegram.postInto(
       text,
-      buttons,
+      keyboard(item, context.t),
       topic.thread,
       silent,
     );
@@ -290,11 +297,18 @@ export async function sendThing(
     }
   } else if (item.topic === undefined && item.messageId !== null) {
     // A record from before topics has none at all, and stays in the main view.
-    return context.telegram.send(text, buttons, null, null, silent);
+    return context.telegram.send(
+      text,
+      keyboard(item, context.t),
+      null,
+      null,
+      silent,
+    );
   }
   return (
-    (await intoThingTopic(context, item, text, buttons, silent)) ??
-    context.telegram.send(text, buttons, null, null, silent)
+    (await intoThingTopic(context, item, text, silent)) ??
+    // Its buttons are those of the main view, where no topic is left to delete.
+    context.telegram.send(text, keyboard(item, context.t), null, null, silent)
   );
 }
 
@@ -310,12 +324,11 @@ export async function moveIntoTopic(
   context: Context,
   item: Item,
   text: string,
-  buttons: Keyboard,
 ): Promise<number | null> {
   if (item.topic !== null || isDone(item)) {
     return null;
   }
-  return intoThingTopic(context, item, text, buttons, true);
+  return intoThingTopic(context, item, text, true);
 }
 
 /**
@@ -390,14 +403,14 @@ export async function postBelow(
   const old = item.messageId;
   // The thing opens a new topic, as a new thing does, with its own message first.
   const own = render(item, context.now(), context.t);
-  const ownButtons = keyboard(item, context.t);
-  const moved = await intoThingTopic(context, item, own, ownButtons);
+  const moved = await intoThingTopic(context, item, own);
   if (moved === null && topic === null) {
     // No topic to be had, and the thing's message is still there: below it.
     return context.telegram.post(text, buttons, null, item.messageId, silent);
   }
   // Its topic went with its message, and without a new one both go into the main view.
-  item.messageId = moved ?? (await context.telegram.send(own, ownButtons));
+  item.messageId =
+    moved ?? (await context.telegram.send(own, keyboard(item, context.t)));
   await context.store.put(item);
   if (old !== null) {
     // Its message moved out of the main view, or out of the topic that it left.
@@ -623,4 +636,43 @@ export async function clearTopic(
     await context.store.put(item);
   }
   return true;
+}
+
+/**
+ * Delete a topic that isn't, or is no longer, that of its thing, by a press of 🗑
+ * Delete topic in it: the topic of an earlier version of a release, one that a
+ * thing left since Telegram didn't find it, or that of a thing that the pager
+ * forgot (item is null then). The thing goes on as it is, in its own topic; only a
+ * release forgets the topic, if it kept it for the schedule (formers), with one
+ * write. Returns whether the topic is gone, also when it was gone already, such as
+ * by the schedule or a press just before; a refusal of Telegram changes nothing.
+ */
+export async function clearLeftTopic(
+  context: Context,
+  item: Item | null,
+  thread: number,
+): Promise<boolean> {
+  if (!(await context.telegram.removeTopic(thread))) {
+    return false;
+  }
+  if (
+    item?.kind === "release" &&
+    item.formers?.some((former) => former.thread === thread) === true
+  ) {
+    keepFormers(
+      item,
+      item.formers.filter((former) => former.thread !== thread),
+    );
+    await context.store.put(item);
+  }
+  return true;
+}
+
+/** Keep these topics of the earlier versions of a release, or none, for the schedule. */
+export function keepFormers(item: Release, formers: Former[]): void {
+  if (formers.length === 0) {
+    delete item.formers;
+  } else {
+    item.formers = formers;
+  }
 }

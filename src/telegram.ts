@@ -512,15 +512,16 @@ export class Telegram {
   }
 
   /**
-   * Take the buttons off a message, such as a proposal whose ✅ Confirm was pressed;
-   * a message that is gone, or has none, is no error.
+   * Take the buttons off a message, such as a proposal whose ✅ Confirm was pressed,
+   * other than those of keep, such as 🗑 Delete topic, which acts whatever became of
+   * its thing; a message that is gone, or has none, is no error.
    */
-  async clear(messageId: number): Promise<void> {
+  async clear(messageId: number, keep: Keyboard = []): Promise<void> {
     try {
       await this.call("editMessageReplyMarkup", {
         chat_id: this.chatId,
         message_id: messageId,
-        reply_markup: { inline_keyboard: [] },
+        reply_markup: { inline_keyboard: keep },
       });
     } catch (error) {
       if (!(error instanceof TelegramError)) {
