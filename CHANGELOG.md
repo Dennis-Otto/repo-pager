@@ -7,6 +7,19 @@ requests when there is none.
 
 ## Unreleased
 
+## [0.15.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.14.0...v0.15.0) (2026-12-22)
+
+
+### Features
+
+* one script sets an instance up, from a fresh copy to a pager that answers /status ([#354](https://github.com/Dennis-Otto/repo-pager/issues/354)) ([10fd6e5](https://github.com/Dennis-Otto/repo-pager/commit/10fd6e546bb14d1a858bc7880967471aa9f59ac1))
+* quiet hours, and the pager says what is wrong with its settings and its GitHub App ([#352](https://github.com/Dennis-Otto/repo-pager/issues/352)) ([8308cae](https://github.com/Dennis-Otto/repo-pager/commit/8308cae09858202d1f65daaebab70a8f4871d7fc))
+
+
+### Bug fixes
+
+* **telegram:** 🗑 Delete topic deletes the topic in which it is pressed, every time ([#355](https://github.com/Dennis-Otto/repo-pager/issues/355)) ([bfe1d2c](https://github.com/Dennis-Otto/repo-pager/commit/bfe1d2c41bf1cb0fe1b2b38494c97316491d1618))
+
 ## [0.14.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.13.0...v0.14.0) (2026-12-22)
 
 ### Features
