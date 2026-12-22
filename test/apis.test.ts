@@ -739,7 +739,7 @@ describe("Telegram", () => {
     });
     expect(net.telegram("answerCallbackQuery")[0]?.body).toEqual({
       callback_query_id: "q",
-      text: "x".repeat(200),
+      text: `${"x".repeat(199)}…`,
       show_alert: true,
     });
     expect(net.telegram("sendMessage")[0]?.body.reply_markup).toEqual({

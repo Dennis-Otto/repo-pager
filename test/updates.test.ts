@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { MAX_LABEL } from "../src/actions.ts";
 import { allowed, callbackData, headTag, keyboard } from "../src/buttons.ts";
+import { cut } from "../src/content.ts";
 import type {
   Alarm,
   Contribution,
@@ -12,8 +13,9 @@ import type {
   Report,
   Workflow,
 } from "../src/store.ts";
+import { MAX_CALLBACK_ANSWER } from "../src/telegram.ts";
 import { texts } from "../src/texts.ts";
-import { handleUpdate, MAX_TEXT } from "../src/updates.ts";
+import { handleUpdate, MAX_REPLY, MAX_TEXT } from "../src/updates.ts";
 import {
   base,
   CHAT,
@@ -736,6 +738,55 @@ describe("buttons", () => {
       await press(7);
       expect(w.net.telegram("editMessageReplyMarkup")).toHaveLength(1);
     });
+
+    it("keeps its button while a refused press can be repeated, until it acts", async () => {
+      const w = await world();
+      await w.context.store.put(release);
+      const data = callbackData("merge", release);
+      const press = async (pressed = data) => {
+        await handleUpdate(w.context, {
+          callback_query: {
+            id: "q",
+            from: { id: CHAT },
+            data: pressed,
+            message: { message_id: 900 },
+          },
+        });
+        return w.net.telegram("answerCallbackQuery").at(-1)?.body.text;
+      };
+      const cleared = () => w.net.telegram("editMessageReplyMarkup").length;
+      const pull = {
+        number: 30,
+        state: "open",
+        title: "chore: release 1.2.3",
+        mergeable_state: "clean",
+        head: { ref: "release-please--branches--main", sha: "abc" },
+        base: { ref: "main", repo: { default_branch: "main" } },
+      };
+      const checks = { state: "behind" };
+      w.net
+        .on("GET", "/repos/Dennis-Otto/demo/pulls/30", () =>
+          json({ ...pull, mergeable_state: checks.state }),
+        )
+        .on("PUT", "/repos/Dennis-Otto/demo/pulls/30/merge", () =>
+          json({ message: "Service Unavailable" }, 503),
+        );
+      expect(await press()).toBe("Not merged: it isn't up to date with main.");
+      checks.state = "clean";
+      expect(await press()).toBe("GitHub refused: Service Unavailable");
+      expect(cleared()).toBe(0);
+      w.net.on("PUT", "/repos/Dennis-Otto/demo/pulls/30/merge", () =>
+        json({ merged: true }),
+      );
+      expect(await press()).toBe("Merging.");
+      expect(cleared()).toBe(1);
+      // A press that the thing doesn't offer any more, or for another head, goes.
+      expect(await press()).toBe("This button is out of date.");
+      expect(cleared()).toBe(2);
+      await w.context.store.put({ ...release, sha: "def" });
+      expect(await press()).toContain("changed since this message");
+      expect(cleared()).toBe(3);
+    });
   });
 
   describe("Assistant again", () => {
@@ -928,7 +979,7 @@ describe("buttons", () => {
       const deleted = w.net
         .telegram("deleteMessage")
         .map((call) => call.body.message_id);
-      expect(deleted).toEqual([100, 7, 500]);
+      expect(deleted).toEqual([7, 100, 500]);
       const shown = w.net.telegram("sendMessage").at(-1)?.body;
       expect(shown.text).toContain(
         "<blockquote>Thank you, fixed in 1.2.3.</blockquote>",
@@ -936,6 +987,42 @@ describe("buttons", () => {
       expect(shown.reply_markup.inline_keyboard[0][0].callback_data).toBe(
         `send:${ID}:3`,
       );
+    });
+
+    it("keeps the prompt of a text that Telegram failed to show, which it takes again", async () => {
+      const w = await world();
+      await pressing(w, drafted, `edit:${ID}`);
+      const failing = { on: true };
+      w.net.on("POST", /\/sendMessage$/, (call) =>
+        failing.on && call.body.text.includes("<blockquote>")
+          ? json(
+              { ok: false, error_code: 502, description: "Bad Gateway" },
+              502,
+            )
+          : undefined,
+      );
+      const mine = message("My own words.", {
+        reply_to_message: { message_id: 100 },
+      });
+      await expect(handleUpdate(w.context, mine)).rejects.toThrow(
+        "Bad Gateway",
+      );
+      expect(w.net.telegram("sendMessage").at(-1)?.body.text).toBe(
+        texts("en")("chat.failed"),
+      );
+      expect(await w.context.store.get(ID)).toEqual(drafted);
+      expect(w.net.telegram("deleteMessage")).toHaveLength(0);
+      // Written again in reply to the same prompt, as that answer asks, it is the
+      // draft, and no free text for a run of Claude.
+      failing.on = false;
+      expect(await handleUpdate(w.context, mine)).toBe("draft edited");
+      expect(await w.context.store.get(ID)).toMatchObject({
+        draft: "My own words.",
+        draftVersion: 3,
+        ownDraft: true,
+      });
+      expect(await w.context.store.pendingEdit(100)).toBeNull();
+      expect(w.net.github("/dispatches")).toHaveLength(0);
     });
 
     it("takes the answer to the prompt of each draft, however many prompts wait", async () => {
@@ -1302,6 +1389,19 @@ describe("an action that went through on GitHub", () => {
       text: t("answer.failed"),
       show_alert: true,
     });
+  });
+
+  it("cuts an answer that is too long for Telegram between two characters", async () => {
+    const w = await world();
+    const detail = `${"x".repeat(MAX_CALLBACK_ANSWER - "GitHub refused: ".length - 1)}😀😀`;
+    w.net.on("GET", "/repos/Dennis-Otto/demo/pulls/30", () =>
+      json({ message: detail }, 422),
+    );
+    const { answer } = await pressing(w, release, `merge:${ID}`);
+    // Half an emoji in an assertion that fails would break the report of the tests.
+    expect(answer.text.isWellFormed()).toBe(true);
+    expect(answer.text).toBe(`GitHub refused: ${detail.replace("😀😀", "…")}`);
+    expect(answer.text).toHaveLength(MAX_CALLBACK_ANSWER);
   });
 
   it("answers a press whose edit Telegram fails with a 500", async () => {
@@ -1678,7 +1778,7 @@ describe("messages", () => {
     expect(payloads[0]).toEqual({
       text: "Merge it",
       message: 500,
-      reply: answered.slice(0, 1000),
+      reply: cut(answered, MAX_REPLY),
       language: "en",
     });
     expect(payloads[1]).toEqual({
@@ -1686,6 +1786,78 @@ describe("messages", () => {
       message: 500,
       language: "en",
     });
+  });
+
+  it("send the words that a reply picked in a long message first, and no half of an emoji", async () => {
+    const w = await world();
+    withControl(w.net).on(
+      "POST",
+      "/repos/Dennis-Otto/control/dispatches",
+      () => new Response(null, { status: 204 }),
+    );
+    const ask = async (extra: object) => {
+      await handleUpdate(w.context, message("What is that?", extra));
+      return w.net.github("/dispatches").at(-1)?.body.client_payload.reply;
+    };
+    // The report of a run, whose last line is far below what is sent of it.
+    const report = `The report. ${"x".repeat(2000)}`;
+    const reply_to_message = { message_id: 30, text: report };
+    const picked = " Lock file: 3 updates\nleft open ";
+    const reply = await ask({
+      reply_to_message,
+      quote: { text: picked, position: 2012, is_manual: true },
+    });
+    expect(reply).toMatch(
+      /^> Lock file: 3 updates\n> left open\n\nThe report\. x+…$/,
+    );
+    expect(reply).toHaveLength(MAX_REPLY);
+    // Words that Telegram picked itself, or none, change nothing.
+    for (const quote of [
+      { text: "report", position: 4 },
+      { text: " ", position: 4, is_manual: true },
+      { is_manual: true },
+    ]) {
+      expect(await ask({ reply_to_message, quote })).toBe(
+        cut(report, MAX_REPLY),
+      );
+    }
+    const emoji = `${"x".repeat(MAX_REPLY - 1)}😀 and more`;
+    const cutOff = await ask({
+      reply_to_message: { message_id: 31, text: emoji },
+    });
+    expect(cutOff.isWellFormed()).toBe(true);
+    expect(cutOff).toBe(`${"x".repeat(MAX_REPLY - 1)}…`);
+  });
+
+  it("say that a free text may have been sent when GitHub gives no answer in time, and wait for its answer", async () => {
+    const w = await world({}, { api: 20, download: 50 });
+    withControl(w.net).hang("POST", "/repos/Dennis-Otto/control/dispatches");
+    const topic = { message_thread_id: 77, is_topic_message: true };
+    expect(await handleUpdate(w.context, message("Status?", topic))).toBe(
+      "free text that may have been sent",
+    );
+    expect(w.net.telegram("sendMessage").map((call) => call.body)).toEqual([
+      expect.objectContaining({
+        message_thread_id: 77,
+        text: texts("en")("chat.noAnswer"),
+      }),
+    ]);
+    expect(
+      w.net.telegram("setMessageReaction").map((call) => call.body.reaction),
+    ).toEqual([[{ type: "emoji", emoji: "👀" }]]);
+    // Its run may have started: its answer goes into its thread, and the schedule
+    // gives it 😢 when none comes.
+    expect(await w.context.store.waiting(START + 1)).toEqual([500]);
+    expect(await w.context.store.thread(500)).toBe(77);
+  });
+
+  it("say that a free text never left when GitHub gave no answer before it", async () => {
+    const w = await world({}, { api: 20, download: 50 });
+    w.net.hang("GET", "/repos/Dennis-Otto/control/installation");
+    expect(await handleUpdate(w.context, message("Status?"))).toBe(
+      "free text that GitHub refused",
+    );
+    expect(await w.context.store.waiting(START + 1)).toEqual([]);
   });
 
   it("send the words below a photo or a file as a text", async () => {
@@ -1763,6 +1935,40 @@ describe("messages", () => {
     expect(w.net.github("/dispatches")).toHaveLength(0);
     expect(w.net.telegram("setMessageReaction")).toHaveLength(0);
     expect(await w.context.store.waiting(START + 1)).toEqual([]);
+  });
+
+  it("answer an album once, whose words come below one of its photos alone", async () => {
+    const w = await world();
+    withControl(w.net).on(
+      "POST",
+      "/repos/Dennis-Otto/control/dispatches",
+      () => new Response(null, { status: 204 }),
+    );
+    const photo = [{ file_id: "p1", width: 90, height: 60 }];
+    const part = (media_group_id: string, extra: object = {}) =>
+      handleUpdate(w.context, media({ photo, media_group_id, ...extra }));
+    const said = () =>
+      w.net.telegram("sendMessage").map((call) => call.body.text);
+    // The words below the first photo go on, and the others need no answer.
+    expect(await part("a1", { caption: "Are these the bug?" })).toBe(
+      "free text sent",
+    );
+    expect(await part("a1")).toBe("a further part of an album");
+    expect(await part("a1")).toBe("a further part of an album");
+    expect(said()).toEqual([]);
+    expect(w.net.github("/dispatches")).toHaveLength(1);
+    // An album without words gets one answer, and the next album its own.
+    for (const outcome of [
+      "a message without words",
+      "a further part of an album",
+    ]) {
+      expect(await part("a2")).toBe(outcome);
+    }
+    expect(await part("a3")).toBe("a message without words");
+    expect(said()).toEqual(Array(2).fill(texts("en")("chat.textOnly")));
+    // Words that come after the first photo of an album go on all the same.
+    expect(await part("a3", { caption: "And these?" })).toBe("free text sent");
+    expect(w.net.github("/dispatches")).toHaveLength(2);
   });
 
   it("drop the service message of a topic and one of a stranger's photo without an answer", async () => {

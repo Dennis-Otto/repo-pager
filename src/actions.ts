@@ -357,7 +357,7 @@ async function restore(context: Context, item: Item): Promise<Reply> {
  * Whether a thing still offers the action of a pressed button: ⬇️ Show of a notice
  * by its own rule, every other button by the allowlist.
  */
-function offers(item: Item, action: Press["action"]): boolean {
+export function offers(item: Item, action: Press["action"]): boolean {
   return action === "show" ? offersShow(item) : allowed(item).includes(action);
 }
 
