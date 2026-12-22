@@ -658,4 +658,134 @@ describe("the reminder of a token's day", () => {
     said.clock.now += DAY;
     expect(await runSchedule(said.context)).toEqual([]);
   });
+
+  it("is over by itself once the token has a new day, in place and without a page", async () => {
+    const w = await world({ tokenExpires: EXPIRES });
+    withTopics(w.net);
+    const id = await reminder(`claude-token:${EXPIRES}`);
+    expect(await runSchedule(w.context)).toEqual([id]);
+    w.clock.now += DAY;
+    expect(await runSchedule(w.context)).toEqual([]);
+    expect(w.net.telegram("editMessageText")).toHaveLength(0);
+
+    const renewed = await withSettings(w, { tokenExpires: "2027-11-25" });
+    expect(await runSchedule(renewed)).toEqual([]);
+    expect(await renewed.store.get(id)).toMatchObject({
+      state: "done",
+      note: "🔑 The token was renewed or removed, so this reminder is over.",
+    });
+    expect(w.net.telegram("sendMessage")).toHaveLength(1);
+    const edits = w.net.telegram("editMessageText").map((call) => call.body);
+    expect(edits).toHaveLength(1);
+    expect(edits[0]?.text).toContain("🔑 The token was renewed or removed");
+    expect(edits[0]?.reply_markup.inline_keyboard.flat()).toEqual([
+      { text: "🗑 Delete topic", callback_data: `delete:${id}` },
+    ]);
+    expect(
+      w.net.telegram("editForumTopic").map((call) => call.body.name),
+    ).toEqual(["✅ 🔔 Token of Claude"]);
+    // From then on, a run reads no record of it.
+    const get = vi.spyOn(renewed.store, "get");
+    w.clock.now += DAY;
+    expect(await runSchedule(renewed)).toEqual([]);
+    expect(get).not.toHaveBeenCalled();
+    expect(w.net.telegram("editMessageText")).toHaveLength(1);
+  });
+
+  it("is over before ⏰ Later brings it back, and when the token is no longer watched", async () => {
+    const w = await world({ tokenExpires: EXPIRES, laterHours: 14 * 24 });
+    const id = await reminder(`claude-token:${EXPIRES}`);
+    await runSchedule(w.context);
+    await press(w, "later", id);
+    const removed = await withSettings(w, { tokenExpires: null });
+    expect(await runSchedule(removed)).toEqual([]);
+    expect(await removed.store.get(id)).toMatchObject({
+      state: "done",
+      snoozedUntil: null,
+    });
+    expect(w.net.telegram("sendMessage")).toHaveLength(1);
+  });
+
+  it("stays as ✅ Renewed closed it, and one that is gone needs no end", async () => {
+    const w = await world({ tokenExpires: EXPIRES });
+    const id = await reminder(`claude-token:${EXPIRES}`);
+    await runSchedule(w.context);
+    await press(w, "done", id);
+    const edits = w.net.telegram("editMessageText").length;
+    const renewed = await withSettings(w, { tokenExpires: "2026-11-24" });
+    const next = await reminder("claude-token:2026-11-24");
+    expect(await runSchedule(renewed)).toEqual([next]);
+    expect(await renewed.store.get(id)).toMatchObject({
+      state: "done",
+      note: null,
+    });
+    await renewed.store.forget(next);
+    const again = await withSettings(w, { tokenExpires: "2027-11-25" });
+    expect(await runSchedule(again)).toEqual([]);
+    expect(w.net.telegram("editMessageText")).toHaveLength(edits);
+    expect((await readTokens(w.context)).reminded).toEqual({});
+  });
+
+  it("makes way for the one of a refusal, which is over once GitHub takes a new token", async () => {
+    const w = await world();
+    w.net.on("GET", "/rate_limit", limits("2026-11-20 10:00:00 UTC"));
+    const day = await reminder("user-token:2026-11-20");
+    expect(await runSchedule(w.context)).toEqual([day]);
+    w.clock.now += DAY;
+    w.net.on("GET", "/rate_limit", () =>
+      json({ message: "Bad credentials" }, 401),
+    );
+    const refused = await reminder("user-token:refused:2026-11-05");
+    expect(await runSchedule(w.context)).toEqual([refused]);
+    // Nobody renewed it: the reminder of its day says only that it is done.
+    expect(await w.context.store.get(day)).toMatchObject({
+      state: "done",
+      note: null,
+    });
+    expect(await w.context.store.get(refused)).toMatchObject({ state: "open" });
+
+    const renewed = await withSettings(w, { userToken: "new-token" });
+    w.net.on("GET", "/rate_limit", limits("2027-02-01 10:00:00 UTC"));
+    expect(await runSchedule(renewed)).toEqual([]);
+    expect(await renewed.store.get(refused)).toMatchObject({
+      state: "done",
+      note: "🔑 The token was renewed or removed, so this reminder is over.",
+    });
+    expect(w.net.telegram("sendMessage")).toHaveLength(2);
+  });
+
+  it("is over also when a pager from before this showed it, and in the next run when Telegram fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const w = await world({ language: "de" });
+    await w.context.local.put<Tokens>(TOKENS, { fix: { expires: EXPIRES } });
+    const id = await reminder(`fix-token:${EXPIRES}`);
+    await runSchedule(w.context);
+    // An older pager kept no word of the reminder that it showed.
+    const { reminded: _reminded, ...before } = await readTokens(w.context);
+    await w.context.local.put<Tokens>(TOKENS, before);
+    expect(await runSchedule(w.context)).toEqual([]);
+
+    await w.context.local.put<Tokens>(TOKENS, {
+      ...(await readTokens(w.context)),
+      fix: { expires: "2027-11-25" },
+    });
+    const failing = { on: true };
+    w.net.on("POST", /\/editMessageText$/, () =>
+      failing.on
+        ? json({ ok: false, error_code: 502, description: "Bad Gateway" }, 502)
+        : undefined,
+    );
+    await runSchedule(w.context);
+    expect(error).toHaveBeenCalledWith(
+      "The schedule failed at the reminders of the tokens, the end of the reminder of the fix token:",
+      "Telegram editMessageText: Bad Gateway",
+    );
+    expect((await w.context.store.get(id))?.state).toBe("open");
+    failing.on = false;
+    await runSchedule(w.context);
+    expect(await w.context.store.get(id)).toMatchObject({
+      state: "done",
+      note: "🔑 Das Token wurde erneuert oder entfernt, also ist diese Erinnerung erledigt.",
+    });
+  });
 });

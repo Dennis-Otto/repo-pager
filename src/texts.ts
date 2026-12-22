@@ -2,11 +2,10 @@
  * Every text that the pager sends to the maintainer, in each language that it
  * speaks: the messages and their states, the names of their topics, the buttons,
  * /help, the answers of the buttons, the errors that it shows and the reminders of
- * the tokens. LANGUAGE in
- * wrangler.jsonc chooses one, and English is the default. A text names its parts
- * in braces, such as {repo}, and what fills them, such as the title of an issue,
- * goes in as it is: only the words around it change with the language. The logs
- * stay in English.
+ * the tokens. LANGUAGE in wrangler.jsonc chooses one, and English is the default. A
+ * text names its parts in braces, such as {repo}, and what fills them, such as the
+ * title of an issue, goes in as it is: only the words around it change with the
+ * language. The logs stay in English.
  *
  * Both catalogs have the same keys, the compiler says so, and the same placeholders
  * and tags of Telegram's HTML, as test/texts.test.ts checks.
@@ -205,7 +204,7 @@ const en = {
   "answer.drafting":
     "The control repository drafts a reply with Claude, from your weekly limit.",
   "answer.noOverride":
-    "The issue assistant of {repo} doesn't take the override yet: it comes with the release of the blueprint that brings the runs by hand of the issue assistant. Nothing was started.",
+    "The issue assistant of {repo} doesn't take the override yet: it comes with a newer release of the blueprint. Nothing was started.",
   "answer.noAssistant":
     "{repo} has no issue assistant, or GITHUB_USER_TOKEN can't reach it: GitHub knows no workflow issue-assistant.yml there. Nothing was started.",
   "answer.assistant": "The issue assistant runs.",
@@ -254,6 +253,8 @@ const en = {
   "note.readyForReview": "👀 Ready for review, says {author}.",
   "note.rerunCancelled": "⏹ The rerun was cancelled.",
   "note.albumFailed": "Telegram refused the pictures: {detail}",
+  "note.tokenRenewed":
+    "🔑 The token was renewed or removed, so this reminder is over.",
   "note.noAnswer":
     "⌛ No answer from the control repository within the hour: its run in its Actions tab says why.",
 
@@ -284,6 +285,8 @@ const en = {
     "Free text goes to the workflow of {repo}, where the GitHub App isn't installed yet: install it there, as docs/setup.md says.",
   "chat.notSent":
     "😢 Not sent to the control repository: GitHub refused: {detail}. Write your text again once that is fixed.",
+  "chat.noAnswer":
+    "⏳ GitHub gave no answer in time, and whether your text reached the control repository is uncertain. If it did, its answer still comes; if the 👀 turns into 😢 within about an hour, write your text again.",
   "chat.failed":
     "😢 The pager failed on this text, and whether it acted on it is uncertain: look whether it did, then write it again.",
   "chat.textOnly":
@@ -627,6 +630,8 @@ const de: Catalog = {
     "Die GitHub-App ist auf {repo} nicht installiert, und dieses Repository erledigt das: Installier sie dort, wie docs/setup.md es beschreibt.",
   "chat.notSent":
     "😢 Nicht ans Steuer-Repository gesendet: GitHub lehnt ab: {detail}. Schreib deinen Text noch einmal, sobald das behoben ist.",
+  "chat.noAnswer":
+    "⏳ GitHub hat nicht rechtzeitig geantwortet, und ob dein Text das Steuer-Repository erreicht hat, ist unklar. Hat er es, kommt seine Antwort noch; wird aus dem 👀 binnen etwa einer Stunde ein 😢, schreib deinen Text noch einmal.",
   "chat.failed":
     "😢 Der Pager ist an diesem Text gescheitert, und ob er danach gehandelt hat, ist unklar: Sieh nach, ob er es tat, dann schreib ihn noch einmal.",
   "chat.textOnly":
@@ -654,7 +659,7 @@ const de: Catalog = {
   "answer.drafting":
     "Das Steuer-Repository entwirft mit Claude eine Antwort, von deinem Wochenlimit.",
   "answer.noOverride":
-    "Der Issue-Assistent von {repo} kennt den Override noch nicht: Er kommt mit dem Release des Blueprints, das die Läufe des Issue-Assistenten von Hand bringt. Nichts gestartet.",
+    "Der Issue-Assistent von {repo} kennt den Override noch nicht: Er kommt mit einem neueren Release des Blueprints. Nichts gestartet.",
   "answer.noAssistant":
     "{repo} hat keinen Issue-Assistenten, oder GITHUB_USER_TOKEN erreicht ihn nicht: GitHub kennt dort keinen Workflow issue-assistant.yml. Nichts gestartet.",
   "answer.assistant": "Der Issue-Assistent läuft.",
@@ -704,6 +709,8 @@ const de: Catalog = {
   "note.readyForReview": "👀 Bereit zum Review, sagt {author}.",
   "note.rerunCancelled": "⏹ Der erneute Lauf wurde abgebrochen.",
   "note.albumFailed": "Telegram hat die Bilder abgelehnt: {detail}",
+  "note.tokenRenewed":
+    "🔑 Das Token wurde erneuert oder entfernt, also ist diese Erinnerung erledigt.",
   "note.noAnswer":
     "⌛ Keine Antwort vom Steuer-Repository binnen einer Stunde: Sein Lauf im Actions-Tab sagt, warum.",
 

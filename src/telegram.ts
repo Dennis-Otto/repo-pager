@@ -1,13 +1,14 @@
 /**
  * The Bot API of Telegram, for the one chat of the maintainer: send a message with
  * buttons, edit it as its thing changes, answer a button, react to a message, and
- * send pictures as an album. The
- * token of the bot is part of the address of every call, so no error and no log
- * names the address. In Threaded Mode, a message of the maintainer comes from a
- * thread, and the answer to it goes into the same; each thing of the pager gets a
- * topic of its own, which the pager opens, renames and, when it stays empty, deletes.
+ * send pictures as an album. The token of the bot is part of the address of every
+ * call, so no error and no log names the address. In Threaded Mode, a message of
+ * the maintainer comes from a thread, and the answer to it goes into the same; each
+ * thing of the pager gets a topic of its own, which the pager opens, renames and
+ * deletes: one that stays empty at once, and that of a done thing with its messages.
  */
 
+import { cut } from "./content.ts";
 import { inTime, NO_ANSWER, timedOut } from "./deadlines.ts";
 
 export type Fetch = (
@@ -99,19 +100,18 @@ export class TelegramError extends Error {
   }
 }
 
-/** Whether Telegram refused a thread that it doesn't find. */
-function threadNotFound(error: unknown): boolean {
-  return (
-    error instanceof TelegramError &&
-    error.description.includes("message thread not found")
-  );
-}
-
 /**
  * What Telegram says of a topic that it doesn't find, such as one that is deleted
- * already: its thread is unknown, or the id of the topic is.
+ * already: its thread is unknown, the id of the topic is, or it was deleted, which
+ * Telegram's API answers to a new message as well
+ * (https://core.telegram.org/method/messages.sendMessage).
  */
 const TOPIC_GONE = /message thread not found|TOPIC_ID_INVALID|TOPIC_DELETED/i;
+
+/** Whether Telegram refused a thread that it doesn't find, whatever it calls that. */
+function threadNotFound(error: unknown): boolean {
+  return error instanceof TelegramError && TOPIC_GONE.test(error.description);
+}
 
 /**
  * What makes a message a reply to another, or nothing without one: a message that
@@ -145,6 +145,9 @@ export const MAX_RETRY_AFTER = 3;
 
 /** The photos of one album at most, as sendMediaGroup takes them. */
 export const MAX_MEDIA = 10;
+
+/** The longest answer to a pressed button, in characters, as answerCallbackQuery takes it. */
+export const MAX_CALLBACK_ANSWER = 200;
 
 /** Wait so many seconds. */
 export type Sleep = (seconds: number) => Promise<void>;
@@ -391,15 +394,7 @@ export class Telegram {
     replyTo: number | null,
     silent: boolean,
   ): Promise<void> {
-    const main =
-      replyTo === null
-        ? {}
-        : {
-            reply_parameters: {
-              message_id: replyTo,
-              allow_sending_without_reply: true,
-            },
-          };
+    const main = replyParameters(replyTo);
     if (thread === null) {
       await this.sendPhotos(photos, main, silent);
       return;
@@ -489,11 +484,14 @@ export class Telegram {
     }
   }
 
-  /** End the spinner of a button, with a short text, or a dialog for an alert. */
+  /**
+   * End the spinner of a button, with a short text, or a dialog for an alert: a text
+   * that is too long, such as one with a long refusal of GitHub, ends with ….
+   */
   async answer(callbackId: string, text: string, alert = false): Promise<void> {
     await this.call("answerCallbackQuery", {
       callback_query_id: callbackId,
-      text: text.slice(0, 200),
+      text: cut(text, MAX_CALLBACK_ANSWER),
       show_alert: alert,
     });
   }

@@ -1461,6 +1461,32 @@ describe("Telegram's topics", () => {
     await expect(telegram(broken).removeTopic(900)).rejects.toThrow("network");
   });
 
+  it("finds a deleted topic gone, whichever of its words Telegram answers a new message with", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    for (const words of [
+      "Bad Request: message thread not found",
+      "Bad Request: TOPIC_DELETED",
+      "Bad Request: TOPIC_ID_INVALID",
+    ]) {
+      const gone = new Net().on("POST", /\/sendMessage$/, (call) =>
+        call.body.message_thread_id === 900 ? refused(words)() : undefined,
+      );
+      expect(await telegram(gone).postInto("Hi", [], 900, false)).toBeNull();
+      expect(await telegram(gone).post("Hi", [], 900, null)).toMatchObject({
+        thread: null,
+      });
+    }
+    const other = new Net().on(
+      "POST",
+      /\/sendMessage$/,
+      refused("Bad Request: message text is empty"),
+    );
+    await expect(telegram(other).postInto("", [], 900, false)).rejects.toThrow(
+      "message text is empty",
+    );
+    warn.mockRestore();
+  });
+
   it("answers a message in the main view, also when its thread is gone", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const net = new Net();

@@ -8,6 +8,7 @@ import { hmacHex } from "../src/crypto.ts";
 import { apply, show } from "../src/pager.ts";
 import { runSchedule } from "../src/schedule.ts";
 import { type Contribution, itemId, keys, type Release } from "../src/store.ts";
+import { MAX_CALLBACK_ANSWER } from "../src/telegram.ts";
 import {
   CATALOGS,
   type Key,
@@ -70,6 +71,20 @@ describe("the catalogs", () => {
         expect(text.trim(), `${language} ${key}`).not.toBe("");
         expect(parts(text), `${language} ${key}`).toEqual(
           parts(CATALOGS.en[key]),
+        );
+      }
+    }
+  });
+
+  it("answer a button in as many characters as Telegram shows, also for a long name of a repository", () => {
+    for (const language of LANGUAGES) {
+      for (const key of KEYS.filter((each) => each.startsWith("answer."))) {
+        const text = CATALOGS[language][key].replace(
+          "{repo}",
+          "Dennis-Otto/player-switch-for-autodarts",
+        );
+        expect(text.length, `${language} ${key}`).toBeLessThanOrEqual(
+          MAX_CALLBACK_ANSWER,
         );
       }
     }
