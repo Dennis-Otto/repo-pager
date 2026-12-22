@@ -158,6 +158,33 @@ window.CHAT = {
         }
       ]
     },
+    "night": {
+      "title": "Repo Pager",
+      "subtitle": "bot",
+      "messages": [
+        {
+          "text": "🌅 <b>Came in your quiet hours, and still waits for you: 3</b>\n\n<b><a>Dennis-Otto/paperless-sync</a></b>\n<a>🙋 paperless-sync#316 Sync stops when a tag has a slash</a>\n<a>📦 paperless-sync 1.7.0</a>\n\n<b><a>Dennis-Otto/repo-blueprint</a></b>\n<a>🚨 repo-blueprint needs you</a>",
+          "buttons": [],
+          "time": "07:00"
+        }
+      ]
+    },
+    "app": {
+      "title": "🔔 GitHub App of the pager",
+      "subtitle": "Repo Pager",
+      "messages": [
+        {
+          "text": "🔔 GitHub keeps something from the pager, so what depends on it never comes:\n• The GitHub App lacks permissions that this version of the pager uses: Discussions: Read and write. Add them at https://github.com/settings/apps/repo-pager-of-octocat/permissions and then accept them for each installation.\n• The GitHub App isn't subscribed to events that this version of the pager reads: Discussion, Discussion comment, Issue comment. Tick them under “Subscribe to events” at https://github.com/settings/apps/repo-pager-of-octocat/permissions and save.",
+          "buttons": [
+            [
+              "✅ Done",
+              "⏰ Later"
+            ]
+          ],
+          "time": "09:00"
+        }
+      ]
+    },
     "topics": {
       "title": "Repo Pager",
       "subtitle": "bot",
@@ -350,6 +377,33 @@ window.CHAT = {
             ]
           ],
           "time": "07:58"
+        }
+      ]
+    },
+    "night": {
+      "title": "Repo Pager",
+      "subtitle": "Bot",
+      "messages": [
+        {
+          "text": "🌅 <b>Kam in deinen Ruhezeiten und wartet noch auf dich: 3</b>\n\n<b><a>Dennis-Otto/paperless-sync</a></b>\n<a>🙋 paperless-sync#316 Sync bricht bei einem Tag mit Schrägstrich ab</a>\n<a>📦 paperless-sync 1.7.0</a>\n\n<b><a>Dennis-Otto/repo-blueprint</a></b>\n<a>🚨 repo-blueprint braucht dich</a>",
+          "buttons": [],
+          "time": "07:00"
+        }
+      ]
+    },
+    "app": {
+      "title": "🔔 GitHub-App des Pagers",
+      "subtitle": "Repo Pager",
+      "messages": [
+        {
+          "text": "🔔 GitHub hält etwas vom Pager fern, also kommt nie, was davon abhängt:\n• Der GitHub-App fehlen Berechtigungen, die diese Version des Pagers nutzt: Discussions: Read and write. Gib sie ihr auf https://github.com/settings/apps/repo-pager-of-octocat/permissions und nimm sie dann für jede Installation an.\n• Die GitHub-App hat Ereignisse nicht abonniert, die diese Version des Pagers liest: Discussion, Discussion comment, Issue comment. Hak sie unter „Subscribe to events“ auf https://github.com/settings/apps/repo-pager-of-octocat/permissions an und speichere.",
+          "buttons": [
+            [
+              "✅ Erledigt",
+              "⏰ Später"
+            ]
+          ],
+          "time": "09:00"
         }
       ]
     },

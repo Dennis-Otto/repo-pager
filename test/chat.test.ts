@@ -8,14 +8,17 @@
 // file anew, and the screenshot bot then renders the pictures anew.
 import { describe, expect, it } from "vitest";
 
+import { type Missing, reminderText } from "../src/app.ts";
 import { keyboard } from "../src/buttons.ts";
 import { noted, proposalMessage } from "../src/control.ts";
+import { nightText } from "../src/open.ts";
 import { render } from "../src/render.ts";
 import type {
   Alarm,
   Contribution,
   Item,
   Release,
+  Reminder,
   Workflow,
 } from "../src/store.ts";
 import { REACTIONS } from "../src/telegram.ts";
@@ -259,6 +262,25 @@ function recovered(): Workflow {
   };
 }
 
+/** What an app from before the comments and the discussions lacks. */
+const MISSING: Missing = {
+  url: "https://github.com/settings/apps/repo-pager-of-octocat/permissions",
+  permissions: ["Discussions: Read and write"],
+  events: ["Discussion", "Discussion comment", "Issue comment"],
+  installations: [],
+};
+
+/** The reminder of what the GitHub App lacks. */
+function lacking(t: Texts): Reminder {
+  return {
+    ...base("reminder"),
+    kind: "reminder",
+    state: "open",
+    app: true,
+    text: reminderText(t, MISSING),
+  };
+}
+
 /** The things of the list of topics, newest first, each with its time. */
 function topics(language: Language, t: Texts): [Item, string][] {
   return [
@@ -369,6 +391,26 @@ function scenes(language: Language): Record<string, Scene> {
       title: topicName(recovered(), t),
       subtitle: "Repo Pager",
       messages: [message(recovered(), t, "07:58")],
+    },
+    night: {
+      title: "Repo Pager",
+      subtitle: words.bot,
+      messages: [
+        {
+          text: nightText({ t, now: () => START }, [
+            asked,
+            release(language),
+            alarm(t),
+          ]).replace(/<a href="[^"]*">/g, "<a>"),
+          buttons: [],
+          time: "07:00",
+        },
+      ],
+    },
+    app: {
+      title: topicName(lacking(t), t),
+      subtitle: "Repo Pager",
+      messages: [message(lacking(t), t, "09:00")],
     },
     topics: {
       title: "Repo Pager",

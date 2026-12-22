@@ -50,7 +50,7 @@ export type Limit =
   "kvReads" | "kvWrites" | "kvDeletes" | "kvLists" | "objects";
 
 /** The text of each limit in the catalogs. */
-const NAMES: Readonly<Record<Limit, Phrase>> = {
+export const NAMES: Readonly<Record<Limit, Phrase>> = {
   kvReads: { key: "limit.kvReads" },
   kvWrites: { key: "limit.kvWrites" },
   kvDeletes: { key: "limit.kvDeletes" },

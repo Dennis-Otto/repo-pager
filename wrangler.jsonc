@@ -63,6 +63,10 @@
     // The time zone of the IANA in which the pager writes each moment of a
     // message, such as "Europe/Berlin" or "America/New_York"; empty for UTC.
     "TIME_ZONE": "Europe/Berlin",
+    // The hours of the day in that time zone in which no message notifies, such as
+    // "22:00-07:00": each comes silently, and what still waits after them comes as
+    // one message that notifies. Empty to notify at any hour.
+    "QUIET_HOURS": "",
     // How many pictures the album of a visual change shows at most, the largest
     // changes that the eye sees: "0" for no album, only the message; empty for 3.
     "PICTURES": "3",

@@ -4,7 +4,14 @@
  * docs/setup.md lists them.
  */
 import { MAX_PICTURES } from "./pictures.ts";
-import { LANGUAGES, type Language, languageOf } from "./texts.ts";
+import { type QuietHours, quietHoursOf } from "./quiet-hours.ts";
+import {
+  LANGUAGES,
+  type Language,
+  languageOf,
+  type Phrase,
+  type Texts,
+} from "./texts.ts";
 
 /** The secrets of the Worker, which `wrangler types` can't know. */
 export interface Secrets {
@@ -61,6 +68,17 @@ export interface Settings {
    * schedule, null when it stays for good.
    */
   doneTopicHours: number | null;
+  /** The hours of the day in which no message notifies, from QUIET_HOURS; none when it is empty. */
+  quietHours?: QuietHours;
+}
+
+/**
+ * A setting that keeps the pager from serving anything: its name, and what it
+ * takes, or null for a secret that isn't set. Never its value.
+ */
+export interface Wrong {
+  name: string;
+  takes: Phrase | null;
 }
 
 /** The secrets without which the pager can't serve anything. */
@@ -157,63 +175,96 @@ export function doneTopicHoursOf(
 }
 
 /**
- * The settings from the environment of the Worker, or the names of what is missing
- * or wrong; never their values.
+ * What is wrong with each setting, in the words of a catalog: its name, and what it
+ * takes, such as "LATER_HOURS (hours, from 1 to 336)", or the name alone of a
+ * secret that isn't set.
+ */
+export function inWords(wrong: readonly Wrong[], t: Texts): string[] {
+  return wrong.map(({ name, takes }) =>
+    takes === null ? name : `${name} (${t.phrase(takes)})`,
+  );
+}
+
+/** The id of the maintainer's chat, or null when it is missing or no number. */
+export function chatOf(value: string | undefined): number | null {
+  const text = optional(value);
+  const chat = Number(text);
+  return text !== null && Number.isSafeInteger(chat) ? chat : null;
+}
+
+/**
+ * The settings from the environment of the Worker, or what is missing or wrong;
+ * never the values.
  */
 export function readSettings(
   env: PagerEnv,
-): { settings: Settings } | { missing: string[] } {
-  const missing: string[] = REQUIRED.filter(
+): { settings: Settings } | { wrong: Wrong[] } {
+  const wrong: Wrong[] = REQUIRED.filter(
     (name) => optional(env[name]) === null,
-  );
-  const chatId = Number(env.TELEGRAM_CHAT_ID);
-  if (!missing.includes("TELEGRAM_CHAT_ID") && !Number.isSafeInteger(chatId)) {
-    missing.push("TELEGRAM_CHAT_ID (a number)");
+  ).map((name) => ({ name, takes: null }));
+  const takes = (name: string, phrase: Phrase) =>
+    wrong.push({ name, takes: phrase });
+  const chatId = chatOf(env.TELEGRAM_CHAT_ID);
+  if (chatId === null && optional(env.TELEGRAM_CHAT_ID) !== null) {
+    takes("TELEGRAM_CHAT_ID", { key: "setting.chat" });
   }
   const laterHours = Number(env.LATER_HOURS);
   if (!(laterHours > 0 && laterHours <= 24 * 14)) {
-    missing.push("LATER_HOURS (hours, from 1 to 336)");
+    takes("LATER_HOURS", { key: "setting.later" });
   }
   const expires = optional(env.CLAUDE_TOKEN_EXPIRES);
   if (expires !== null && Number.isNaN(Date.parse(`${expires}T00:00:00Z`))) {
-    missing.push("CLAUDE_TOKEN_EXPIRES (a date such as 2027-10-07)");
+    takes("CLAUDE_TOKEN_EXPIRES", { key: "setting.expires" });
   }
   const language = languageOf(env.LANGUAGE);
   if (language === null) {
-    missing.push(`LANGUAGE (${LANGUAGES.join(" or ")})`);
+    takes("LANGUAGE", {
+      key: "setting.language",
+      values: { languages: LANGUAGES.join(", ") },
+    });
   }
   const maintainer = maintainerOf(env.MAINTAINER_LOGIN);
   if (maintainer === null) {
-    missing.push("MAINTAINER_LOGIN (your account on GitHub, such as octocat)");
+    takes("MAINTAINER_LOGIN", { key: "setting.maintainer" });
   }
   const owners = ownersOf(env.OWNERS);
   if (owners === null) {
-    missing.push("OWNERS (accounts of GitHub, separated by commas)");
+    takes("OWNERS", { key: "setting.owners" });
   }
   const timeZone = timeZoneOf(env.TIME_ZONE);
   if (timeZone === null) {
-    missing.push("TIME_ZONE (a time zone such as Europe/Berlin)");
+    takes("TIME_ZONE", { key: "setting.timeZone" });
   }
   const pictures = picturesOf(env.PICTURES);
   if (pictures === null) {
-    missing.push(`PICTURES (pictures of an album, from 0 to ${MAX_PICTURES})`);
+    takes("PICTURES", {
+      key: "setting.pictures",
+      values: { max: MAX_PICTURES },
+    });
   }
   const doneTopicHours = doneTopicHoursOf(env.DONE_TOPIC_HOURS);
   if (doneTopicHours === undefined) {
-    missing.push(
-      `DONE_TOPIC_HOURS (hours from 0 to ${MAX_DONE_TOPIC_HOURS}, or empty to keep the topics)`,
-    );
+    takes("DONE_TOPIC_HOURS", {
+      key: "setting.doneTopics",
+      values: { max: MAX_DONE_TOPIC_HOURS },
+    });
+  }
+  const quietHours = quietHoursOf(env.QUIET_HOURS);
+  if (quietHours === undefined) {
+    takes("QUIET_HOURS", { key: "setting.quietHours" });
   }
   if (
-    missing.length > 0 ||
+    wrong.length > 0 ||
+    chatId === null ||
     doneTopicHours === undefined ||
+    quietHours === undefined ||
     language === null ||
     maintainer === null ||
     owners === null ||
     timeZone === null ||
     pictures === null
   ) {
-    return { missing };
+    return { wrong };
   }
   return {
     settings: {
@@ -234,6 +285,7 @@ export function readSettings(
       timeZone,
       pictures,
       doneTopicHours,
+      ...(quietHours === null ? {} : { quietHours }),
     },
   };
 }

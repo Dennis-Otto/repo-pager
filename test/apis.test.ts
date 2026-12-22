@@ -218,7 +218,7 @@ describe("the GitHub App", () => {
       const net = new Net().on("GET", "/app", () =>
         json({ slug: "pager", owner }),
       );
-      expect(await (await github(net)).appSettings()).toBe(
+      expect((await (await github(net)).app()).url).toBe(
         `${settings}/apps/pager`,
       );
     }

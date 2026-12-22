@@ -5,6 +5,7 @@
 import { env } from "cloudflare:test";
 import { expect } from "vitest";
 
+import manifest from "../github-app.json";
 import { makeContext } from "../src/context.ts";
 import type { Deadlines } from "../src/deadlines.ts";
 import { forget } from "../src/github.ts";
@@ -29,6 +30,18 @@ export const DELIVERIES =
 export const FAILURES = `${DELIVERIES}&status=failure`;
 /** The limits of the API, from which the schedule reads when GITHUB_USER_TOKEN expires, once a day. */
 export const RATE_LIMIT = "https://api.github.com/rate_limit";
+
+/** The installations of the app, which the schedule compares with github-app.json once a day. */
+export const INSTALLATIONS =
+  "https://api.github.com/app/installations?per_page=100";
+
+/** The app of the pager as GET /app names it, with all that github-app.json asks for. */
+export const APP = {
+  slug: "repo-pager",
+  owner: { login: "Dennis-Otto", type: "User" },
+  permissions: manifest.default_permissions,
+  events: manifest.default_events,
+};
 
 export interface Call {
   method: string;
@@ -77,7 +90,8 @@ function recorded(body: RequestInit["body"]): any {
 
 /**
  * The simulated network: Telegram answers ok, GitHub hands out tokens, lists no
- * delivery of the webhook and names no day on which GITHUB_USER_TOKEN expires.
+ * delivery of the webhook and names no day on which GITHUB_USER_TOKEN expires, and
+ * the app has all that github-app.json asks for.
  */
 export class Net {
   calls: Call[] = [];
@@ -137,6 +151,12 @@ export class Net {
       return json({ ok: true, result });
     }
     if (url === DELIVERIES || url === FAILURES) {
+      return json([]);
+    }
+    if (url === "https://api.github.com/app") {
+      return json(APP);
+    }
+    if (url === INSTALLATIONS) {
       return json([]);
     }
     if (url === RATE_LIMIT) {

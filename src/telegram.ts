@@ -89,6 +89,14 @@ export const TOPIC_COLORS = {
 
 export type TopicColor = (typeof TOPIC_COLORS)[keyof typeof TOPIC_COLORS];
 
+/** What keeps messages from notifying for a while, such as the quiet hours (src/quiet-hours.ts). */
+export interface Hush {
+  /** Whether no message notifies now. */
+  now(): boolean;
+  /** Take note of a message that would have notified otherwise. */
+  note(sent: Sent): Promise<void>;
+}
+
 export class TelegramError extends Error {
   readonly method: string;
   readonly description: string;
@@ -160,14 +168,22 @@ export class Telegram {
   private readonly chatId: number;
   private readonly fetch: Fetch;
   private readonly wait: Sleep;
+  private readonly hush: Hush | null;
   /** Whether the chat has topics, which getMe says once per request. */
   private topicMode: boolean | undefined;
 
-  constructor(token: string, chatId: number, fetcher: Fetch, wait = sleep) {
+  constructor(
+    token: string,
+    chatId: number,
+    fetcher: Fetch,
+    wait = sleep,
+    hush: Hush | null = null,
+  ) {
     this.token = token;
     this.chatId = chatId;
     this.fetch = fetcher;
     this.wait = wait;
+    this.hush = hush;
   }
 
   async call(method: string, parameters: object): Promise<unknown> {
@@ -251,7 +267,8 @@ export class Telegram {
   /**
    * Send a message as send() does, and say where it went: into its thread, or the
    * main view. One that answers, such as the notice of a new comment, is a reply to
-   * replyTo in its thread as well.
+   * replyTo in its thread as well. In the quiet hours, one that isn't silent of its
+   * own notifies nobody either, and is noted.
    */
   async post(
     text: string,
@@ -261,12 +278,15 @@ export class Telegram {
     silent = false,
     answers = false,
   ): Promise<Sent> {
-    return this.deliver(
-      this.message(text, keyboard, silent),
+    const hush = this.hushing(silent);
+    const sent = await this.deliver(
+      this.message(text, keyboard, silent || hush !== null),
       thread,
       replyTo,
       answers,
     );
+    await hush?.note(sent);
+    return sent;
   }
 
   /**
@@ -282,9 +302,11 @@ export class Telegram {
     silent: boolean,
     replyTo: number | null = null,
   ): Promise<number | null> {
+    const hush = this.hushing(silent);
+    let message: number;
     try {
-      return await this.sendMessage({
-        ...this.message(text, keyboard, silent),
+      message = await this.sendMessage({
+        ...this.message(text, keyboard, silent || hush !== null),
         message_thread_id: thread,
         ...replyParameters(replyTo),
       });
@@ -295,6 +317,13 @@ export class Telegram {
       console.warn(`Telegram sendMessage: thread ${thread} not found`);
       return null;
     }
+    await hush?.note({ message, thread });
+    return message;
+  }
+
+  /** What keeps a message from notifying that isn't silent of its own, or null when it notifies. */
+  private hushing(silent: boolean): Hush | null {
+    return !silent && this.hush?.now() === true ? this.hush : null;
   }
 
   private message(text: string, keyboard: Keyboard, silent: boolean): object {
@@ -386,9 +415,25 @@ export class Telegram {
    * Send pictures as one album, or a single one as a photo, into a thread or, as
    * send() does, into the main view as a reply to replyTo, such as the message that
    * tells what they show. Silent sends them without a notification, such as right
-   * after a new message that notified already.
+   * after a new message that notified already. In the quiet hours, an album that
+   * isn't silent of its own notifies nobody either, and the message that it answers
+   * is noted.
    */
   async album(
+    photos: readonly Photo[],
+    thread: Thread,
+    replyTo: number | null,
+    silent: boolean,
+  ): Promise<void> {
+    const hush = this.hushing(silent);
+    await this.sendAlbum(photos, thread, replyTo, silent || hush !== null);
+    if (replyTo !== null) {
+      await hush?.note({ message: replyTo, thread });
+    }
+  }
+
+  /** Send the pictures of an album into a thread, or into the main view when it isn't found. */
+  private async sendAlbum(
     photos: readonly Photo[],
     thread: Thread,
     replyTo: number | null,
@@ -524,9 +569,17 @@ export class Telegram {
     return sent.message;
   }
 
-  /** Send a plain message without buttons, into a thread or the main view. */
+  /**
+   * Send a plain message without buttons, into a thread or the main view, such as the
+   * answer to a text of the maintainer. In the quiet hours, it notifies nobody.
+   */
   async say(text: string, thread: Thread = null): Promise<void> {
-    await this.send(text, [], thread);
+    await this.deliver(
+      this.message(text, [], this.hushing(false) !== null),
+      thread,
+      null,
+      false,
+    );
   }
 
   /**

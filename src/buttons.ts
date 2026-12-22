@@ -242,7 +242,11 @@ export function keyboard(item: Item, t: Texts): Keyboard {
     (action): action is Labeled => action !== "choose",
   );
   const buttons = labeled.map((action) => ({
-    text: label(t, action),
+    // What the GitHub App lacks is added, and not renewed as a token is.
+    text:
+      item.kind === "reminder" && item.app === true && action === "done"
+        ? t("button.doneApp")
+        : label(t, action),
     callback_data: callbackData(action, item),
   }));
   const rows: Keyboard = [];

@@ -444,7 +444,7 @@ export interface Advisory extends Base {
   remindAt?: number;
 }
 
-/** A reminder of the pager itself, such as the token of Claude that expires. */
+/** A reminder of the pager itself: a token that expires, or what the GitHub App lacks. */
 export interface Reminder extends Base {
   kind: "reminder";
   state: "open" | "done";
@@ -462,6 +462,8 @@ export interface Reminder extends Base {
   expires?: string;
   /** Whether it said that the token expired, which it says once, on the day. */
   expired?: true;
+  /** It names what the GitHub App lacks (src/app.ts), and no token. */
+  app?: true;
 }
 
 /**

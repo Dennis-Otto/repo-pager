@@ -28,6 +28,7 @@ const en = {
   "button.restore": "↩️ Bring back",
   "button.later": "⏰ Later",
   "button.done": "✅ Renewed",
+  "button.doneApp": "✅ Done",
   "button.delete": "🗑 Delete topic",
   "button.confirm": "✅ Confirm",
   "button.show": "⬇️ Show",
@@ -74,6 +75,24 @@ const en = {
   "message.alarm": "🚨 <b>{repo} needs you</b>\n{entries}",
   "message.limit":
     "🪫 <b>The pager used up a daily limit of the free plan of Cloudflare</b>: {limit}. Until it resets at midnight UTC, the pager may miss events; those that GitHub couldn't deliver come again with the schedule after it. docs/costs.md says what each event costs.",
+  "settings.wrong":
+    "🛑 <b>The pager stands still: a setting is missing or wrong</b>\n{settings}\nUntil that is fixed, it handles no event and no button. Set a secret with “npx wrangler secret put NAME”, change any other setting in wrangler.jsonc, and deploy; docs/setup.md lists them all. The events of GitHub of the last three hours come again after that.",
+  "settings.unset": "• <b>{name}</b> isn't set",
+  "settings.takes": "• <b>{name}</b> takes {takes}",
+  "settings.right": "✅ The settings are right again, and the pager works.",
+  "settings.press":
+    "🛑 The pager stands still: a setting is missing or wrong. Write any text to the bot, and it answers what is wrong; press again once that is fixed.",
+  "setting.chat": "a number",
+  "setting.later": "hours, from 1 to 336",
+  "setting.expires": "a date such as 2027-10-07",
+  "setting.language": "one of {languages}, or nothing for English",
+  "setting.maintainer": "your account on GitHub, such as octocat",
+  "setting.owners": "accounts of GitHub, separated by commas",
+  "setting.timeZone": "a time zone such as Europe/Berlin",
+  "setting.pictures": "the pictures of an album, from 0 to {max}",
+  "setting.doneTopics": "hours from 0 to {max}, or nothing to keep the topics",
+  "setting.quietHours":
+    "two times such as 22:00-07:00, or nothing to notify at any hour",
   "limit.kvReads": "the reads of Workers KV",
   "limit.kvWrites": "the writes of Workers KV",
   "limit.kvDeletes": "the deletes of Workers KV",
@@ -259,6 +278,7 @@ const en = {
   "note.albumFailed": "Telegram refused the pictures: {detail}",
   "note.tokenRenewed":
     "🔑 The token was renewed or removed, so this reminder is over.",
+  "note.appComplete": "✅ The GitHub App has all that it needs now.",
   "note.noAnswer":
     "⌛ No answer from the control repository within the hour: its run in its Actions tab says why.",
 
@@ -300,6 +320,8 @@ const en = {
 
   "open.title": "📋 <b>What waits for you: {count}</b>",
   "open.none": "✅ Nothing waits for you: no thing offers a button.",
+  "open.night":
+    "🌅 <b>Came in your quiet hours, and still waits for you: {count}</b>",
   "open.later": "{thing} · ⏰ back on {time}",
   "open.more": "… and {count} more, for which this message has no room.",
 
@@ -325,7 +347,18 @@ const en = {
     "⚠️ Telegram takes the bot, but no webhook is set, so the bot gets no update: set it, as step 5 of docs/setup.md says.",
   "status.webhookFailed":
     "⚠️ The webhook of Telegram failed on {time}: {error}. Updates waiting: {pending}. Step 5 of docs/setup.md sets it again, and the log of the Worker in Cloudflare says why it failed.",
-  "status.github": "✅ GitHub takes the key of the app.",
+  "status.limit":
+    "⚠️ The pager last used up a daily limit of the free plan of Cloudflare on {time}: {limit}. It may have missed events until midnight UTC of that day; docs/costs.md says what each event costs.",
+  "status.github":
+    "✅ GitHub takes the key of the app, which has each permission and event that the pager reads.",
+  "app.permissions":
+    "The GitHub App lacks permissions that this version of the pager uses: {names}. Add them at {url} and then accept them for each installation.",
+  "app.events":
+    "The GitHub App isn't subscribed to events that this version of the pager reads: {names}. Tick them under “Subscribe to events” at {url} and save.",
+  "app.unaccepted":
+    "{account} hasn't accepted permissions that the GitHub App asks for: {names}. Accept them at {url}.",
+  "app.suspended":
+    "The GitHub App is suspended on {account}, so no event of its repositories comes. End that at {url}.",
   "status.githubRefused":
     "⚠️ GitHub refuses the app: {error}. Are GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY of the Worker right? Step 4 of docs/setup.md sets them.",
   "status.control":
@@ -390,6 +423,7 @@ const en = {
   "topic.reminder": "🔔 Token of Claude",
   "topic.reminderUser": "🔔 GitHub token of the pager",
   "topic.reminderFix": "🔔 Token of 🛠 Start fix",
+  "topic.reminderApp": "🔔 GitHub App of the pager",
   "topic.pictures": "🖼 {repo}#{number} {title}",
   "topic.decision": "🤔 Decision: {question}",
   "topic.report": "🧾 Run",
@@ -397,6 +431,8 @@ const en = {
   "topic.done": "✅ {name}",
   "topic.moved": "↪️ Moved: {name}",
 
+  "reminder.app":
+    "GitHub keeps something from the pager, so what depends on it never comes:",
   "reminder.days.one": "1 day",
   "reminder.days.many": "{days} days",
   "reminder.soon":
@@ -475,6 +511,7 @@ const de: Catalog = {
   "button.restore": "↩️ Zurückholen",
   "button.later": "⏰ Später",
   "button.done": "✅ Erneuert",
+  "button.doneApp": "✅ Erledigt",
   "button.delete": "🗑 Thema löschen",
   "button.confirm": "✅ Bestätigen",
   "button.show": "⬇️ Zeigen",
@@ -522,6 +559,26 @@ const de: Catalog = {
   "message.alarm": "🚨 <b>{repo} braucht dich</b>\n{entries}",
   "message.limit":
     "🪫 <b>Der Pager hat ein Tageslimit des kostenlosen Plans von Cloudflare aufgebraucht</b>: {limit}. Bis es um Mitternacht UTC zurückgesetzt wird, kann der Pager Ereignisse verpassen; die GitHub nicht zustellen konnte, kommen danach mit dem Zeitplan erneut. docs/costs.md sagt, was jedes Ereignis kostet.",
+  "settings.wrong":
+    "🛑 <b>Der Pager steht still: Eine Einstellung fehlt oder ist falsch</b>\n{settings}\nBis das behoben ist, bearbeitet er kein Ereignis und keinen Knopf. Setz ein Secret mit „npx wrangler secret put NAME“, ändere jede andere Einstellung in wrangler.jsonc und stell die Änderung bereit; docs/setup.md nennt sie alle. Die Ereignisse von GitHub aus den letzten drei Stunden kommen danach erneut.",
+  "settings.unset": "• <b>{name}</b> ist nicht gesetzt",
+  "settings.takes": "• <b>{name}</b> nimmt {takes}",
+  "settings.right":
+    "✅ Die Einstellungen stimmen wieder, und der Pager arbeitet.",
+  "settings.press":
+    "🛑 Der Pager steht still: Eine Einstellung fehlt oder ist falsch. Schreib dem Bot irgendeinen Text, und er antwortet, was falsch ist; drück noch einmal, sobald das behoben ist.",
+  "setting.chat": "eine Zahl",
+  "setting.later": "Stunden, von 1 bis 336",
+  "setting.expires": "ein Datum wie 2027-10-07",
+  "setting.language": "eins von {languages}, oder nichts für Englisch",
+  "setting.maintainer": "dein Konto auf GitHub, wie octocat",
+  "setting.owners": "Konten von GitHub, durch Kommas getrennt",
+  "setting.timeZone": "eine Zeitzone wie Europe/Berlin",
+  "setting.pictures": "die Bilder eines Albums, von 0 bis {max}",
+  "setting.doneTopics":
+    "Stunden von 0 bis {max}, oder nichts, um die Themen zu behalten",
+  "setting.quietHours":
+    "zwei Uhrzeiten wie 22:00-07:00, oder nichts, um zu jeder Stunde zu benachrichtigen",
   "limit.kvReads": "die Lesezugriffe auf Workers KV",
   "limit.kvWrites": "die Schreibzugriffe auf Workers KV",
   "limit.kvDeletes": "die Löschungen in Workers KV",
@@ -719,6 +776,7 @@ const de: Catalog = {
   "note.albumFailed": "Telegram hat die Bilder abgelehnt: {detail}",
   "note.tokenRenewed":
     "🔑 Das Token wurde erneuert oder entfernt, also ist diese Erinnerung erledigt.",
+  "note.appComplete": "✅ Die GitHub-App hat jetzt alles, was sie braucht.",
   "note.noAnswer":
     "⌛ Keine Antwort vom Steuer-Repository binnen einer Stunde: Sein Lauf im Actions-Tab sagt, warum.",
 
@@ -750,6 +808,8 @@ const de: Catalog = {
 
   "open.title": "📋 <b>Was auf dich wartet: {count}</b>",
   "open.none": "✅ Nichts wartet auf dich: Keine Sache bietet einen Knopf.",
+  "open.night":
+    "🌅 <b>Kam in deinen Ruhezeiten und wartet noch auf dich: {count}</b>",
   "open.later": "{thing} · ⏰ zurück am {time}",
   "open.more":
     "… und {count} weitere, für die diese Nachricht keinen Platz hat.",
@@ -778,7 +838,18 @@ const de: Catalog = {
     "⚠️ Telegram nimmt den Bot an, aber kein Webhook ist gesetzt, also bekommt der Bot keine Updates: Setz ihn, wie Schritt 5 von docs/setup.md sagt.",
   "status.webhookFailed":
     "⚠️ Der Webhook von Telegram scheiterte am {time}: {error}. Wartende Updates: {pending}. Schritt 5 von docs/setup.md setzt ihn neu, und das Log des Workers in Cloudflare sagt, warum er scheiterte.",
-  "status.github": "✅ GitHub nimmt den Schlüssel der App an.",
+  "status.limit":
+    "⚠️ Der Pager hat zuletzt am {time} ein Tageslimit des kostenlosen Plans von Cloudflare aufgebraucht: {limit}. Bis Mitternacht UTC jenes Tages kann er Ereignisse verpasst haben; docs/costs.md sagt, was jedes Ereignis kostet.",
+  "status.github":
+    "✅ GitHub nimmt den Schlüssel der App an, und sie hat jede Berechtigung und jedes Ereignis, das der Pager liest.",
+  "app.permissions":
+    "Der GitHub-App fehlen Berechtigungen, die diese Version des Pagers nutzt: {names}. Gib sie ihr auf {url} und nimm sie dann für jede Installation an.",
+  "app.events":
+    "Die GitHub-App hat Ereignisse nicht abonniert, die diese Version des Pagers liest: {names}. Hak sie unter „Subscribe to events“ auf {url} an und speichere.",
+  "app.unaccepted":
+    "{account} hat Berechtigungen noch nicht angenommen, um die die GitHub-App bittet: {names}. Nimm sie auf {url} an.",
+  "app.suspended":
+    "Die GitHub-App ist auf {account} ausgesetzt, also kommt kein Ereignis der Repositorys dort. Beende das auf {url}.",
   "status.githubRefused":
     "⚠️ GitHub lehnt die App ab: {error}. Stimmen GITHUB_APP_ID und GITHUB_APP_PRIVATE_KEY des Workers? Schritt 4 von docs/setup.md setzt sie.",
   "status.control":
@@ -843,6 +914,7 @@ const de: Catalog = {
   "topic.release": "📦 {repo} {version}",
   "topic.reminder": "🔔 Claude-Token",
   "topic.reminderUser": "🔔 GitHub-Token des Pagers",
+  "topic.reminderApp": "🔔 GitHub-App des Pagers",
   "topic.reminderFix": "🔔 Token für 🛠 Fix starten",
   "topic.pictures": "🖼 {repo}#{number} {title}",
   "topic.decision": "🤔 Entscheidung: {question}",
@@ -851,6 +923,8 @@ const de: Catalog = {
   "topic.done": "✅ {name}",
   "topic.moved": "↪️ Umgezogen: {name}",
 
+  "reminder.app":
+    "GitHub hält etwas vom Pager fern, also kommt nie, was davon abhängt:",
   "reminder.days.one": "1 Tag",
   "reminder.days.many": "{days} Tagen",
   "reminder.soon":

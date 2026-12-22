@@ -26,6 +26,7 @@ A Telegram bot on a Cloudflare Worker that tells its maintainer only what needs 
 
 [what counts]: how-it-works.md#what-counts
 [how it works]: how-it-works.md
+[quiet hours]: how-it-works.md#quiet-hours
 [organization]: setup.md#repositories-of-an-organization
 [costs]: costs.md
 [watched repository]: setup.md#what-a-watched-repository-needs

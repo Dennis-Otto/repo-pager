@@ -14,7 +14,7 @@ Es kommen so viele Sachen wieder, wie die Aufrufe eines Laufs erlauben, zehn fü
   <img src="images/diagrams/how-the-pager-works.de.svg" alt="So arbeitet der Pager: GitHub schickt die Ereignisse der GitHub-App an den Worker auf Cloudflare, signiert mit dem Geheimnis ihres Webhooks. Die Regeln entscheiden, was der Maintainer braucht; alles andere endet dort. Was zählt, wird eine Nachricht in Telegram, die sich an Ort und Stelle ändert, mit Knöpfen. Ein Knopf führt eine Aktion der Positivliste auf GitHub aus, etwa das Mergen eines grünen Releases. Entwürfe, Fixes und freier Text gehen an den Workflow des privaten Steuer-Repositorys, der Claude Code mit dem Abo des Maintainers ausführt und seine Antwort signiert zurückschickt, als Entwurf, Notiz oder Vorschlag, die ein Knopf freigeben muss.">
 </picture>
 
-**Auf dieser Seite:** [Was zählt](#was-zählt) · [Die Versionshinweise in deiner Sprache](#die-versionshinweise-in-deiner-sprache) · [Die Knöpfe](#die-knöpfe) · [Ein Workflow, der auf main scheitert](#ein-workflow-der-auf-main-scheitert) · [Eine Diskussion](#eine-diskussion) · [Ein Kommentar zu einem Issue oder Pull Request](#ein-kommentar-zu-einem-issue-oder-pull-request) · [Neue Commits, wieder offen und bereit zum Review](#neue-commits-wieder-offen-und-bereit-zum-review) · [Die Bilder einer sichtbaren Änderung](#die-bilder-einer-sichtbaren-änderung) · [Eine vertrauliche Meldung und ein geleaktes Secret](#eine-vertrauliche-meldung-und-ein-geleaktes-secret) · [Das Steuer-Repository](#das-steuer-repository) · [Fragen und Berichte deiner Agenten](#fragen-und-berichte-deiner-agenten) · [Die Reaktion auf einen Text](#die-reaktion-auf-einen-text) · [Ein Thema pro Sache](#ein-thema-pro-sache) · [Der Thread einer Antwort](#der-thread-einer-antwort) · [Texte und Sprachen](#texte-und-sprachen) · [Wenn ein Ereignis scheitert](#wenn-ein-ereignis-scheitert) · [Wenn der Pager kaputtgeht](#wenn-der-pager-kaputtgeht) · [/open im Chat](#open-im-chat) · [Zustand](#zustand)
+**Auf dieser Seite:** [Was zählt](#was-zählt) · [Die Versionshinweise in deiner Sprache](#die-versionshinweise-in-deiner-sprache) · [Die Knöpfe](#die-knöpfe) · [Ein Workflow, der auf main scheitert](#ein-workflow-der-auf-main-scheitert) · [Eine Diskussion](#eine-diskussion) · [Ein Kommentar zu einem Issue oder Pull Request](#ein-kommentar-zu-einem-issue-oder-pull-request) · [Neue Commits, wieder offen und bereit zum Review](#neue-commits-wieder-offen-und-bereit-zum-review) · [Die Bilder einer sichtbaren Änderung](#die-bilder-einer-sichtbaren-änderung) · [Eine vertrauliche Meldung und ein geleaktes Secret](#eine-vertrauliche-meldung-und-ein-geleaktes-secret) · [Das Steuer-Repository](#das-steuer-repository) · [Fragen und Berichte deiner Agenten](#fragen-und-berichte-deiner-agenten) · [Die Reaktion auf einen Text](#die-reaktion-auf-einen-text) · [Ein Thema pro Sache](#ein-thema-pro-sache) · [Der Thread einer Antwort](#der-thread-einer-antwort) · [Texte und Sprachen](#texte-und-sprachen) · [Wenn ein Ereignis scheitert](#wenn-ein-ereignis-scheitert) · [Wenn der Pager kaputtgeht](#wenn-der-pager-kaputtgeht) · [/open im Chat](#open-im-chat) · [Ruhezeiten](#ruhezeiten) · [Zustand](#zustand)
 
 ## Was zählt
 
@@ -636,6 +636,7 @@ GitHub stellt ein Ereignis eines Webhooks von sich aus nie noch einmal zu. Schei
     - Darum kommt ein Ereignis eines Laufs oder eines Checks, eine Warnung von Code Scanning, ein Issue, ein Pull Request, eine Diskussion oder ein Release nicht noch einmal, sobald ein neueres Ereignis derselben Art im selben Repository gelungen ist, was die Liste an `event` und `repository_id` zeigt; das neuere gilt, wie bevor der Pager überhaupt ein Ereignis noch einmal anforderte.
     - Ein Kommentar ergänzt seine Sache und überholt nichts, also kommt er immer noch einmal, und ebenso eine gemeldete Sicherheitslücke, die eine zweite Kopie einmal zeigt und keine verpassen würde, und eine Warnung von Secret Scanning: Ein Push bringt ein Ereignis pro Warnung, ein verpasstes Leak wiegt schwerer als eine späte Kopie, und die Zeit einer Behebung hält eine späte Kopie fern ([oben](#eine-vertrauliche-meldung-und-ein-geleaktes-secret)).
     - Auch eine Check-Suite überholt nichts: Eine neuere des Repositorys ist meist die Suite eines anderen Laufs, und der Pager liest den aktuellen Stand des Laufs einer Suite, wenn sie kommt, also bringt eine späte Kopie nichts Altes zurück, und ein Scheitern auf `main`, dessen Zustellung scheiterte, meldet sich trotzdem.
+    - Das Öffnen eines Issues oder eines Pull Requests gilt nie als überholt: Das neuere Ereignis seines Repositorys gehört meist zu etwas anderem, oder es ist das Label, das ein Bot eine Minute später vergeben hat, und niemand erführe von dem, der auf eine Antwort wartet. Kommt es mehr als fünf Minuten zu spät, fragt der Pager GitHub nach dem jetzigen Stand: Eines, das inzwischen geschlossen, gelöscht oder verschoben wurde, zeigt nichts, jedes andere zeigt sich mit dem Titel und dem Text, die es bis dahin hat.
     - Die Regel ist grob: Auch ein neueres Ereignis eines anderen Checks oder eines anderen Pull Requests des Repositorys zählt, und das gescheiterte bleibt dann weg, wie zuvor. Eine App, die die Ereignisse von Läufen und Jobs noch sendet, bekommt sie im Worker beantwortet, der sonst nichts dafür braucht.
 - **Eine Flut von Nachrichten wartet kurz:** Antwortet Telegram mit `429` und bittet, höchstens drei Sekunden zu warten (`retry_after`), wartet der Aufruf und versucht es einmal mehr, was eine Flut von Ereignissen, auch von denen, die noch einmal kommen, im Limit des Chats hält.
 - **Kein Aufruf wartet ewig:** Der Pager bearbeitet eine Änderung nach der anderen, also hielte ein Aufruf an Telegram oder GitHub, der hängt, jedes Ereignis, jeden Druck auf einen Knopf und den Zeitplan hinter sich auf. Jeder Aufruf endet nach fünf Sekunden, samt dem Lesen seiner Antwort, und der Download eines Artefakts nach zwanzig (`src/deadlines.ts`). Ein Aufruf, der dort endet, ist ein Fehler seiner API wie ein `5xx`: Das Ereignis antwortet `500` und kommt noch einmal, und ein Knopf antwortet *⏳ GitHub hat nicht rechtzeitig geantwortet*.
@@ -678,6 +679,28 @@ Zwei Dinge sagen es dem Maintainer vorher: die Erinnerungen an die Tokens, die a
 - **Einmal am Tag,** nach dem Tag in UTC, fragt der Zeitplan GitHub mit `GET /rate_limit` nach `GITHUB_USER_TOKEN`, was gegen kein Limit der API zählt, und liest den Header der Antwort: Ein feingranulares Token läuft nach 30 Tagen ab, wenn sein Maintainer keinen anderen Tag gewählt hat. Nach einem neuen Token fragt er sofort, was der Pager an einem kurzen Hash davon im Speicher des Durable Objects erkennt; das Token selbst liegt nirgends außer in den Geheimnissen von Cloudflare. Antwortet GitHub nicht, sagt es das Log, und der nächste Lauf fragt erneut.
 - **Ein Token, das GitHub ablehnt,** mit `401`, weil es abgelaufen ist oder widerrufen wurde, bekommt eine eigene Erinnerung, einmal, bis GitHub es wieder annimmt, was sie schließt. Sie tritt an die Stelle der Erinnerung an den Tag des Tokens, falls die noch offen ist. ✅ Senden und 🤖 Assistent nochmal antworten dann *GitHub lehnt GITHUB_USER_TOKEN ab: Das Token ist abgelaufen oder wurde widerrufen*, statt einer bloßen Ablehnung.
 
+### Was der GitHub-App fehlt
+
+Ein Release des Pagers kann ein Ereignis lesen oder eine Berechtigung nutzen, die die GitHub-App einer Instanz noch nicht hat. GitHub schickt dann nichts und lehnt nichts ab, also wäre der Pager nur still. Darum vergleicht er die App selbst mit [`github-app.json`](https://github.com/Dennis-Otto/repo-pager/blob/main/github-app.json), ihrem Manifest (`src/app.ts`):
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-app-de.dark.png">
+  <img src="images/screenshots/chat-app-de.png" alt="Die Erinnerung im Thema 🔔 GitHub-App des Pagers: GitHub hält etwas vom Pager fern, also kommt nie, was davon abhängt. Der App fehlen die Berechtigung Discussions, Read and write, und die Ereignisse Discussion, Discussion comment und Issue comment, jeweils mit der Seite, die sie ergänzt, und mit den Knöpfen Erledigt und Später">
+</picture>
+
+- **Wann:** mit dem ersten Lauf des Zeitplans nach einer neuen Version und jedes Tages in UTC, mit zwei Aufrufen von GitHub, `GET /app` und `GET /app/installations`; und wann immer `/status` fragt.
+- **Was er nennt:** jede Berechtigung, die der App fehlt oder die sie nur zum Lesen hat, jedes Ereignis, das sie nicht abonniert hat, und jedes Konto, das eine Berechtigung noch nicht angenommen hat oder auf dem die App ausgesetzt ist, mit der Seite von GitHub, die es behebt. Eine Installation eines Fremden bei einer öffentlichen App zählt nicht.
+- **Als Erinnerung,** einmal: *🔔 GitHub-App des Pagers*, in einem eigenen Thema, mit ✅ Erledigt und ⏰ Später. Solange sie offen ist, sieht der Zeitplan jede Stunde wieder nach und beendet sie von selbst, sobald nichts mehr fehlt. Mit ✅ Erledigt geschlossen, bleibt sie geschlossen, solange dasselbe fehlt.
+
+Ein Ereignis mehr, als das Manifest nennt, etwa *Check run*, ist kein Fehler und wird nicht genannt.
+
+### Eine Einstellung, die fehlt oder falsch ist
+
+Ohne ein Secret, oder mit einer Variablen in `wrangler.jsonc`, die er nicht nehmen kann, etwa `LATER_HOURS` mit `vier`, bedient der Pager nichts, da er sonst auf eine Vermutung hin handelte: Er antwortet `503`, und die Ereignisse von GitHub aus den letzten drei Stunden kommen noch einmal, sobald die Einstellung stimmt ([Wenn ein Ereignis scheitert](#wenn-ein-ereignis-scheitert)). Solange das Token des Bots und die Chat-ID da sind, sagt er es im Chat (`src/wrong-settings.ts`):
+
+- **Der nächste Lauf des Zeitplans** schickt eine Nachricht, *🛑 Der Pager steht still*, mit jeder Einstellung bei ihrem Namen und dem, was sie nimmt, nie ihrem Wert. Sie wird an Ort und Stelle bearbeitet, wenn sich die Liste ändert, und wird ✅ mit dem ersten Lauf, dessen Einstellungen stimmen.
+- **Ein Text an den Bot,** etwa `/status`, bekommt dieselbe Liste als Antwort, und ein Druck auf einen Knopf einen Hinweis, der den Weg dorthin nennt, sobald auch das Secret des Webhooks da ist.
+
 ### Der Zustand des Pagers
 
 Der Workflow *Health* des Steuer-Repositorys läuft einmal am Tag und von Hand, mit `permissions: {}` oben und nur mit dem, was sein Checkout und sein Issue brauchen, `contents: read` und `issues: write`, und schickt `{"type": "health"}` an `/control`, signiert wie jede Antwort des Steuer-Repositorys. Der Pager antwortet mit JSON, das kein Geheimnis nennt:
@@ -710,7 +733,7 @@ Der Workflow *Health* des Steuer-Repositorys läuft einmal am Tag und von Hand, 
 - `failure` ist die letzte Sache, die in einem Lauf des Zeitplans scheiterte, oder `null`, wenn nie eine scheiterte: `at`, wann; `what`, der Schritt und die Sache über ihre ID, etwa `the things that come back, thing i3f0c9a1b2d4e5f6`; und `error`, die Antwort von Telegram oder GitHub, etwa `Telegram sendMessage: Bad Request: message is too long`. Eine nach `schedule` ist das, worüber die Läufe seitdem nicht hinauskommen.
 - `limit` ist das letzte Tageslimit des kostenlosen Tarifs von Cloudflare, das der Pager aufgebraucht hat, oder `null`, wenn er das nie tat: `limit`, welches, etwa `kvWrites`, und `at`, wann ([Kosten](costs.de.md)).
 - `telegram` sagt, ob Telegram das Token des Bots annimmt, mit `getMe`, und aus `getWebhookInfo`, ob ein Webhook gesetzt ist, wie viele Updates noch auf ihn warten und seinen letzten Fehler, wenn Telegram einen hält. Eine Ablehnung ist `{"ok": false, "error": "Telegram getMe: Unauthorized"}`.
-- `github` sagt, ob GitHub den Schlüssel der App annimmt, mit `GET /app` und dem JWT der App; eine Ablehnung nennt die Antwort von GitHub.
+- `github` sagt, ob GitHub den Schlüssel der App annimmt, mit `GET /app` und dem JWT der App; eine Ablehnung nennt die Antwort von GitHub. Fehlt der App oder einer Installation etwas aus `github-app.json`, nennt es `missing`: `permissions` und `events` der App, die `url` der Seite, die sie ergänzt, und `installations`, jede mit ihrem `account`, ihrer `url`, `suspended` und ihren `permissions` ([oben](#was-der-github-app-fehlt)).
 - `tokens` nennt, was der Pager von jedem Token weiß: seinen Tag, `null` für keinen, und bei `user` auch `refused`, den Tag, seit dem GitHub es ablehnt. Ein Token, von dem der Pager noch nichts weiß, fehlt.
 
 Der Lauf scheitert mit einem `::error::`, das nennt, was falsch ist, wenn der Pager nicht antwortet, der Zeitplan älter als eine Stunde ist, Telegram den Bot ablehnt, kein Webhook gesetzt ist oder er am letzten Tag einen Fehler gemeldet hat, GitHub die App ablehnt oder ein Token innerhalb einer Woche abläuft oder abgelehnt wird.
@@ -723,7 +746,7 @@ Die Prüfung kostet etwa eine Minute der Actions-Minuten des privaten Repository
 
 `/status` fragt den Pager sofort dasselbe, aus dem Chat: `src/status.ts` ruft dasselbe `health()` auf und formuliert die Antwort in der Sprache des Pagers, eine Zeile je Teil, ✅ für das, was geht, ⚠️ für das, was scheitert, und ℹ️ für das, was fehlt, aber freiwillig ist, mit dem Schritt von [Einrichten](setup.de.md), der es behebt.
 
-Sie sagt, welche Version läuft, und ein Release des Pagers, das auf dem Weg durch Workers Builds ist oder nach 30 Minuten nicht live ging; wann der Zeitplan zuletzt bis zu seinem Ende lief, den letzten Fehlschlag eines Laufs, über den die Läufe seitdem nicht hinauskamen, ob Telegram den Bot annimmt und ein Webhook gesetzt ist, und einen Fehler des Webhooks am letzten Tag; ob GitHub den Schlüssel der App annimmt, und ob die App auf `CONTROL_REPOSITORY` installiert ist, wie freier Text es braucht; ob `GITHUB_USER_TOKEN` gesetzt ist, und die Tage, bis jedes Token abläuft, mit ⚠️ ab drei Wochen davor, wenn seine Erinnerung kommt.
+Sie sagt, welche Version läuft, und ein Release des Pagers, das auf dem Weg durch Workers Builds ist oder nach 30 Minuten nicht live ging; wann der Zeitplan zuletzt bis zu seinem Ende lief, den letzten Fehlschlag eines Laufs, über den die Läufe seitdem nicht hinauskamen, ob Telegram den Bot annimmt und ein Webhook gesetzt ist, und einen Fehler des Webhooks am letzten Tag; eine Woche lang das letzte Tageslimit des kostenlosen Tarifs von Cloudflare, das aufgebraucht war; ob GitHub den Schlüssel der App annimmt, was der App [fehlt](#was-der-github-app-fehlt), und ob sie auf `CONTROL_REPOSITORY` installiert ist, wie freier Text es braucht; ob `GITHUB_USER_TOKEN` gesetzt ist, und die Tage, bis jedes Token abläuft, mit ⚠️ ab drei Wochen davor, wenn seine Erinnerung kommt.
 
 Die Grenzen sind die der Prüfung *Health*: ein Zeitplan, der älter als eine Stunde ist, und ein Fehler des Webhooks am letzten Tag. Sie liest nur, schickt dem Steuer-Repository nichts und nennt kein Geheimnis, und die Antwort geht in den Thread, aus dem die Frage kam.
 
@@ -737,6 +760,22 @@ Eine Sache, die keinen Knopf bietet, etwa ein Workflow, dessen Neustart durch *A
 
 Sie kostet eine Liste von Workers KV, die jeden geschlossenen Eintrag an seiner Zeit des Verfalls auslässt, und einen Lesevorgang pro offener Sache, was ein Befehl des Maintainers selten genug für den kostenlosen Tarif verlangt. Sie handelt auf nichts und schickt dem Steuer-Repository nichts, und ihre Antwort geht in den Thread, aus dem die Frage kam: Wie `/status` ist sie die Antwort auf eine Frage, keine Nachricht, dass alles gut ist.
 
+## Ruhezeiten
+
+Mit `QUIET_HOURS` in `wrangler.jsonc`, etwa `22:00-07:00` in deiner `TIME_ZONE`, benachrichtigt zwischen diesen beiden Uhrzeiten keine Nachricht des Pagers ([Einrichten](setup.de.md#deine-kopie)). Leer, wie es kommt, benachrichtigt jede Nachricht zu ihrer Stunde.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-night-de.dark.png">
+  <img src="images/screenshots/chat-night-de.png" alt="Die Nachricht von Repo Pager um 07:00, nach den Ruhezeiten: Kam in deinen Ruhezeiten und wartet noch auf dich: 3, mit dem Issue Sync bricht bei einem Tag mit Schrägstrich ab und dem Release 1.7.0 von paperless-sync und dem Alarm von repo-blueprint, jede Sache ein Link">
+</picture>
+
+- **Nichts wartet:** Jede Nachricht kommt sofort, mit ihren Knöpfen und in ihrem Thema, wie Telegram eine stumme zustellt. Wer wach ist, sieht und drückt wie am Tag.
+- **Danach eine Nachricht:** *🌅 Kam in deinen Ruhezeiten und wartet noch auf dich*, die benachrichtigt, mit dem ersten Lauf des Zeitplans nach ihrem Ende. Sie zählt auf, was in ihnen kam oder Neues hatte, wie [/open](#open-im-chat) es tut.
+- **Nur, was dich noch braucht:** Eine Sache, die bis dahin erledigt ist, etwa ein Workflow, der wieder grün wurde, und eine, die du mit ⏰ Später beiseitegelegt hast, fehlen, und bleibt nichts übrig, kommt gar keine Nachricht.
+- **Alles ist still,** auch ein geleaktes Secret und eine gemeldete Sicherheitslücke: Eine Stunde, zu der du darauf reagieren würdest, gehört nicht in die Ruhezeiten. Nur ein Pager, der [still steht](#eine-einstellung-die-fehlt-oder-falsch-ist), sagt es zu jeder Stunde.
+
+Der Pager behält die IDs der Nachrichten und der Themen, die still kamen, je höchstens 200, im Speicher des Durable Objects, und nichts von dem, was sie sagen (`src/quiet-hours.ts`). Eine Nacht, in der etwas kam, kostet eine Zeile dieses Speichers pro Nachricht, und am Morgen eine Auflistung von Workers KV mit einem Lesen jeder offenen Sache.
+
 ## Zustand
 
 Workers KV hält einen Eintrag pro Sache, und nichts Geheimes:
@@ -745,7 +784,7 @@ Workers KV hält einen Eintrag pro Sache, und nichts Geheimes:
 - **Ein Beitrag:** den Anfang seines Textes, den Entwurf und ob er der eigene des Maintainers ist; bei einer Diskussion ihre ID und die des Kommentars, auf den ihre Antwort antwortet, und bei einem Issue oder Pull Request die ID des neuesten Kommentars von jemand anderem und die Zeit, zu der zuletzt einer benachrichtigt hat.
 - **Ein Release:** die Zeilen seiner Versionshinweise, die die Nachricht zeigt, und ihre Übersetzung.
 - **Eine gemeldete Sicherheitslücke:** ihre Kennung, ihren Schweregrad, ihren Tag und den Tag ihrer Erinnerung, nie, was sie sagt.
-- **Die Erinnerung an ein Token:** den Tag, an dem es abläuft, und ob sie das gesagt hat.
+- **Die Erinnerung an ein Token:** den Tag, an dem es abläuft, und ob sie das gesagt hat. **Die an die GitHub-App:** was der App fehlte, in Worten.
 - **Eine ignorierte Sache** behält den Zustand, in dem ✖ Ignorieren sie geschlossen hat, für ↩️ Zurückholen, und **eine geschlossene Sache** verfällt nach 30 Tagen.
 
 Ein Verweis vom Thread eines Themas auf seine Sache, `topic:<thread>`, lässt einen Text im Thema sie finden: ein Schreibvorgang, wenn sich das Thema öffnet, und einer, wenn es umbenannt wird, und er verfällt 30 Tage, nachdem seine Sache erledigt ist. Ein Bericht eines Laufs in seinem Thema ist ein Eintrag der Art `report`, mit seinem Thema und dem Moment, in dem er kam, nie seinem Text und ohne Verknüpfung `topic:`, bis sein Thema geht.
@@ -759,6 +798,7 @@ Workers KV kennt kein Compare-and-Swap, und ein Schreibvorgang zeigt sich an and
 - die Zeit des letzten Laufs des Zeitplans, einmal pro Lauf geschrieben, der bis zu seinem Ende lief, und die letzte Sache, die in einem Lauf scheiterte;
 - was der Pager von den Tokens von GitHub weiß, ihre Tage und den kurzen Hash, der sagt, welches `GITHUB_USER_TOKEN` er geprüft hat;
 - was die letzten Läufe von den Zustellungen von GitHub gelesen haben, und wann das Nächste fällig ist;
-- das letzte Tageslimit, das aufgebraucht war, das Release des Pagers, das noch nicht live ist, das letzte Album von Fotos, das er beantwortet hat, und wie weit der Durchgang durch die alten Themen kam.
+- das letzte Tageslimit, das aufgebraucht war, das Release des Pagers, das noch nicht live ist, das letzte Album von Fotos, das er beantwortet hat, und wie weit der Durchgang durch die alten Themen kam;
+- wann er die GitHub-App zuletzt mit ihrem Manifest verglichen hat, welche Nachrichten in den Ruhezeiten kamen, und die Nachricht, die von einer falschen Einstellung sprach.
 
 In Workers KV nähme ein Schreibvorgang alle 15 Minuten ein Zehntel seiner 1000 Schreibvorgänge am Tag.

@@ -30,6 +30,7 @@ import {
 } from "../src/render.ts";
 import {
   doneTopicHoursOf,
+  inWords,
   isLogin,
   ownersOf,
   type PagerEnv,
@@ -127,6 +128,12 @@ describe("settings", () => {
     CLAUDE_TOKEN_EXPIRES: "2027-10-07",
   } as unknown as PagerEnv;
 
+  /** What is wrong with the settings, in the words of the log. */
+  function wrongOf(values: object): string[] {
+    const read = readSettings(values as unknown as PagerEnv);
+    return "wrong" in read ? inWords(read.wrong, en) : [];
+  }
+
   it("reads every setting, the optional ones as null", () => {
     expect(readSettings(complete)).toEqual({
       settings: {
@@ -208,7 +215,9 @@ describe("settings", () => {
           MAINTAINER_LOGIN: wrong,
         } as unknown as PagerEnv),
       ).toEqual({
-        missing: ["MAINTAINER_LOGIN (your account on GitHub, such as octocat)"],
+        wrong: [
+          { name: "MAINTAINER_LOGIN", takes: { key: "setting.maintainer" } },
+        ],
       });
     }
     // Logins that GitHub gives nobody today: of an old account, and of an enterprise.
@@ -251,7 +260,7 @@ describe("settings", () => {
       expect(
         readSettings({ ...complete, OWNERS: wrong } as unknown as PagerEnv),
       ).toEqual({
-        missing: ["OWNERS (accounts of GitHub, separated by commas)"],
+        wrong: [{ name: "OWNERS", takes: { key: "setting.owners" } }],
       });
     }
     expect(isLogin("a".repeat(39))).toBe(true);
@@ -265,10 +274,10 @@ describe("settings", () => {
         TELEGRAM_BOT_TOKEN: " ",
       } as unknown as PagerEnv),
     ).toEqual({
-      missing: ["TELEGRAM_BOT_TOKEN"],
+      wrong: [{ name: "TELEGRAM_BOT_TOKEN", takes: null }],
     });
     expect(
-      readSettings({
+      wrongOf({
         ...complete,
         TELEGRAM_CHAT_ID: "me",
         LATER_HOURS: "0",
@@ -277,18 +286,33 @@ describe("settings", () => {
         TIME_ZONE: "Mars/Olympus_Mons",
         PICTURES: "10",
         DONE_TOPIC_HOURS: "a day",
-      } as unknown as PagerEnv),
-    ).toEqual({
-      missing: [
-        "TELEGRAM_CHAT_ID (a number)",
-        "LATER_HOURS (hours, from 1 to 336)",
-        "CLAUDE_TOKEN_EXPIRES (a date such as 2027-10-07)",
-        "LANGUAGE (en or de)",
-        "TIME_ZONE (a time zone such as Europe/Berlin)",
-        "PICTURES (pictures of an album, from 0 to 3)",
-        "DONE_TOPIC_HOURS (hours from 0 to 336, or empty to keep the topics)",
-      ],
+        QUIET_HOURS: "at night",
+      }),
+    ).toEqual([
+      "TELEGRAM_CHAT_ID (a number)",
+      "LATER_HOURS (hours, from 1 to 336)",
+      "CLAUDE_TOKEN_EXPIRES (a date such as 2027-10-07)",
+      "LANGUAGE (one of en, de, or nothing for English)",
+      "TIME_ZONE (a time zone such as Europe/Berlin)",
+      "PICTURES (the pictures of an album, from 0 to 3)",
+      "DONE_TOPIC_HOURS (hours from 0 to 336, or nothing to keep the topics)",
+      "QUIET_HOURS (two times such as 22:00-07:00, or nothing to notify at any hour)",
+    ]);
+    expect(wrongOf({ ...complete, TELEGRAM_BOT_TOKEN: "" })).toEqual([
+      "TELEGRAM_BOT_TOKEN",
+    ]);
+  });
+
+  it("reads the quiet hours of QUIET_HOURS, none when it is empty", () => {
+    const read = (QUIET_HOURS: string) =>
+      readSettings({ ...complete, QUIET_HOURS } as unknown as PagerEnv);
+    expect(read("22:00-07:00")).toMatchObject({
+      settings: { quietHours: { from: 1320, to: 420 } },
     });
+    const none = read("");
+    expect("settings" in none && none.settings).not.toHaveProperty(
+      "quietHours",
+    );
   });
 
   it("reads the hours of DONE_TOPIC_HOURS, none when it is empty", () => {

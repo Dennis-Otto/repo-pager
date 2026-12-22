@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { press } from "../src/actions.ts";
 import { allowed } from "../src/buttons.ts";
 import { MAX_EXCERPT, NOTES_MARK } from "../src/content.ts";
-import { apply, QUIET, show } from "../src/pager.ts";
+import { apply, LATE, QUIET, show } from "../src/pager.ts";
 import type { Signal } from "../src/rules.ts";
 import { runSchedule } from "../src/schedule.ts";
 import {
@@ -69,6 +69,84 @@ describe("contributions", () => {
     url: "https://github.com/Dennis-Otto/demo/issues/12",
     author: "octocat",
   };
+
+  describe("whose event comes late, such as after an outage of Telegram", () => {
+    const late: Signal = { ...signal, excerpt: "Old", time: START - LATE - 1 };
+    const ISSUE = `/repos/${REPO}/issues/12`;
+
+    it("show as GitHub has them now", async () => {
+      const w = await world();
+      w.net.on("GET", ISSUE, () =>
+        json({ state: "open", title: "It breaks on Windows", body: "New" }),
+      );
+      expect(await apply(w.context, late)).toBe("contribution shown");
+      expect(await stored(w, keys.contribution(REPO, 12))).toMatchObject({
+        title: "It breaks on Windows",
+        excerpt: "New",
+      });
+      expect(w.net.github("/access_tokens")[0]?.body.permissions).toEqual({
+        issues: "read",
+        pull_requests: "read",
+      });
+
+      const bare = await world();
+      bare.net.on("GET", ISSUE, () => json({ state: "open", body: null }));
+      await apply(bare.context, late);
+      const item = await stored(bare, keys.contribution(REPO, 12));
+      expect(item).toMatchObject({ title: "It breaks" });
+      expect(item).not.toHaveProperty("excerpt");
+    });
+
+    it("show nothing once they are closed, deleted or moved", async () => {
+      for (const answer of [
+        () => json({ state: "closed", title: "It breaks" }),
+        () => json({ message: "Not Found" }, 404),
+        () => json({ message: "This issue was deleted" }, 410),
+        () =>
+          json({ url: "https://api.github.com/repositories/1/issues/3" }, 301),
+      ]) {
+        const w = await world();
+        w.net.on("GET", ISSUE, answer);
+        expect(await apply(w.context, late)).toBe("contribution closed since");
+        expect(w.net.telegram("sendMessage")).toEqual([]);
+        expect(await stored(w, keys.contribution(REPO, 12))).toBeNull();
+      }
+    });
+
+    it("fail again when GitHub doesn't answer, and ask nothing in time", async () => {
+      const w = await world();
+      w.net.on("GET", ISSUE, () => json({ message: "Unicorn" }, 503));
+      await expect(apply(w.context, late)).rejects.toThrow(/503/);
+      expect(
+        await apply(w.context, { ...signal, time: START - LATE } as Signal),
+      ).toBe("contribution shown");
+      expect(await apply(w.context, late)).toBe("contribution shown already");
+      expect(w.net.github(ISSUE)).toHaveLength(1);
+    });
+
+    it("bring no alarm for an issue of the bot-health bot that is closed", async () => {
+      const failure: Signal = {
+        ...at,
+        type: "health",
+        branch: "main",
+        fallback: {
+          type: "failing",
+          key: "issue:12",
+          label: { key: "entry.bot", values: { title: "A bot fails" } },
+          url: BOT,
+        },
+        opened: { number: 12, time: START - LATE - 1 },
+      };
+      for (const [state, outcome] of [
+        ["closed", "a bot-failure issue closed since"],
+        ["open", "alarm opened"],
+      ] as const) {
+        const w = await world();
+        w.net.on("GET", ISSUE, () => json({ state }));
+        expect(await apply(w.context, failure)).toBe(outcome);
+      }
+    });
+  });
 
   it("get one message each, once", async () => {
     const w = await world();

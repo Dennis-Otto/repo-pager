@@ -48,7 +48,7 @@ export const COLORS: Readonly<Record<Kind, TopicColor>> = {
 /** The color of the topic of a report of a run: what came out. */
 export const REPORT_COLOR = COLORS.report;
 
-/** The name of the topic of a reminder, by the token that it names (src/tokens.ts). */
+/** The name of the topic of a reminder of a token, by the token that it names (src/tokens.ts). */
 const REMINDER_TOPICS = {
   claude: "topic.reminder",
   user: "topic.reminderUser",
@@ -87,7 +87,11 @@ function what(item: Item, t: Texts): string {
         title: item.title.replace(/\s+/g, " ").trim(),
       });
     case "reminder":
-      return t(REMINDER_TOPICS[item.token ?? "claude"]);
+      return t(
+        item.app === true
+          ? "topic.reminderApp"
+          : REMINDER_TOPICS[item.token ?? "claude"],
+      );
     case "decision":
       return t("topic.decision", {
         question: item.question.replace(/\s+/g, " ").trim(),

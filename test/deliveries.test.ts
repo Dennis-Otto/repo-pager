@@ -35,6 +35,7 @@ import {
   type Workflow,
 } from "../src/store.ts";
 import {
+  APP,
   base,
   DELIVERIES,
   FAILURES,
@@ -147,12 +148,7 @@ function listing(
   serve(w, FAILURES, "f", failed);
   w.net
     .on("POST", ATTEMPTS, () => json({}, 202))
-    .on("GET", /^https:\/\/api\.github\.com\/app$/, () =>
-      json({
-        slug: "repo-pager",
-        owner: { login: "Dennis-Otto", type: "User" },
-      }),
-    );
+    .on("GET", /^https:\/\/api\.github\.com\/app$/, () => json(APP));
   withControl(w.net);
   return w;
 }
@@ -243,11 +239,12 @@ describe("an event that the pager failed to handle", () => {
     expect(message?.body.text).toContain(
       `<a href="${ADVANCED}">An event of GitHub fails: pull_request.opened</a>`,
     );
-    // The next run pages no more, and reads no more of the app.
+    // The next run pages no more, and reads no more of the app, which the first one
+    // read for the page of its alarm and for what it lacks.
     expect(await runSchedule(w.context)).toEqual([]);
     expect(w.net.telegram("sendMessage")).toHaveLength(1);
     expect(w.net.telegram("editMessageText")).toHaveLength(0);
-    expect(w.net.github("/app")).toHaveLength(1);
+    expect(w.net.github("/app")).toHaveLength(2);
     // Claude can't fix an event that fails: its alarm offers no 🔧 Fix.
     expect(allowed((await theAlarm(w)) as Alarm)).toEqual(["later", "ignore"]);
     const mixed = (await theAlarm(w)) as Alarm;
@@ -725,6 +722,29 @@ describe("an event that the pager failed to handle", () => {
     const w = listing(await world(), [[published, resolved, reported, found]]);
     await failedEvents(w.context);
     expect(redelivered(w)).toEqual([found.id, reported.id]);
+  });
+
+  it("lets no opening of an issue or a pull request be overtaken, such as by the label of a bot", async () => {
+    const events = ["issues", "pull_request"].flatMap((event, index) => [
+      attempt(`opened ${event}`, 40 - index, 500, {
+        event,
+        action: "opened",
+        repository: 1,
+      }),
+      attempt(`edited ${event}`, 38 - index, 500, {
+        event,
+        action: "edited",
+        repository: 1,
+      }),
+      attempt(`labeled ${event}`, 30 - index, 200, {
+        event,
+        action: "labeled",
+        repository: 1,
+      }),
+    ]);
+    const w = listing(await world(), [events.toReversed()]);
+    await failedEvents(w.context);
+    expect(redelivered(w)).toEqual([events[0]?.id, events[3]?.id]);
   });
 
   it("counts a passing redelivery of a newer event as newer, and of an older one not", async () => {

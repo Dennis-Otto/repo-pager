@@ -455,7 +455,7 @@ function body(item: Item, t: Texts, room: number): string {
     case "pictures":
       return picturesText(item, t);
     case "reminder":
-      return `🔔 ${html(item.text, 1000)}`;
+      return `🔔 ${html(item.text, 1500)}`;
     case "decision":
       return decisionText(item, t);
     case "report":

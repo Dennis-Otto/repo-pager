@@ -111,7 +111,7 @@ export interface Seen {
  * does a check suite: a newer one of the same repository is mostly a suite of
  * another run, which the Worker answers at once, and the pager reads the current
  * state of the run or the pull request of a suite when it comes, so a late copy
- * brings back nothing old.
+ * brings back nothing old. Nor does a new issue or pull request, by OPENED.
  */
 export const SUPERSEDED = new Set([
   "check_run",
@@ -122,6 +122,18 @@ export const SUPERSEDED = new Set([
   "release",
   "workflow_run",
 ]);
+
+/**
+ * The events that no newer one overtakes though SUPERSEDED names their kind: the
+ * opening of an issue or a pull request. The newer ones of its repository are mostly
+ * of others, or such as the label that a bot puts on it a minute later, and one that
+ * stayed away would be someone who waits for an answer unheard. The pager asks
+ * GitHub how it is now when it comes (opened() of src/pager.ts), so a late copy
+ * brings back nothing that is closed.
+ */
+function isOpening({ event, action }: Delivery): boolean {
+  return action === "opened" && ["issues", "pull_request"].includes(event);
+}
 
 /** An event as its deliveries show it: its newest attempt, and how many it had. */
 interface Event {
@@ -366,6 +378,7 @@ function overtaken(event: Event, all: Event[]): boolean {
   const first = event.first as Delivery;
   return (
     SUPERSEDED.has(first.event) &&
+    !isOpening(first) &&
     first.repository_id !== null &&
     all.some(
       (other) =>
@@ -453,7 +466,7 @@ async function alarm(
       }
       at = {
         installation,
-        url: `${await context.github.appSettings()}/advanced`,
+        url: `${(await context.github.app()).url}/advanced`,
       };
     }
     const { event, action } = delivery;

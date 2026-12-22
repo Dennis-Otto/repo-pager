@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import { FAILED, type Failure, RAN } from "../src/health.ts";
+import { LIMIT_HIT, type LimitHit } from "../src/limits.ts";
 import { SCHEDULE_WITHIN, WEBHOOK_WITHIN } from "../src/status.ts";
 import { TOKENS, type Tokens } from "../src/tokens.ts";
 import { handleUpdate } from "../src/updates.ts";
@@ -15,6 +16,7 @@ import {
   VERSION,
 } from "../src/version.ts";
 import {
+  APP,
   appKey,
   CHAT,
   json,
@@ -24,7 +26,6 @@ import {
   world,
 } from "./helpers.ts";
 
-const APP = { slug: "repo-pager", owner: { login: "Dennis-Otto" } };
 const MINUTE = 60 * 1000;
 
 function message(text: string, extra: object = {}) {
@@ -93,7 +94,7 @@ describe("/status", () => {
       `✅ The pager runs version ${VERSION}.`,
       "✅ The schedule last ran to its end on 2026-11-04 at 07:50 UTC.",
       "✅ Telegram takes the bot, and its webhook is set.",
-      "✅ GitHub takes the key of the app.",
+      "✅ GitHub takes the key of the app, which has each permission and event that the pager reads.",
       "✅ The app is installed on Dennis-Otto/control, the control repository.",
       "✅ The token of Claude in Dennis-Otto/control: expires in 337 days, on 2027-10-07.",
       "✅ GITHUB_USER_TOKEN of the Worker: expires in 58 days, on 2027-01-01.",
@@ -166,7 +167,7 @@ describe("/status", () => {
       "⚠️ A run of the schedule failed on 2026-11-04 at 07:55 UTC, at show item i0123456789abcde: Telegram editMessageText: Bad Request: &lt;can't parse&gt;. The next run tries again, and the log of the Worker in Cloudflare has the whole error.",
       "✅ Telegram takes the bot, and its webhook is set.",
       "⚠️ The webhook of Telegram failed on 2026-11-04 at 07:58 UTC: Wrong response from the webhook: 502 &lt;Bad Gateway&gt;. Updates waiting: 1. Step 5 of docs/setup.md sets it again, and the log of the Worker in Cloudflare says why it failed.",
-      "✅ GitHub takes the key of the app.",
+      "✅ GitHub takes the key of the app, which has each permission and event that the pager reads.",
       "⚠️ Whether the app is installed on Dennis-Otto/control, the control repository, is unknown: GitHub answered 500: Server &lt;error&gt;.",
       "⚠️ The token of Claude in Dennis-Otto/control: expires in 1 day, on 2026-11-05. Renew it, as Later on in docs/setup.md says.",
       "⚠️ GITHUB_USER_TOKEN of the Worker: GitHub refuses it since 2026-11-03, as it expired or was revoked. Make a new one, as step 3 of docs/setup.md says.",
@@ -248,5 +249,22 @@ describe("/status", () => {
     expect(await handleUpdate(w.context, message("/statuses"))).toBe(
       "free text without a control repository",
     );
+  });
+
+  it("names the last daily limit that the pager used up, for a week", async () => {
+    const WEEK = 7 * 24 * 60 * MINUTE;
+    const line =
+      "⚠️ The pager last used up a daily limit of the free plan of Cloudflare on 2026-10-28 at 08:00 UTC: the writes of Workers KV. It may have missed events until midnight UTC of that day; docs/costs.md says what each event costs.";
+    for (const [at, named] of [
+      [START - WEEK, true],
+      [START - WEEK - 1, false],
+    ] as const) {
+      const w = await world();
+      await w.context.local.put<LimitHit>(LIMIT_HIT, {
+        limit: "kvWrites",
+        at: new Date(at).toISOString(),
+      });
+      expect((await asked(w)).includes(line)).toBe(named);
+    }
   });
 });

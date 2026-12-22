@@ -10,6 +10,7 @@ import { noteSoon } from "./due.ts";
 import { GitHub, GitHubError } from "./github.ts";
 import { limitOf } from "./limits.ts";
 import type { Context } from "./pager.ts";
+import { hushOf, noteQuiet } from "./quiet-hours.ts";
 import type { PagerEnv, Settings } from "./settings.ts";
 import { Store } from "./store.ts";
 import { type Fetch, Telegram, TelegramError } from "./telegram.ts";
@@ -71,7 +72,13 @@ export function makeContext(
         ? null
         : settings.doneTopicHours * 60 * 60 * 1000,
     ),
-    telegram: new Telegram(settings.telegramToken, settings.chatId, counted),
+    telegram: new Telegram(
+      settings.telegramToken,
+      settings.chatId,
+      counted,
+      undefined,
+      hushOf(settings, now, (sent) => noteQuiet(local, sent)),
+    ),
     github: new GitHub(
       settings.appId,
       settings.appKey,

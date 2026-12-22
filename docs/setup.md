@@ -41,6 +41,7 @@ Make a copy of this repository: a fork, or a repository of your own. `wrangler.j
 - **`LANGUAGE`:** `de` for German, `en` or empty for English
 - **`CLAUDE_TOKEN_EXPIRES`:** The day on which your token of Claude expires, or empty
 - **`TIME_ZONE`:** Your time zone, a name of the [IANA](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) such as `Europe/Berlin` or `America/New_York`, in which the pager writes each moment of a message, such as when a workflow failed; empty for UTC
+- **`QUIET_HOURS`:** Two times of the day in that time zone between which no message notifies, such as `22:00-07:00`: each comes silently, and what still waits after them comes as one message ([Quiet hours](how-it-works.md#quiet-hours)); empty, as it is, to notify at any hour
 - **`PICTURES`:** How many pictures the album of a [visual change](how-it-works.md#the-pictures-of-a-visual-change) shows at most, the largest changes that the eye sees: `3`, or empty, for three, fewer for fewer, `0` for no album, only the message
 - **`DONE_TOPIC_HOURS`:** How many hours the [topic of a thing that is done](how-it-works.md#a-topic-per-thing) stays, with ✅ and its button 🗑 Delete topic, before the pager deletes it with every message: `24` for a day, `0` with the next run of the schedule, empty to keep every done topic until you delete it
 
@@ -318,7 +319,7 @@ Then `git push`: the push to `main` goes live by itself when Workers Builds depl
 
 ### An app from an older manifest
 
-A release may bring a permission or an event that the GitHub App of your instance doesn't have yet. You add it in the settings of the app, under *Permissions & events*:
+A release may bring a permission or an event that the GitHub App of your instance doesn't have yet. The pager tells you so by itself, in the topic *🔔 GitHub App of the pager* and in `/status`, with what is missing and the page that adds it ([How it works](how-it-works.md#what-the-github-app-lacks)). You add it in the settings of the app, under *Permissions & events*; this is what each is for:
 
 - **Check run and Workflow run to drop:** such an app has the events *Check run* and *Workflow run*, which used up the free plan of Cloudflare on a busy day of a fleet of repositories: on 2026-11-16, ten repositories ran 11,746 runs of GitHub Actions, which came as about 160,000 deliveries.
     - Drop both in the settings of the app, under *Permissions & events*, at the end of the page under *Subscribe to events*: untick **Check run** and **Workflow run**, keep **Check suite** ticked, and save the changes with the button at the bottom.

@@ -7,11 +7,12 @@
  * visual change.
  */
 import { keyboard } from "./buttons.ts";
-import { type ReleaseNotes, releaseNotes } from "./content.ts";
+import { excerpt, type ReleaseNotes, releaseNotes } from "./content.ts";
 import { describe, type Local } from "./context.ts";
 import {
   type GitHub,
   GitHubError,
+  type IssueNow,
   NoAnswer,
   type PullRequest,
   type RunJob,
@@ -47,6 +48,7 @@ import {
   releaseVersion,
   type Signal,
   timeOf,
+  type Where,
 } from "./rules.ts";
 import type { Settings } from "./settings.ts";
 import {
@@ -1936,7 +1938,14 @@ async function health(
   context: Context,
   signal: Extract<Signal, { type: "health" }>,
 ): Promise<string> {
-  const { repo, installation } = signal;
+  const { repo, installation, opened } = signal;
+  if (
+    opened !== undefined &&
+    isLate(context, opened.time) &&
+    (await openNow(context, signal, opened.number)) === null
+  ) {
+    return "a bot-failure issue closed since";
+  }
   let run: WorkflowRun | null = null;
   if (signal.run !== undefined) {
     try {
@@ -1988,31 +1997,76 @@ async function suiteEnded(
     : `the run of the check suite: ${outcome.ignored}`;
 }
 
+/**
+ * How long after an issue or a pull request was opened its event counts as late, in
+ * milliseconds: GitHub sends an event within seconds, so one that comes later failed
+ * before and was asked for again (src/deliveries.ts), at the earliest with the next
+ * run of the schedule.
+ */
+export const LATE = 5 * 60_000;
+
+function isLate(context: Context, opened: number | undefined): boolean {
+  return opened !== undefined && context.now() - opened > LATE;
+}
+
+/** An issue or a pull request as it is now, or null once it is closed, deleted or moved. */
+async function openNow(
+  context: Context,
+  { repo, installation }: Where,
+  number: number,
+): Promise<IssueNow | null> {
+  const now = await context.github.issue(installation, repo, number);
+  return now?.state === "open" ? now : null;
+}
+
+/**
+ * A new issue or pull request of someone else. Its event may come late, after GitHub
+ * delivered newer ones of it that found no thing: the pager then asks GitHub how it
+ * is now, so that one that was closed in the meantime shows nothing, and any other
+ * shows with the title and the text that it has by now.
+ */
+async function opened(
+  context: Context,
+  signal: Extract<Signal, { type: "contribution" }>,
+): Promise<string> {
+  const id = await itemId(keys.contribution(signal.repo, signal.number));
+  if ((await context.store.get(id)) !== null) {
+    return "contribution shown already";
+  }
+  let said = { title: signal.title, ...excerptOf(signal) };
+  if (isLate(context, signal.time)) {
+    const now = await openNow(context, signal, signal.number);
+    if (now === null) {
+      return "contribution closed since";
+    }
+    const start = excerpt(now.body);
+    said = {
+      title: now.title ?? signal.title,
+      ...(start === undefined ? {} : { excerpt: start }),
+    };
+  }
+  await show(context, {
+    ...base(id, signal.repo, signal.installation),
+    kind: "contribution",
+    state: "new",
+    number: signal.number,
+    pull: signal.pull,
+    url: signal.url,
+    author: signal.author,
+    ...said,
+    draft: null,
+    draftVersion: 0,
+  });
+  return "contribution shown";
+}
+
 /** What a signal does to the things of the maintainer; returns what happened. */
 export async function apply(context: Context, signal: Signal): Promise<string> {
   switch (signal.type) {
     case "suite":
       return suiteEnded(context, signal);
-    case "contribution": {
-      const id = await itemId(keys.contribution(signal.repo, signal.number));
-      if ((await context.store.get(id)) !== null) {
-        return "contribution shown already";
-      }
-      await show(context, {
-        ...base(id, signal.repo, signal.installation),
-        kind: "contribution",
-        state: "new",
-        number: signal.number,
-        pull: signal.pull,
-        title: signal.title,
-        url: signal.url,
-        author: signal.author,
-        ...excerptOf(signal),
-        draft: null,
-        draftVersion: 0,
-      });
-      return "contribution shown";
-    }
+    case "contribution":
+      return opened(context, signal);
     case "discussion":
       return discussion(context, signal);
     case "discussion-done":

@@ -26,6 +26,7 @@ Ein Telegram-Bot auf einem Cloudflare Worker, der seinem Maintainer nur meldet, 
 
 [what counts]: how-it-works.de.md#was-zählt
 [how it works]: how-it-works.de.md
+[quiet hours]: how-it-works.de.md#ruhezeiten
 [organization]: setup.de.md#repositorys-einer-organisation
 [costs]: costs.de.md
 [watched repository]: setup.de.md#was-ein-beobachtetes-repository-braucht

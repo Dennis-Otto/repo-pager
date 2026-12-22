@@ -1,8 +1,8 @@
 // The tests of the Worker once more, as another instance would run them: with the
 // bindings of wrangler.jsonc, but another maintainer, another control repository,
 // the other language, no day for the token of Claude, another time for "Later" and
-// another time zone, another number of pictures in an album and other hours for the
-// topics of done things.
+// another time zone, quiet hours, another number of pictures in an album and other
+// hours for the topics of done things.
 // wrangler.jsonc holds the values of one instance, those of the maintainer's own,
 // and docs/setup.md asks everyone who runs a copy to set theirs there, so the tests
 // have to pass with any of them: scripts/check-project.sh runs them with this
@@ -38,6 +38,8 @@ const ANOTHER_INSTANCE = {
   LATER_HOURS: "1",
   TIME_ZONE:
     timeZone?.trim() === "America/New_York" ? "Asia/Tokyo" : "America/New_York",
+  // All day but for one minute, so that a test that counts on a notification fails.
+  QUIET_HOURS: "00:01-00:00",
   PICTURES: pictures?.trim() === "1" ? "2" : "1",
   DONE_TOPIC_HOURS: doneHours?.trim() === "1" ? "2" : "1",
 };

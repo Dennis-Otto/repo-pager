@@ -20,6 +20,7 @@ import {
   base,
   DELIVERIES,
   FAILURES,
+  INSTALLATIONS,
   json,
   RATE_LIMIT,
   REPO,
@@ -1332,6 +1333,8 @@ describe("the schedule", () => {
       RATE_LIMIT,
       FAILURES,
       DELIVERIES,
+      "https://api.github.com/app",
+      INSTALLATIONS,
     ]);
   });
 
@@ -1454,6 +1457,8 @@ describe("the schedule", () => {
         RATE_LIMIT,
         FAILURES,
         DELIVERIES,
+        "https://api.github.com/app",
+        INSTALLATIONS,
       ]);
     });
   });

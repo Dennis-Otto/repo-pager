@@ -5,7 +5,9 @@
  * maintainer whose answer didn't come in time gets its 😢, a vulnerability report
  * that still waits in triage on the day before its acknowledgement is due comes
  * again (src/advisories.ts), the reminder of each token of the maintainer comes
- * three weeks before it expires (src/tokens.ts), a workflow that failed on the
+ * three weeks before it expires (src/tokens.ts), and one of what the GitHub App
+ * lacks for this version (src/app.ts), what came in the quiet hours and still waits
+ * is told once after them (src/open.ts), a workflow that failed on the
  * default branch and whose rerun didn't help shows (src/workflows.ts), a topic
  * whose rename Telegram refused gets its name (src/topics.ts), the topic of a
  * thing that is done goes with its messages once the hours of DONE_TOPIC_HOURS are
@@ -25,9 +27,11 @@
  * check of the pager's health (src/health.ts).
  */
 import { remindAdvisories } from "./advisories.ts";
+import { checkApp } from "./app.ts";
 import { canShow, failedEvents, SUBREQUESTS } from "./deliveries.ts";
 import { earlier, idle, noteListed } from "./due.ts";
 import { errorOf, FAILED, type Failure, RAN } from "./health.ts";
+import { tellNight } from "./open.ts";
 import { type Context, show } from "./pager.ts";
 import {
   beforeJob,
@@ -42,6 +46,7 @@ import { refreshReminder, remindTokens } from "./tokens.ts";
 import { clearTopic, retitle } from "./topics.ts";
 import { checkDeployed } from "./version.ts";
 import { canSettle, settle } from "./workflows.ts";
+import { settled } from "./wrong-settings.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -354,8 +359,8 @@ async function clearFormers(
 
 /**
  * One run of the schedule; returns the ids of the things that it showed. The
- * events that failed come last: they take the calls to the network that the steps
- * before them left, and the requests of the events that GitHub delivers again wait
+ * events that failed come last of what can't wait: they take the calls to the network
+ * that the steps before them left, and the requests of the events that GitHub delivers again wait
  * only for the little that the run does after it asked for them. Each step runs
  * whatever the steps before it did, and only a run where nothing failed notes its
  * time.
@@ -403,6 +408,10 @@ export async function runSchedule(context: Context): Promise<string[]> {
         ...(await work((thing, one) => apart(`${name}, ${thing}`, one))),
       );
     });
+  await step("the end of the wrong settings", async () => {
+    await settled(context.local, context.telegram, context.t);
+    return [];
+  });
   await step("the things that come back", (each) =>
     bringBack(context, pending.due, each),
   );
@@ -424,6 +433,10 @@ export async function runSchedule(context: Context): Promise<string[]> {
   await step("the reminders of the tokens", (each) =>
     remindTokens(context, each),
   );
+  await step("what came in the quiet hours", async () => {
+    await tellNight(context);
+    return [];
+  });
   await step("the renames of topics", (each) =>
     renameAgain(context, pending.rename, each),
   );
@@ -435,6 +448,7 @@ export async function runSchedule(context: Context): Promise<string[]> {
     return [];
   });
   await step("the events that failed", () => failedEvents(context));
+  await step("the GitHub App", () => checkApp(context));
   // Last, with the calls that every other step left, and short: the run holds the
   // queue of the Durable Object.
   await step("the topics done before this version", async () => {

@@ -18,7 +18,8 @@ import {
   schedule,
   serve,
 } from "./routes.ts";
-import type { PagerEnv, Settings } from "./settings.ts";
+import type { PagerEnv, Settings, Wrong } from "./settings.ts";
+import { type Reach, tellWrong } from "./wrong-settings.ts";
 
 export class Serial extends DurableObject<PagerEnv> {
   private tail: Promise<void> = Promise.resolve();
@@ -66,5 +67,12 @@ export class Serial extends DurableObject<PagerEnv> {
   /** A run of the schedule. */
   schedule(settings: Settings): Promise<void> {
     return schedule(this.context(settings));
+  }
+
+  /** A run of the schedule of a pager whose settings are wrong: it only says so. */
+  tellWrong(reach: Reach, wrong: Wrong[]): Promise<void> {
+    return this.exclusive(() =>
+      tellWrong(reach, wrong, this.ctx.storage, (...call) => fetch(...call)),
+    );
   }
 }

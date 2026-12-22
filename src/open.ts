@@ -1,15 +1,17 @@
 /**
- * The answer to /open: what still waits for the maintainer, one line per thing that
+ * What still waits for the maintainer, as the answer to /open and, for what came in
+ * the quiet hours, as one message after them (tellNight()): one line per thing that
  * offers a button, grouped by repository, each linked to its page on GitHub, with
  * when ⏰ Later brings it back. The topics of the chat keep done and ignored things
  * beside the open ones (decision 0005) until 🗑 Delete topic or the hours of
  * DONE_TOPIC_HOURS take them, so the list answers on demand what they show only to
  * a reader who tells ✅ from open by eye. It reads the records and nothing else,
  * acts on nothing and sends nothing to the control repository: an answer to a
- * question, not a message that all is well.
+ * question, or news that came silently, never a message that all is well.
  */
 import { allowed } from "./buttons.ts";
 import type { Context } from "./pager.ts";
+import { cameIn, isQuiet, NIGHT, type Night } from "./quiet-hours.ts";
 import { html, link, MAX_MESSAGE, securityPage, visible } from "./render.ts";
 import { type Item, isDone, type Report } from "./store.ts";
 import { topicName } from "./topics.ts";
@@ -35,8 +37,11 @@ function page(item: Waiting): string | null {
   }
 }
 
+/** What a list needs of the context: the texts and the clock. */
+type Listed = Pick<Context, "t" | "now">;
+
 /** The line of a thing: its name as its topic says it, linked, and when Later brings it back. */
-function line(context: Context, item: Waiting): string {
+function line(context: Listed, item: Waiting): string {
   const name = topicName(item, context.t);
   const url = page(item);
   const thing = url === null ? html(name) : link(name, url);
@@ -74,21 +79,16 @@ async function waiting(context: Context): Promise<Waiting[]> {
 }
 
 /** The last line of a list that has no room for the rest. */
-function more(context: Context, count: number): string {
+function more(context: Listed, count: number): string {
   return context.t("open.more", { count });
 }
 
 /**
- * The answer to /open, within the characters of one message: the things that don't
- * fit are counted in its last line.
+ * A list of things below its title, by repository, within the characters of one
+ * message: the things that don't fit are counted in its last line.
  */
-export async function open(context: Context): Promise<string> {
-  const { t } = context;
-  const items = await waiting(context);
-  if (items.length === 0) {
-    return t("open.none");
-  }
-  const lines = [t("open.title", { count: items.length })];
+function list(context: Listed, title: string, items: Waiting[]): string {
+  const lines = [title];
   let length = visible(lines[0] as string);
   let repo: string | null = null;
   for (const [index, item] of items.entries()) {
@@ -114,4 +114,42 @@ export async function open(context: Context): Promise<string> {
     repo = item.repo;
   }
   return lines.join("\n");
+}
+
+/** The answer to /open: every thing that still waits for the maintainer. */
+export async function open(context: Context): Promise<string> {
+  const items = await waiting(context);
+  return items.length === 0
+    ? context.t("open.none")
+    : list(context, context.t("open.title", { count: items.length }), items);
+}
+
+/** What came in the quiet hours and still waits, as the one message after them. */
+export function nightText(context: Listed, items: Waiting[]): string {
+  const title = context.t("open.night", { count: items.length });
+  return list(context, title, items);
+}
+
+/**
+ * Tell once, after the quiet hours, what came in them without a notification and
+ * still waits for the maintainer: a list as that of /open, in a message that
+ * notifies. A thing that is done by then, or that he put aside with ⏰ Later, which
+ * he did after he saw it, is left out, and nothing is said when no thing is left.
+ * The note goes last, so that a message that Telegram refuses comes with the next
+ * run. It costs one list and a read of each open thing, after a night in which
+ * something came.
+ */
+export async function tellNight(context: Context): Promise<void> {
+  const night = (await context.local.get<Night | null>(NIGHT)) ?? null;
+  const { quietHours, timeZone } = context.settings;
+  if (night === null || isQuiet(quietHours, context.now(), timeZone)) {
+    return;
+  }
+  const items = (await waiting(context)).filter(
+    (item) => item.snoozedUntil === null && cameIn(night, item),
+  );
+  if (items.length > 0) {
+    await context.telegram.send(nightText(context, items), []);
+  }
+  await context.local.put<Night | null>(NIGHT, null);
 }
