@@ -1,16 +1,19 @@
 /**
  * The routes of the pager: the webhook of Telegram, that of the GitHub App and the
  * answers of the control repository. Each request proves where it comes from
- * first. A delivery of GitHub is checked and read in the Worker itself, and only
- * one that means something goes on to the one Durable Object of the pager, since
- * a day of a fleet of repositories brings thousands that mean nothing, and each
- * call of the object counts against its own daily limit (docs/costs.md). What a
- * request then changes runs one at a time, through the exclusive of the context,
- * because the state in Workers KV has no compare-and-swap.
+ * first, in the Worker itself: its headers before a byte of its body is read, the
+ * body within a limit and a deadline (body.ts), then its signature. A delivery of
+ * GitHub is read there too, and only one that means something goes on to the one
+ * Durable Object of the pager, since a day of a fleet of repositories brings
+ * thousands that mean nothing, and each call of the object counts against its own
+ * daily limit (docs/costs.md). What a request then changes runs one at a time,
+ * through the exclusive of the context, because the state in Workers KV has no
+ * compare-and-swap.
  */
+import { MAX_BODY, wholeBody } from "./body.ts";
 import { describe } from "./context.ts";
-import { handleControl } from "./control.ts";
-import { safeEqual, verifySignature } from "./crypto.ts";
+import { handleControl, noSecret, signed, stamped } from "./control.ts";
+import { digestOf, safeEqual, verifySignature } from "./crypto.ts";
 import { noteLimit } from "./limits.ts";
 import { apply, type Context } from "./pager.ts";
 import { classify, type Payload, type Signal } from "./rules.ts";
@@ -20,16 +23,73 @@ import { handleUpdate, type Update } from "./updates.ts";
 
 export type Route = "/telegram" | "/github" | "/control";
 
+/** The routes whose requests the Durable Object handles whole. */
+export type Handled = Exclude<Route, "/github">;
+
 /** A delivery of the GitHub App that means something: its event and its signal. */
 export interface Delivered {
   event: string;
   signal: Signal;
 }
 
-async function telegram(context: Context, request: Request): Promise<Response> {
+/** The answer to a request that doesn't prove where it comes from. */
+function unauthorized(): Response {
+  return new Response("Unauthorized", { status: 401 });
+}
+
+/** Whether a request carries the secret header of setWebhook. */
+function ofTelegram(settings: Settings, request: Request): boolean {
   const secret = request.headers.get("x-telegram-bot-api-secret-token") ?? "";
-  if (!safeEqual(secret, context.settings.telegramSecret)) {
-    return new Response("Unauthorized", { status: 401 });
+  return safeEqual(secret, settings.telegramSecret);
+}
+
+/**
+ * A request of Telegram or of the control repository, in the Worker, before the
+ * Durable Object: the request with its whole body once it proved where it comes
+ * from, or the answer that turns it away.
+ */
+export async function admit(
+  settings: Settings,
+  route: Handled,
+  request: Request,
+  now: number,
+): Promise<Request | Response> {
+  const { controlSecret } = settings;
+  if (route === "/control" && controlSecret === null) {
+    return noSecret();
+  }
+  const provable =
+    route === "/telegram"
+      ? ofTelegram(settings, request)
+      : stamped(request.headers, now);
+  if (!provable) {
+    return unauthorized();
+  }
+  const body = await wholeBody(request, MAX_BODY[route]);
+  if (body instanceof Response) {
+    return body;
+  }
+  if (
+    route === "/control" &&
+    !(await signed(
+      String(controlSecret),
+      request.headers,
+      new TextDecoder().decode(body),
+      now,
+    ))
+  ) {
+    return unauthorized();
+  }
+  return new Request(request.url, {
+    method: "POST",
+    headers: request.headers,
+    body,
+  });
+}
+
+async function telegram(context: Context, request: Request): Promise<Response> {
+  if (!ofTelegram(context.settings, request)) {
+    return unauthorized();
   }
   let update: Update;
   try {
@@ -49,6 +109,23 @@ async function telegram(context: Context, request: Request): Promise<Response> {
 }
 
 /**
+ * An answer of the control repository. One that fails is answered with a 500, so
+ * that the control repository sends it again, and a daily limit that it hit is told.
+ */
+async function control(context: Context, request: Request): Promise<Response> {
+  try {
+    return await handleControl(context, request);
+  } catch (error) {
+    console.error(
+      "An answer of the control repository failed:",
+      describe(error),
+    );
+    await noteLimit(context, error);
+    return new Response("failed", { status: 500 });
+  }
+}
+
+/**
  * A delivery of the GitHub App, in the Worker, before the Durable Object: its
  * signature first, then what it means. The answer, when it means nothing, or what
  * it means, which the Durable Object then applies. The rules read only the event
@@ -58,10 +135,16 @@ export async function screen(
   settings: Settings,
   request: Request,
 ): Promise<Response | Delivered> {
-  const body = await request.text();
   const signature = request.headers.get("x-hub-signature-256");
+  if (digestOf(signature) === null) {
+    return unauthorized();
+  }
+  const body = await wholeBody(request, MAX_BODY["/github"]);
+  if (body instanceof Response) {
+    return body;
+  }
   if (!(await verifySignature(settings.githubSecret, body, signature))) {
-    return new Response("Unauthorized", { status: 401 });
+    return unauthorized();
   }
   const event = request.headers.get("x-github-event") ?? "";
   if (event === "ping") {
@@ -69,7 +152,7 @@ export async function screen(
   }
   let payload: Payload;
   try {
-    payload = JSON.parse(body) as Payload;
+    payload = JSON.parse(new TextDecoder().decode(body)) as Payload;
   } catch {
     return new Response("Bad Request", { status: 400 });
   }
@@ -103,16 +186,18 @@ export async function deliver(
 
 /**
  * Serve a request of Telegram or of the control repository that the Worker let
- * through: its method and route are known.
+ * through (admit()), in the Durable Object: its method and route are known. The
+ * object checks once more where it comes from, since a Worker of the version before
+ * may still call it while a new one is deployed.
  */
 export function serve(
   context: Context,
-  route: Exclude<Route, "/github">,
+  route: Handled,
   request: Request,
 ): Promise<Response> {
   return route === "/telegram"
     ? telegram(context, request)
-    : context.exclusive(() => handleControl(context, request));
+    : control(context, request);
 }
 
 /** One run of the schedule; a failure goes to the log. */

@@ -361,7 +361,9 @@ Der Schlüssel heißt `thing`, nicht `item`: Der Steuer-Workflow führt die Jobs
 
 - dem Header `X-Pager-Timestamp`, der Zeit in Sekunden seit 1970, die höchstens fünf Minuten abweichen darf;
 - dem Header `X-Pager-Signature`, `sha256=` und das HMAC mit SHA-256, unter `CONTROL_SECRET`, über den Zeitstempel, einen Punkt und den Body;
-- einem Body aus JSON, einem der unten genannten.
+- einem Body aus JSON, einem der unten genannten, von höchstens 1 MiB, der innerhalb von zehn Sekunden ganz ankommt.
+
+Der Pager prüft die Header, bevor er den Body liest, und die Signatur, bevor die Anfrage an die Reihe kommt. Er antwortet `401` ohne eine aktuelle Zeit und eine passende Signatur, `413` bei einem größeren Body und `503` bei einem, der länger braucht, oder `500`, wenn die Verarbeitung scheitert; danach schickt das Steuer-Repository ihn noch einmal.
 
 Der Body ist eines von:
 

@@ -14,7 +14,7 @@ import { makeContext } from "./context.ts";
 import {
   type Delivered,
   deliver,
-  type Route,
+  type Handled,
   schedule,
   serve,
 } from "./routes.ts";
@@ -52,7 +52,7 @@ export class Serial extends DurableObject<PagerEnv> {
   /** A request of Telegram or of the control repository. */
   handle(
     settings: Settings,
-    route: Exclude<Route, "/github">,
+    route: Handled,
     request: Request,
   ): Promise<Response> {
     return serve(this.context(settings), route, request);

@@ -370,7 +370,9 @@ The key is `thing`, not `item`: the control workflow runs the jobs of one `item`
 
 - the header `X-Pager-Timestamp`, the time in seconds since 1970, which may be five minutes off at most;
 - the header `X-Pager-Signature`, `sha256=` and the HMAC with SHA-256, under `CONTROL_SECRET`, of the timestamp, a dot and the body;
-- a body of JSON, one of those below.
+- a body of JSON, one of those below, of at most 1 MiB, which comes whole within ten seconds.
+
+The pager checks the headers before it reads the body, and the signature before the request takes its turn. It answers `401` without a fresh time and a signature that fits, `413` for a larger body, and `503` for one that takes longer or `500` when handling it fails, after which the control repository sends it again.
 
 The body is one of:
 

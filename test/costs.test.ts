@@ -895,6 +895,8 @@ async function controlled(value: object, status = 200): Promise<Cost> {
   cost = nothing();
   cost.requests += 1;
   const before = lines();
+  // The Worker checks the time of the signature by its own clock.
+  const now = vi.spyOn(Date, "now").mockReturnValue(clock.now);
   const response = await worker.fetch(
     new Request("https://pager.example/control", {
       method: "POST",
@@ -906,6 +908,7 @@ async function controlled(value: object, status = 200): Promise<Cost> {
     }) as Request<unknown, IncomingRequestCfProperties>,
     environment,
   );
+  now.mockRestore();
   expect(response.status).toBe(status);
   logged(before);
   return cost;

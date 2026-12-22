@@ -21,7 +21,7 @@
 import { allowed, callbackData, type Labeled, label } from "./buttons.ts";
 import { MAX_NOTE_LINES } from "./content.ts";
 import { describe } from "./context.ts";
-import { verifySignature } from "./crypto.ts";
+import { digestOf, verifySignature } from "./crypto.ts";
 import { health } from "./health.ts";
 import { noteLimit } from "./limits.ts";
 import { type Context, draftOrWhyNot, show } from "./pager.ts";
@@ -373,22 +373,33 @@ async function threadFor(context: Context, message: Message): Promise<Thread> {
     : context.store.thread(message.message);
 }
 
+/**
+ * Whether the headers of a request name a fresh time and a signature, without which
+ * no body can prove that it comes from the control repository.
+ */
+export function stamped(headers: Headers, now: number): boolean {
+  const stamp = headers.get("x-pager-timestamp") ?? "";
+  return (
+    /^\d+$/.test(stamp) &&
+    Math.abs(now / 1000 - Number(stamp)) <= WINDOW &&
+    digestOf(headers.get("x-pager-signature")) !== null
+  );
+}
+
 /** Whether a request carries a fresh signature of the control repository. */
 export async function signed(
   secret: string,
-  request: Request,
+  headers: Headers,
   body: string,
   now: number,
 ): Promise<boolean> {
-  const stamp = request.headers.get("x-pager-timestamp") ?? "";
-  const seconds = Number(stamp);
-  if (!/^\d+$/.test(stamp) || Math.abs(now / 1000 - seconds) > WINDOW) {
-    return false;
-  }
-  return verifySignature(
-    secret,
-    `${stamp}.${body}`,
-    request.headers.get("x-pager-signature"),
+  return (
+    stamped(headers, now) &&
+    (await verifySignature(
+      secret,
+      `${headers.get("x-pager-timestamp")}.${body}`,
+      headers.get("x-pager-signature"),
+    ))
   );
 }
 
@@ -674,23 +685,36 @@ async function translate(
   return new Response("translated");
 }
 
-/** Handle a request of the control repository. */
+/** The answer of a pager without CONTROL_SECRET, which can check no request. */
+export function noSecret(): Response {
+  return new Response("CONTROL_SECRET isn't set", { status: 503 });
+}
+
+/**
+ * Handle a request of the control repository: its signature and its form first, and
+ * only what it says takes its turn after the changes before it.
+ */
 export async function handleControl(
   context: Context,
   request: Request,
 ): Promise<Response> {
   const secret = context.settings.controlSecret;
   if (secret === null) {
-    return new Response("CONTROL_SECRET isn't set", { status: 503 });
+    return noSecret();
   }
   const body = await request.text();
-  if (!(await signed(secret, request, body, context.now()))) {
+  if (!(await signed(secret, request.headers, body, context.now()))) {
     return new Response("Unauthorized", { status: 401 });
   }
   const message = parse(body);
   if (message === null) {
     return new Response("Bad Request", { status: 400 });
   }
+  return context.exclusive(() => take(context, message));
+}
+
+/** Do what a body of the control repository says. */
+async function take(context: Context, message: Message): Promise<Response> {
   if (message.tokens !== undefined) {
     await learnTokens(context, message.tokens);
   }
