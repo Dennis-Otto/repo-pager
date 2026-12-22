@@ -1,7 +1,7 @@
 // The answers of the control repository, signed over the time and the body, and the
 // schedule: "Later" that is over, and the reminder of the token of Claude.
 import { env } from "cloudflare:test";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { headTag } from "../src/buttons.ts";
 import { handleControl, MAX_PATH, WINDOW } from "../src/control.ts";
@@ -32,6 +32,11 @@ import {
 } from "./helpers.ts";
 
 const ID = "i0123456789abcde";
+
+// Also after a test that failed, so that its spies reach no other.
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 /** The file of a workflow that fails on main. */
 const WORKFLOW = ".github/workflows/docs.yml";
@@ -236,6 +241,37 @@ describe("the draft of an older comment of a discussion", () => {
     expect(item.discussion).not.toHaveProperty("redraft");
     expect(item).not.toHaveProperty("jobStarted");
   });
+});
+
+describe("the draft of an older message of a thing that was ignored in the meantime", () => {
+  it.each([
+    ["an issue", { comment: { id: 99, noticed: 1, redraft: true } }],
+    [
+      "a discussion",
+      { discussion: { node: "D_1", comment: "DC_8", redraft: true } },
+    ],
+  ])(
+    "brings nothing back and asks for no other draft: %s",
+    async (_, newer) => {
+      const w = await world();
+      const ignored: Contribution = {
+        ...contribution,
+        ...newer,
+        state: "ignored",
+        ignoredFrom: "drafting",
+      };
+      await w.context.store.put(ignored);
+      for (const answer of [
+        { type: "draft", text: "Answers the older one" },
+        { type: "failed", text: "No draft." },
+      ]) {
+        expect((await send(w, { ...answer, item: ID })).status).toBe(409);
+      }
+      expect(await w.context.store.get(ID)).toEqual(ignored);
+      // No message, no edit and no run of Claude.
+      expect(w.net.calls).toEqual([]);
+    },
+  );
 });
 
 describe("the draft of an older message of an issue", () => {
@@ -879,6 +915,32 @@ describe("the reaction on a text of the maintainer", () => {
     expect(await w.context.store.waiting(START + 1)).toEqual([503]);
   });
 
+  it("doesn't fail the answer that is in the chat already, which would come again", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const w = await world();
+    await w.context.store.ask(500, START);
+    // The network breaks at the reaction: the text waits no longer all the same.
+    w.net.on("POST", /\/setMessageReaction$/, () => {
+      throw new TypeError("Network connection lost");
+    });
+    const note = { type: "note", text: "All green.", message: 500 };
+    expect(await send(w, note)).toEqual({ status: 200, text: "said" });
+    expect(await w.context.store.waiting(START + 1)).toEqual([]);
+    expect(error.mock.calls).toEqual([
+      ["The text 500 that was answered isn't settled: TypeError"],
+    ]);
+    // The writes of Workers KV are used up: the maintainer hears of that as well.
+    vi.spyOn(w.context.store, "settle").mockRejectedValueOnce(
+      new Error("KV put() limit exceeded for the day."),
+    );
+    expect(await send(w, note)).toEqual({ status: 200, text: "said" });
+    const sent = w.net.telegram("sendMessage").map((call) => call.body.text);
+    expect(sent.slice(0, 2)).toEqual(["🤖 All green.", "🤖 All green."]);
+    expect(sent.slice(2)).toEqual([
+      expect.stringContaining("the writes of Workers KV"),
+    ]);
+  });
+
   it("stays as it is for an answer to no text, such as a job started by hand", async () => {
     const w = await world();
     await send(w, { type: "note", text: "Pong." });
@@ -1058,7 +1120,6 @@ describe("the thread of an answer", () => {
       ["Telegram sendMessage: thread 77 not found, sent to the main view"],
     ]);
     expect(JSON.stringify(warnings)).not.toContain("Secret plan");
-    vi.restoreAllMocks();
   });
 });
 
@@ -1272,7 +1333,6 @@ describe("the schedule", () => {
       FAILURES,
       DELIVERIES,
     ]);
-    vi.restoreAllMocks();
   });
 
   it("reads the list of the Later page by page", async () => {
@@ -1395,7 +1455,6 @@ describe("the schedule", () => {
         FAILURES,
         DELIVERIES,
       ]);
-      vi.restoreAllMocks();
     });
   });
 

@@ -12,7 +12,7 @@ show-patched-versions: true
 retry-on-snapshot-warnings: true
 allow-ghsas: []
 
-# The licenses a new dependency may have: free licenses that the MIT
+# The licenses a new dependency may have: free licenses that the AGPL-3.0-or-later
 # license of this project can carry.
 allow-licenses:
   - 0BSD

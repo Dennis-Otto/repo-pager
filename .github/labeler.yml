@@ -2,20 +2,21 @@
 # workflow; each label is an area of .github/labels.toml, with an option of the
 # Area field of the issue forms. The code of the Worker that no other area names
 # is its rules. A file of the blueprint has no area: the title check labels the
-# pull requests of the bots.
+# pull requests of the bots. test/labeler.test.ts fails for a file of src/ or a test
+# that no area names, and for a name without its file.
 "area: rules":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/{advisories,content,context,crypto,deadlines,deliveries,github,health,index,pager,pictures,render,routes,rules,schedule,serial,settings,store,texts,tokens,translations,usage,version,workflows,zip}.ts"
-          - "test/{apis,basics,content,deadlines,deliveries,health,index,pager,pictures,rules,security,texts,tokens,translations,usage,version,workflows,zip}.test.ts"
+          - "src/{advisories,content,context,crypto,deadlines,deliveries,due,github,health,index,limits,pager,pictures,render,routes,rules,schedule,serial,settings,store,texts,tokens,translations,usage,version,workflows,zip}.ts"
+          - "test/{apis,basics,content,costs,deadlines,deliveries,health,index,labeler,limits,pager,pictures,rules,security,texts,tokens,translations,usage,version,workflows,zip}.test.ts"
           - test/helpers.ts
           - test/zips.ts
           - test/stand-ins/**
 "area: telegram":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/{telegram,topics,updates,open,status}.ts"
-          - "test/{topics,updates,open,status}.test.ts"
+          - "src/{telegram,topics,sweep,updates,open,status}.ts"
+          - "test/{topics,done-topics,notices,updates,open,status}.test.ts"
 "area: buttons":
   - changed-files:
       - any-glob-to-any-file:

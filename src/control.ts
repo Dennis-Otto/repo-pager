@@ -12,17 +12,18 @@
  * also forwards what the maintainer's own agents send it: a question whose options
  * are buttons, whose answer the pager saves in the control repository, the end of
  * a question that the agent no longer needs, and the report of a run, whose topic
- * goes with 🗑 Delete topic and after the hours of the instance. The notes
- * of a release come back in the language of the pager, and edit its message in
- * place (src/translations.ts). Once a day,
- * it asks for the health of the pager (src/health.ts), and any body may name the
- * day on which PAGER_FIX_TOKEN expires, for its reminder (src/tokens.ts).
+ * goes with 🗑 Delete topic and after the hours of the instance. The notes of a
+ * release come back in the language of the pager, and edit its message in place
+ * (src/translations.ts). Once a day, it asks for the health of the pager
+ * (src/health.ts), and any body may name the day on which PAGER_FIX_TOKEN expires,
+ * for its reminder (src/tokens.ts).
  */
 import { allowed, callbackData, type Labeled, label } from "./buttons.ts";
 import { MAX_NOTE_LINES } from "./content.ts";
 import { describe } from "./context.ts";
 import { verifySignature } from "./crypto.ts";
 import { health } from "./health.ts";
+import { noteLimit } from "./limits.ts";
 import { type Context, draftOrWhyNot, show } from "./pager.ts";
 import { html, link, securityPage } from "./render.ts";
 import {
@@ -30,6 +31,7 @@ import {
   beforeJob,
   type Decision,
   type Item,
+  isClosed,
   itemId,
   keys,
   MAX_OPTION,
@@ -328,28 +330,42 @@ export function noted(
 /**
  * The end of a text of the maintainer that a chat answer answers: its 👀 becomes 👍
  * when the answer came, or 😢 when none came to be, and it waits no longer. A late
- * answer, after the schedule gave up on it, still turns it into 👍.
+ * answer, after the schedule gave up on it, still turns it into 👍. The answer is in
+ * the chat by then, and the control repository sends a body again after a 500: so
+ * neither a reaction nor a record that fails, such as over the daily limit of
+ * Workers KV, fails the request, or the same answer would come three times.
  */
 async function settle(
   context: Context,
   message: Message,
   answered: boolean,
 ): Promise<void> {
-  if (message.message === undefined) {
+  const asked = message.message;
+  if (asked === undefined) {
     return;
   }
-  await context.telegram.react(
-    message.message,
-    answered ? REACTIONS.answered : REACTIONS.failed,
-  );
-  await context.store.settle([message.message]);
+  const reaction = answered ? REACTIONS.answered : REACTIONS.failed;
+  for (const step of [
+    () => context.telegram.react(asked, reaction),
+    () => context.store.settle([asked]),
+  ]) {
+    try {
+      await step();
+    } catch (error) {
+      console.error(
+        `The text ${asked} that was answered isn't settled: ${describe(error)}`,
+      );
+      await noteLimit(context, error);
+    }
+  }
 }
 
 /**
  * The thread of the chat that an answer goes into: that of the text of the
  * maintainer that it answers, which the store keeps while the text waits and for a
- * day after the schedule gave up on it. An answer to no text, such as one of a job started by hand, and one to a text that went
- * before the pager knew threads, go into the main view.
+ * day after the schedule gave up on it. An answer to no text, such as one of a job
+ * started by hand, and one to a text that went before the pager knew threads, go
+ * into the main view.
  */
 async function threadFor(context: Context, message: Message): Promise<Thread> {
   return message.message === undefined
@@ -749,10 +765,14 @@ export async function handleControl(
     }
     return new Response("kept");
   }
-  if (item.kind === "contribution" && answering(item)?.redraft === true) {
+  if (
+    item.kind === "contribution" &&
+    !isClosed(item) &&
+    answering(item)?.redraft === true
+  ) {
     // A newer comment came while this job ran: its draft, or its failure,
     // belongs to an older message, so it is dropped, and the draft for the
-    // newest is asked for.
+    // newest is asked for. One that was ignored in the meantime stays ignored.
     const failed = await draftOrWhyNot(context, item);
     if (failed !== null) {
       delete answering(item)?.redraft;
@@ -793,10 +813,7 @@ export async function handleControl(
     await show(context, item, true);
     return new Response("reopened");
   }
-  if (
-    item.kind !== "contribution" ||
-    !["new", "drafting", "draft"].includes(item.state)
-  ) {
+  if (item.kind !== "contribution" || isClosed(item)) {
     return new Response("Conflict", { status: 409 });
   }
   if (message.text.length > MAX_DRAFT) {

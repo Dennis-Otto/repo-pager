@@ -55,6 +55,22 @@ const ATTEMPTS = /\/app\/hook\/deliveries\/(\d+)\/attempts$/;
 
 let serial = 0;
 
+/**
+ * The id of a delivery minutes before START, the later one of the same minute above
+ * the one before it: 64 bits, as GitHub's are, of which a number of JavaScript would
+ * round the last three digits.
+ */
+function idAt(minutes: number): string {
+  serial += 1;
+  const time = 3_851_199_271_760_044_123n - BigInt(Math.round(minutes * 1000));
+  return String(time + BigInt(serial % 1000));
+}
+
+/** A page of deliveries as GitHub writes it, whose ids are numbers. */
+function asGitHub(page: Delivery[]): string {
+  return JSON.stringify(page).replace(/"id":"(\d+)"/g, '"id":$1');
+}
+
 /** An attempt of the event guid, minutes before START; its id grows with its time. */
 function attempt(
   guid: string,
@@ -67,9 +83,8 @@ function attempt(
     repository = null as number | null,
   } = {},
 ): Delivery {
-  serial += 1;
   return {
-    id: 1_000_000_000 - minutes * 1000 + (serial % 1000),
+    id: idAt(minutes),
     guid,
     delivered_at: new Date(START - minutes * MINUTE).toISOString(),
     redelivery,
@@ -104,7 +119,7 @@ function serve(w: World, first: string, mark: string, pages: Delivery[][]) {
             link: `<${first}&cursor=${mark}${index - 1}>; rel="prev", <${first}&cursor=${mark}${index + 1}>; rel="next"`,
           }
         : {};
-    w.net.on("GET", url, () => Response.json(page, { headers }));
+    w.net.on("GET", url, () => new Response(asGitHub(page), { headers }));
   });
 }
 
@@ -150,10 +165,10 @@ function lists(w: World): string[] {
 }
 
 /** The ids of the deliveries that the pager had GitHub deliver again, in order. */
-function redelivered(w: World): number[] {
+function redelivered(w: World): string[] {
   return w.net.calls.flatMap((call) => {
     const match = call.method === "POST" ? ATTEMPTS.exec(call.url) : null;
-    return match === null ? [] : [Number(match[1])];
+    return match === null ? [] : [String(match[1])];
   });
 }
 
@@ -328,7 +343,10 @@ describe("an event that the pager failed to handle", () => {
   it("keeps the entry of an alarm that is ignored, also once an attempt passes", async () => {
     const w = listing(await world(), [
       [
-        { ...attempt("thrice", 1, 200, { redelivery: true }), id: 2e9 },
+        {
+          ...attempt("thrice", 1, 200, { redelivery: true }),
+          id: "3951199271760044123",
+        },
         attempt("refused", 2, 401, { redelivery: true }),
       ],
     ]);
@@ -356,6 +374,33 @@ describe("an event that the pager failed to handle", () => {
       `The GitHub App isn't installed on ${CONTROL}: no alarm for the events that fail`,
     );
     expect(await theAlarm(w)).toBeNull();
+  });
+
+  it("asks for a delivery by its exact id, which no number of JavaScript holds", async () => {
+    // The ids of three deliveries of one moment, which a number rounds to one.
+    const ids = ["124", "125", "126"].map((end) => `3851199271760044${end}`);
+    expect(new Set(ids.map(Number)).size).toBe(1);
+    const page = ids.map((id) => ({ ...attempt(`event-${id}`, 10, 500), id }));
+    const w = listing(await world(), [page.reverse()]);
+    await failedEvents(w.context);
+    expect(redelivered(w)).toEqual(ids);
+    expect((await w.context.local.get<Seen>(SEEN))?.newest).toBe(ids[2]);
+  });
+
+  it("reads three hours anew after a version that kept rounded ids", async () => {
+    const timeout = attempt("timeout", 20, 0);
+    const w = listing(await world(), [
+      [attempt("passed", 5, 200), timeout, attempt("before", 60, 200)],
+    ]);
+    // What such a version kept: numbers, and an answer that didn't come in time
+    // under an id that GitHub doesn't know.
+    await w.context.local.put(SEEN, {
+      newest: Number(idAt(1)),
+      kept: [{ ...timeout, id: Number(timeout.id) }],
+    });
+    await failedEvents(w.context);
+    expect(redelivered(w)).toEqual([timeout.id]);
+    expect((await w.context.local.get<Seen>(SEEN))?.kept).toEqual([timeout]);
   });
 
   it("asks for ten at most per run, the oldest first", async () => {
@@ -422,7 +467,7 @@ describe("an event that the pager failed to handle", () => {
         event: "workflow_run",
         repository: 1 + (index % 10),
       }),
-      id: late.id + 1000 + index,
+      id: String(BigInt(late.id) + BigInt(1000 + index)),
     })).reverse();
     const all = [...busy, late, broken, before];
     const w = listing(
@@ -534,7 +579,7 @@ describe("an event that the pager failed to handle", () => {
       attempt(`event-${page}`, 1 + page, 200),
     ]);
     const w = listing(await world(), pages);
-    await w.context.local.put<Seen>(SEEN, { newest: 1, kept: [] });
+    await w.context.local.put<Seen>(SEEN, { newest: "1", kept: [] });
     // Room for the failures, one page of every outcome and what it leaves.
     spent(w, SUBREQUESTS - 2 - RESERVE);
     await failedEvents(w.context);
@@ -548,11 +593,11 @@ describe("an event that the pager failed to handle", () => {
 
     // No room for any page of every outcome: the next run reads them all.
     const full = listing(await world(), pages);
-    await full.context.local.put<Seen>(SEEN, { newest: 1, kept: [] });
+    await full.context.local.put<Seen>(SEEN, { newest: "1", kept: [] });
     spent(full, SUBREQUESTS - 1 - RESERVE);
     await failedEvents(full.context);
     expect(lists(full)).toEqual([FAILURES]);
-    expect((await full.context.local.get<Seen>(SEEN))?.newest).toBe(1);
+    expect((await full.context.local.get<Seen>(SEEN))?.newest).toBe("1");
     expect(warn).toHaveBeenCalledTimes(1);
 
     // Nor does it act on the failures alone: a newer pass that only the list of
@@ -566,7 +611,7 @@ describe("an event that the pager failed to handle", () => {
       repository: 1,
     });
     const blind = listing(await world(), [[newer, stale]]);
-    await blind.context.local.put<Seen>(SEEN, { newest: 1, kept: [] });
+    await blind.context.local.put<Seen>(SEEN, { newest: "1", kept: [] });
     spent(blind, SUBREQUESTS - 1 - RESERVE);
     expect(await failedEvents(blind.context)).toEqual([]);
     expect(lists(blind)).toEqual([FAILURES]);

@@ -147,6 +147,13 @@ describe("GitHub without an answer in time", () => {
     }
   });
 
+  it("is a GitHubError when GitHub refuses the token of the maintainer without an end", async () => {
+    const { context: made } = await context({
+      "/rate_limit": (init) => endless(init?.signal, 401),
+    });
+    await expect(made.github.userTokenExpiration()).rejects.toThrow(NoAnswer);
+  });
+
   it("gives the download of an artifact its own, longer deadline, for the answer and its body", async () => {
     const hanging = await context({ [STORAGE]: (init) => never(init?.signal) });
     const download = hanging.context.github.artifactZip(9, REPO, 55, 1000);

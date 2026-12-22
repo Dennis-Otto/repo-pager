@@ -168,30 +168,36 @@ describe("the GitHub App", () => {
   });
 
   it("lists the deliveries of its webhook page by page, and delivers one again", async () => {
+    // GitHub numbers them with 64 bits: a number of JavaScript would round each to
+    // another id, which names no delivery. So they come as text, not from json().
+    const page = (id: string, headers = {}) =>
+      new Response(`[{"id":${id},"guid":"g","repository_id":7}]`, { headers });
     const next =
       '<https://api.github.com/app/hook/deliveries?per_page=100&cursor=v1_9%2B1>; rel="next"';
     const net = new Net()
       .on("GET", "/app/hook/deliveries?per_page=100", () =>
-        Response.json([{ id: 2, guid: "g" }], { headers: { link: next } }),
+        page("3851199271760044123", { link: next }),
       )
       .on("GET", "/app/hook/deliveries?per_page=100&cursor=v1_9%2B1", () =>
-        json([{ id: 1, guid: "g" }]),
+        page("3851199142057476001"),
       )
-      .on("POST", "/app/hook/deliveries/2/attempts", () => json({}, 202))
-      .on("POST", "/app/hook/deliveries/1/attempts", () =>
+      .on("POST", "/app/hook/deliveries/3851199271760044123/attempts", () =>
+        json({}, 202),
+      )
+      .on("POST", "/app/hook/deliveries/3851199142057476001/attempts", () =>
         json({ message: "Validation Failed" }, 422),
       );
     const api = await github(net);
     expect(await api.deliveries(null)).toEqual({
-      deliveries: [{ id: 2, guid: "g" }],
+      deliveries: [{ id: "3851199271760044123", guid: "g", repository_id: 7 }],
       cursor: "v1_9+1",
     });
     expect(await api.deliveries("v1_9+1")).toEqual({
-      deliveries: [{ id: 1, guid: "g" }],
+      deliveries: [{ id: "3851199142057476001", guid: "g", repository_id: 7 }],
       cursor: null,
     });
-    await api.redeliver(2);
-    await expect(api.redeliver(1)).rejects.toThrow(
+    await api.redeliver("3851199271760044123");
+    await expect(api.redeliver("3851199142057476001")).rejects.toThrow(
       "GitHub answered 422: Validation Failed",
     );
     expect(net.calls.map((call) => call.headers.authorization)).toEqual(

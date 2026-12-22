@@ -403,6 +403,30 @@ describe("buttons", () => {
       expect(headless.item).toMatchObject({ sha: "" });
     });
 
+    it("waits while GitHub works out whether it can merge, but not for one that is closed", async () => {
+      const w = await world();
+      let asked = 0;
+      w.net
+        .on("GET", "/repos/Dennis-Otto/demo/pulls/30", () => {
+          asked += 1;
+          return json(
+            asked < 2 ? { ...pull, mergeable_state: "unknown" } : pull,
+          );
+        })
+        .on("PUT", "/repos/Dennis-Otto/demo/pulls/30/merge", () =>
+          json({ merged: true }),
+        );
+      const merged = await pressing(w, release, `merge:${ID}`);
+      expect(merged.answer.text).toBe("Merging.");
+      expect(w.sleeps).toEqual([2000]);
+      w.net.on("GET", "/repos/Dennis-Otto/demo/pulls/30", () =>
+        json({ ...pull, state: "closed", mergeable_state: "unknown" }),
+      );
+      const closed = await pressing(w, release, `merge:${ID}`);
+      expect(closed.answer.text).toBe("Not merged: it isn't open.");
+      expect(w.sleeps).toHaveLength(1);
+    });
+
     it("refuses a release that isn't green, and says why GitHub refused", async () => {
       const w = await world();
       w.net.on("GET", "/repos/Dennis-Otto/demo/pulls/30", () =>
@@ -410,7 +434,7 @@ describe("buttons", () => {
       );
       const blocked = await pressing(w, release, `merge:${ID}`);
       expect(blocked.answer.text).toBe(
-        "Not merged: its checks aren't all green (behind).",
+        "Not merged: it isn't up to date with main.",
       );
       w.net
         .on("GET", "/repos/Dennis-Otto/demo/pulls/30", () => json(pull))
@@ -747,9 +771,7 @@ describe("buttons", () => {
         .on("PUT", "/repos/Dennis-Otto/demo/pulls/30/merge", () =>
           json({ message: "Service Unavailable" }, 503),
         );
-      expect(await press()).toBe(
-        "Not merged: its checks aren't all green (behind).",
-      );
+      expect(await press()).toBe("Not merged: it isn't up to date with main.");
       checks.state = "clean";
       expect(await press()).toBe("GitHub refused: Service Unavailable");
       expect(cleared()).toBe(0);

@@ -308,7 +308,7 @@ describe("the pager in German", () => {
       }),
     );
     expect(await press(w, `merge:${ID}`)).toBe(
-      "Nicht gemergt: seine Checks sind nicht alle grün (behind).",
+      "Nicht gemergt: er ist nicht auf dem Stand von main.",
     );
   });
 

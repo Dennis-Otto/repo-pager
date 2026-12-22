@@ -197,6 +197,16 @@ describe("the notes of a release", () => {
     ]);
   });
 
+  it("keep what stands in code as it is", () => {
+    const notes =
+      "- The **new** `__init__.py` reads `**/*.ts` and __every__ `[a-z]` in ` it";
+    expect(releaseNotes(releaseBody(notes), "1.12.0")?.lines).toEqual([
+      {
+        item: "The new __init__.py reads **/*.ts and every [a-z] in it",
+      },
+    ]);
+  });
+
   it("know a breaking change by its section or by a new major version", () => {
     const section =
       "### ⚠ BREAKING CHANGES\n\n* **api:** the old flag is gone\n\n### Features\n\n* New";

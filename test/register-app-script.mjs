@@ -165,6 +165,8 @@ describe("scripts/register-app.mjs", () => {
       result.output,
       /Done\. Install the app: https:\/\/github\.com/,
     );
+    // Such as Node's of a shell that gets arguments unescaped, on Windows.
+    assert.doesNotMatch(result.output, /Warning/);
     assertNoSecret(result);
   });
 

@@ -53,13 +53,22 @@ function htmlText(text) {
 }
 
 // Runs `npx wrangler ARGS` with the input on its stdin, or with none, which keeps
-// Wrangler from asking anything; what it says on stderr reaches the terminal.
+// Wrangler from asking anything; what it says on stderr reaches the terminal. On
+// Windows, npx is a script that only a shell runs: the command goes to it as one
+// text, since Node warns of arguments that a shell gets unescaped, and each of them
+// is a word of this file.
 function wrangler(args, input, output = "inherit") {
   return new Promise((resolve) => {
-    const child = spawn("npx", ["--no", "--", "wrangler", ...args], {
-      stdio: [input === undefined ? "ignore" : "pipe", output, "inherit"],
-      shell: process.platform === "win32",
-    });
+    const command = ["npx", "--no", "--", "wrangler", ...args];
+    const windows = process.platform === "win32";
+    const child = spawn(
+      windows ? command.join(" ") : command[0],
+      windows ? [] : command.slice(1),
+      {
+        stdio: [input === undefined ? "ignore" : "pipe", output, "inherit"],
+        shell: windows,
+      },
+    );
     child.on("error", (error) => {
       console.error(error.message);
       resolve(false);
