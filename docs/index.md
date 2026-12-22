@@ -2,6 +2,8 @@
 
 A Telegram bot on a Cloudflare Worker that tells its maintainer only what needs them in their GitHub repositories, and acts on it with a button. You run it yourself, on the free plans of Cloudflare and Telegram.
 
+[Set it up](setup.md){ .md-button .md-button--primary } [How it works](how-it-works.md){ .md-button }
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-alarm-en.dark.png">
   <img src="images/screenshots/chat-alarm-en.png" alt="A message of Repo Pager in Telegram, in the topic 🚨 repo-blueprint needs you: Dennis-Otto/repo-blueprint needs you, since the release fails and Socket Security fails on main, with the buttons Rerun and Start fix, Later and Ignore">
