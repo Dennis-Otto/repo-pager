@@ -19,3 +19,9 @@ if ! node --test test/register-app-script.mjs; then
   echo "scripts/register-app.mjs fails its test, test/register-app-script.mjs, which runs it with stand-ins for npx and for GitHub; the lines above say which part."
   exit 1
 fi
+
+printf '\nThe test of scripts/set-up.mjs:\n'
+if ! node --test test/set-up-script.mjs; then
+  echo "scripts/set-up.mjs fails its test, test/set-up-script.mjs, which sets an instance up with stand-ins for npx, gh, Telegram, GitHub and the Worker; the lines above say which part."
+  exit 1
+fi

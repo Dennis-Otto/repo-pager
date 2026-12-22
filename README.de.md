@@ -20,7 +20,7 @@ Du betreust Repositorys auf GitHub, und in ihren Mails gehen die wenigen unter, 
   <img src="docs/images/screenshots/chat-alarm-de.png" alt="Eine Nachricht von Repo Pager in Telegram, im Thema 🚨 repo-blueprint braucht dich: Dennis-Otto/repo-blueprint braucht dich, weil das Release scheitert und Socket Security auf main scheitert, mit den Knöpfen Neu starten und Fix starten, Später und Ignorieren">
 </picture>
 
-**[Einrichten](docs/setup.de.md)** in etwa einer halben Stunde · [So arbeitet er](docs/how-it-works.de.md) · [Website](https://dennis-otto.github.io/repo-pager/de/) · English: [README.md](README.md)
+**[Einrichten](docs/setup.de.md)** in etwa einer Viertelstunde, mit einem Skript, das dich nach dem fragt, was es braucht · [So arbeitet er](docs/how-it-works.de.md) · [Website](https://dennis-otto.github.io/repo-pager/de/) · English: [README.md](README.md)
 
 <sub>💛 Wenn dir Repo Pager nützt, kannst du [seine Entwicklung unterstützen](https://github.com/sponsors/Dennis-Otto).</sub>
 
@@ -81,14 +81,20 @@ Der Pager arbeitet in jedem Repository. Einige Nachrichten, etwa die eines berei
 
 Es gibt keine gemeinsame App zum Installieren: Jeder betreibt eine eigene Instanz, damit deine Tokens und die Ereignisse deiner Repositorys deine bleiben.
 
-1. Kopier dieses Repository und setz deine Werte in `wrangler.jsonc`.
-2. Leg dein privates Steuer-Repository aus [seiner öffentlichen Vorlage](https://github.com/Dennis-Otto/repo-pager-control-template) an.
-3. Leg den Bot mit @BotFather an und gib deinem Chat Themen.
-4. Stell den Worker auf Cloudflare bereit und gib ihm seine Geheimnisse.
-5. Registrier deine GitHub-App aus ihrem Manifest und installier sie auf deinen Repositorys.
-6. Schreib dem Bot `/status`: Er prüft jeden Teil und nennt den Schritt, der behebt, was scheitert.
+Kopier dieses Repository, dann lass sein Skript alles mit dir einrichten:
 
-[Einrichten][set up] geht jeden Schritt mit seinen Befehlen durch.
+```sh
+npm ci --ignore-scripts
+node scripts/set-up.mjs
+```
+
+1. Es schreibt deine Werte in `wrangler.jsonc` und legt dein privates Steuer-Repository aus [seiner öffentlichen Vorlage](https://github.com/Dennis-Otto/repo-pager-control-template) an.
+2. Es stellt den Worker auf Cloudflare bereit, wo du dich einmal anmeldest.
+3. Du legst mit @BotFather einen Bot an, fügst sein Token ein und drückst in seinem Chat auf *Start*.
+4. Du bestätigst deine GitHub-App auf einer Seite von GitHub und installierst sie auf deinen Repositorys.
+5. Es fragt den neuen Pager, wie es ihm geht, und sagt, was noch nicht stimmt. Von da an tut das `/status` im Chat.
+
+Führst du es noch einmal aus, behält es, was da ist, und es zeigt kein Geheimnis. [Einrichten][set up] hat jeden Schritt auch von Hand, mit dem, wofür er da ist.
 
 <!-- --8<-- [end:overview] -->
 

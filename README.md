@@ -20,7 +20,7 @@ You maintain repositories on GitHub, and their mails bury the few that need you.
   <img src="docs/images/screenshots/chat-alarm-en.png" alt="A message of Repo Pager in Telegram, in the topic 🚨 repo-blueprint needs you: Dennis-Otto/repo-blueprint needs you, since the release fails and Socket Security fails on main, with the buttons Rerun and Start fix, Later and Ignore">
 </picture>
 
-**[Set it up](docs/setup.md)** in about half an hour · [How it works](docs/how-it-works.md) · [Website](https://dennis-otto.github.io/repo-pager/) · Deutsch: [README.de.md](README.de.md)
+**[Set it up](docs/setup.md)** in about a quarter of an hour, with a script that asks you for what it needs · [How it works](docs/how-it-works.md) · [Website](https://dennis-otto.github.io/repo-pager/) · Deutsch: [README.de.md](README.de.md)
 
 <sub>💛 If Repo Pager is useful to you, you can [support its development](https://github.com/sponsors/Dennis-Otto).</sub>
 
@@ -81,14 +81,20 @@ The pager works in any repository. A few messages, such as those of a release th
 
 There is no shared app to install: everyone runs an instance of their own, so that your tokens and the events of your repositories stay yours.
 
-1. Copy this repository and set your values in `wrangler.jsonc`.
-2. Make your private control repository from [its public template](https://github.com/Dennis-Otto/repo-pager-control-template).
-3. Make the bot with @BotFather, and give your chat topics.
-4. Deploy the Worker on Cloudflare, and give it its secrets.
-5. Register your GitHub App from its manifest, and install it on your repositories.
-6. Write `/status` to the bot: it checks each part, and names the step that fixes what fails.
+Copy this repository, then let its script set everything up with you:
 
-[Set up][set up] walks through each step with its commands.
+```sh
+npm ci --ignore-scripts
+node scripts/set-up.mjs
+```
+
+1. It writes your values into `wrangler.jsonc`, and makes your private control repository from [its public template](https://github.com/Dennis-Otto/repo-pager-control-template).
+2. It deploys the Worker on Cloudflare, where you sign in once.
+3. You make a bot with @BotFather and paste its token, and press *Start* in its chat.
+4. You confirm your GitHub App on a page of GitHub, and install it on your repositories.
+5. It asks the new pager how it is, and says what is still wrong. From then on, `/status` in the chat does.
+
+It keeps what is there when you run it again, and shows no secret. [Set up][set up] has each step by hand too, with what it is for.
 
 <!-- --8<-- [end:overview] -->
 

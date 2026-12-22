@@ -54,17 +54,21 @@
 [step."Checks of this project"]
 problem = """A test of the Worker passes with the values of `wrangler.jsonc` but fails with
 those of another instance, which `scripts/check-project.sh` sets by
-`scripts/another-instance.config.ts`, or `scripts/register-app.mjs` fails its test,
-`test/register-app-script.mjs`: the output above names the test."""
+`scripts/another-instance.config.ts`, or a script of the set-up fails its test,
+`scripts/register-app.mjs` `test/register-app-script.mjs` and `scripts/set-up.mjs`
+`test/set-up-script.mjs`: the output above names the test."""
 why = """`wrangler.jsonc` holds the values of one instance, and every copy sets its own
 there, as `docs/setup.md` asks. A test that holds on to one maintainer, control
 repository or language fails the checks of every other copy, which then can't merge a
 change of its own or take an update. `scripts/register-app.mjs` stores the private key
 and the webhook secret of the GitHub App, which GitHub hands out only once: a change of
-it, of Node or of Wrangler that breaks it costs the next person their new app."""
+it, of Node or of Wrangler that breaks it costs the next person their new app.
+`scripts/set-up.mjs` is the first thing that a new user runs, with the secrets of a
+whole instance in its hands."""
 fix = """Take the value from `env` of `cloudflare:test` in the test, as `test/index.test.ts`
 does, or set it in the environment that the test passes; for the script, run its test
-alone with `node --test test/register-app-script.mjs` and fix what it names. Then run
+alone with `node --test test/register-app-script.mjs` or
+`node --test test/set-up-script.mjs` and fix what it names. Then run
 the checks again:"""
 commands = ["bash scripts/check-project.sh"]
 docs = ".github/agents.project.md"

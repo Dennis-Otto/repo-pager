@@ -3,23 +3,48 @@
 <!-- Lists inside lists take four spaces here: the website shows fewer as one flat list. -->
 <!-- markdownlint-configure-file { "MD007": { "indent": 4 } } -->
 
-Repo Pager betreibst du selbst: Du hast eine eigene Instanz, mit deinem eigenen Bot von Telegram, deinem eigenen Worker auf Cloudflare, deiner eigenen GitHub-App, ein paar Geheimnissen und deinem eigenen privaten Steuer-Repository. Diese Schritte dauern etwa eine halbe Stunde, mit den kostenlosen Tarifen von Cloudflare und Telegram. Geh sie in dieser Reihenfolge durch: Jeder Schritt braucht den davor.
+Repo Pager betreibst du selbst: Du hast eine eigene Instanz, mit deinem eigenen Bot von Telegram, deinem eigenen Worker auf Cloudflare, deiner eigenen GitHub-App, ein paar Geheimnissen und deinem eigenen privaten Steuer-Repository. Das dauert etwa eine Viertelstunde mit einem Skript, das dich nach dem fragt, was es braucht, oder eine halbe Stunde von Hand, mit den kostenlosen Tarifen von Cloudflare und Telegram.
 
 **Du brauchst:**
 
 - ein Konto auf GitHub, bei Cloudflare und in Telegram;
 - Git, Node 24 und [`gh`](https://cli.github.com), angemeldet mit `gh auth login`, auf deinem Rechner;
-- ein Abo von Claude, das Claude Code enthält, und seine Befehlszeile `claude`, für die Entwürfe, die Fixes und die Antworten auf deine Fragen. Ohne sie setz in Schritt 7 nur `PAGER_URL`: Die Nachrichten, 🔀 Mergen, 🔁 Neu starten, ⏰ Später und ✖ Ignorieren gehen trotzdem, und ebenso die tägliche Prüfung des Zustands des Pagers.
+- ein Abo von Claude, das Claude Code enthält, und seine Befehlszeile `claude`, für die Entwürfe, die Fixes und die Antworten auf deine Fragen. Ohne sie lässt das Skript Claude weg, und von Hand setzt du in Schritt 7 nur `PAGER_URL`: Die Nachrichten, 🔀 Mergen, 🔁 Neu starten, ⏰ Später und ✖ Ignorieren gehen trotzdem, und ebenso die tägliche Prüfung des Zustands des Pagers.
 
 Die Geheimnisse des Workers liegen nur in Cloudflare, und die deines Steuer-Repositorys in diesem privaten Repository auf GitHub.
 
-Führe die Befehle in Git Bash oder einer anderen Unix-Shell aus, in einem Checkout deiner Kopie dieses Repositorys, nach `npm ci --ignore-scripts`. Lies ein Geheimnis mit `read -rs` ein, damit es nicht in der Historie der Shell landet.
+**Auf dieser Seite:** [Der schnelle Weg](#der-schnelle-weg) · [Von Hand](#von-hand) · [Warum es keine gemeinsame App gibt](#warum-es-keine-gemeinsame-app-gibt) · [Deine Kopie](#deine-kopie) · [1. Der Bot von Telegram](#1-der-bot-von-telegram) · [2. Der Worker auf Cloudflare](#2-der-worker-auf-cloudflare) · [3. Die Geheimnisse des Workers](#3-die-geheimnisse-des-workers) · [4. Die GitHub-App](#4-die-github-app) · [5. Der Webhook von Telegram](#5-der-webhook-von-telegram) · [6. Ausprobieren](#6-ausprobieren) · [7. Das Steuer-Repository](#7-das-steuer-repository) · [Später](#später) · [Deine Kopie aktuell halten](#deine-kopie-aktuell-halten)
+
+## Der schnelle Weg
+
+Ein Skript geht die Schritte dieser Seite mit dir durch, von einer Kopie dieses Repositorys bis zu einem Pager, der auf `/status` antwortet. Leg deine Kopie an, einen Fork oder ein eigenes Repository, dann führ in einem Checkout davon aus, in jeder Shell:
+
+```sh
+npm ci --ignore-scripts
+node scripts/set-up.mjs
+```
+
+Es fragt, auf Englisch, nacheinander nach dem Wenigen, was nur du weißt: nach dem Namen deines Workers, deiner Zeitzone, deinen [Ruhezeiten](how-it-works.de.md#ruhezeiten) und dem Token des Bots von @BotFather. Damit
+
+- schreibt es deine Werte in `wrangler.jsonc` und legt dein privates Steuer-Repository aus seiner Vorlage an;
+- stellt es den Worker bereit, wofür Wrangler dich im Browser bei Cloudflare anmelden lässt;
+- findet es deine Chat-ID selbst, sobald du im Chat mit deinem Bot auf **Start** drückst, und setzt den Webhook und die Befehle des Bots;
+- erzeugt es die zufälligen Geheimnisse und legt jedes Geheimnis in Cloudflare und im Steuer-Repository ab, nie in einer Datei, in der Historie deiner Shell oder auf dem Bildschirm;
+- registriert es die GitHub-App, die du auf einer Seite von GitHub bestätigst und dann installierst;
+- bietet es das Freiwillige an, dein Token für ✅ **Senden** und die Tokens für Claude, jedes mit der Seite von GitHub, auf der seine Berechtigungen schon ausgefüllt sind;
+- fragt es den neuen Pager, wie es ihm geht, und sagt, was noch nicht stimmt.
+
+Halt es an, wann du willst, und führ es noch einmal aus: Es behält, was da ist, und macht mit dem weiter, was fehlt. Am Ende committe `wrangler.jsonc`, schalt die [Workflows deiner Kopie](#deine-kopie) ab und schreib in `pager/voice.md` deines Steuer-Repositorys, wie du schreibst.
+
+Der Rest dieser Seite hat dieselben Schritte von Hand, mit dem, wofür jeder da ist: Lies einen Teil davon, wenn das Skript ihn nennt, wenn du wissen willst, was es getan hat, oder um es auf deine Art zu tun.
+
+## Von Hand
+
+Geh die Schritte in dieser Reihenfolge: Jeder braucht den davor. Führe die Befehle in Git Bash oder einer anderen Unix-Shell aus, in einem Checkout deiner Kopie dieses Repositorys, nach `npm ci --ignore-scripts`. Lies ein Geheimnis mit `read -rs` ein, damit es nicht in der Historie der Shell landet.
 
 **Führ jeden Schritt in ein und derselben Shell aus.** Die Schritte halten, was die späteren brauchen, in Variablen der Shell: `CONTROL`, dein Steuer-Repository, in [Dein Steuer-Repository](#dein-steuer-repository); `TOKEN`, das Token des Bots, in Schritt 1; `WORKER`, die Adresse des Workers, in Schritt 2; und `WEBHOOK_SECRET` und `CONTROL_SECRET`, die zwei zufälligen Geheimnisse, in Schritt 3.
 
 Eine neue Shell hat sie vergessen, und ein Befehl, der eines braucht, hält mit dem an, was zu tun ist: Setz `CONTROL` und `WORKER` wieder, wie ihre Schritte es tun, und lies `TOKEN` wieder ein, wie Schritt 1 es tut. Ein zufälliges Geheimnis kommt nicht zurück, denn Cloudflare zeigt ein Geheimnis nie wieder: Erzeug es neu, wie Schritt 3 es tut, wie die Schritte 5 und 7 sagen.
-
-**Auf dieser Seite:** [Warum es keine gemeinsame App gibt](#warum-es-keine-gemeinsame-app-gibt) · [Deine Kopie](#deine-kopie) · [1. Der Bot von Telegram](#1-der-bot-von-telegram) · [2. Der Worker auf Cloudflare](#2-der-worker-auf-cloudflare) · [3. Die Geheimnisse des Workers](#3-die-geheimnisse-des-workers) · [4. Die GitHub-App](#4-die-github-app) · [5. Der Webhook von Telegram](#5-der-webhook-von-telegram) · [6. Ausprobieren](#6-ausprobieren) · [7. Das Steuer-Repository](#7-das-steuer-repository) · [Später](#später) · [Deine Kopie aktuell halten](#deine-kopie-aktuell-halten)
 
 ## Warum es keine gemeinsame App gibt
 
