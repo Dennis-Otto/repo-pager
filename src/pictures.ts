@@ -44,13 +44,13 @@ export const MAX_LISTED = 5;
 export const MAX_PICTURES = 3;
 
 /** The words of the reports for how a picture changed. */
-const STATUSES: Readonly<Record<string, Changed["status"]>> = {
-  changed: "changed",
-  new: "new",
-  added: "new",
-  deleted: "deleted",
-  removed: "deleted",
-};
+const STATUSES: ReadonlyMap<unknown, Changed["status"]> = new Map([
+  ["changed", "changed"],
+  ["new", "new"],
+  ["added", "new"],
+  ["deleted", "deleted"],
+  ["removed", "deleted"],
+]);
 /** A path of plain names inside the repository or the artifact, as the checks let through. */
 const PATH = /^(?!.*(^|\/)\.\.?(\/|$))[A-Za-z0-9_.][A-Za-z0-9._/-]*$/;
 const LONGEST_PATH = 300;
@@ -168,7 +168,7 @@ export function readReport(text: string): Reported[] | null {
   return list.flatMap((picture: unknown): Reported[] => {
     const entry = (picture ?? {}) as Record<string, unknown>;
     const { path, share } = entry;
-    const status = STATUSES[String(entry.status)];
+    const status = STATUSES.get(entry.status);
     const known =
       share === null || (typeof share === "number" && share >= 0 && share <= 1);
     if (!plainPath(path) || status === undefined || !known) {

@@ -164,6 +164,8 @@ export interface PullRequest {
   draft?: boolean;
   mergeable_state?: string;
   html_url?: string;
+  /** The auto-merge that GitHub keeps for it, or null without one. */
+  auto_merge?: object | null;
   user?: { login?: string; type?: string };
   head?: { ref?: string; sha?: string; repo?: { full_name?: string } | null };
   base?: {

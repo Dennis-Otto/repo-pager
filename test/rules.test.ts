@@ -206,16 +206,70 @@ describe("contributions from outside", () => {
   });
 
   it("stays quiet for every other change of an issue or pull request", () => {
-    expect(classify("issues", event({ action: "edited", issue }), ME)).toEqual({
-      ignored: "an issue edited",
-    });
+    expect(classify("issues", event({ action: "labeled", issue }), ME)).toEqual(
+      { ignored: "an issue labeled" },
+    );
     expect(
       classify(
         "pull_request",
-        event({ action: "edited", pull_request: issue }),
+        event({ action: "labeled", pull_request: issue }),
         ME,
       ),
-    ).toEqual({ ignored: "a pull request edited" });
+    ).toEqual({ ignored: "a pull request labeled" });
+  });
+
+  it("passes a new title or text on, whoever changed it, but not of what the maintainer or a bot opened", () => {
+    const changed = {
+      ...issue,
+      title: "It breaks on Windows",
+      body: "See the log.",
+      updated_at: "2026-11-04T08:00:00Z",
+    };
+    const outcomes = (user: object) => [
+      classify(
+        "issues",
+        event({
+          action: "edited",
+          issue: { ...changed, user },
+          sender: { login: ME },
+        }),
+        ME,
+      ),
+      classify(
+        "pull_request",
+        event({ action: "edited", pull_request: { ...changed, user } }),
+        ME,
+      ),
+      classify(
+        "discussion",
+        event({ action: "edited", discussion: { ...changed, user } }),
+        ME,
+      ),
+    ];
+    for (const outcome of outcomes(stranger)) {
+      expect(outcome).toEqual({
+        signal: {
+          ...at,
+          type: "edited",
+          number: 12,
+          title: "It breaks on Windows",
+          excerpt: "See the log.",
+          time: Date.parse("2026-11-04T08:00:00Z"),
+        },
+      });
+    }
+    for (const user of [{ login: ME }, bot]) {
+      expect(outcomes(user)).toEqual(
+        ["an issue", "a pull request", "a discussion"].map((what) => ({
+          ignored: `${what} of the maintainer or of a bot edited`,
+        })),
+      );
+    }
+    for (const name of ["issues", "pull_request", "discussion"]) {
+      expect(classify(name, event({ action: "edited" }), ME)).toEqual({
+        signal: { ...at, type: "edited", number: 0, title: "" },
+      });
+    }
   });
 
   it("passes on the start of what an issue or a pull request says, without the hints of its form", () => {
@@ -429,9 +483,67 @@ describe("comments on issues and pull requests from outside", () => {
         ME,
       ),
     ).toEqual(done("merged"));
+    for (const empty of [{ issue: {} }, {}]) {
+      expect(
+        classify("issues", event({ action: "closed", ...empty }), ME),
+      ).toEqual(done("closed", 0));
+    }
+  });
+
+  it("ends the wait for a reply once an issue of someone else was deleted or moved to another repository", () => {
+    // Spam that the maintainer deleted has nothing left to answer, and an issue
+    // that moved comes as opened from its new repository.
+    for (const action of ["deleted", "transferred"]) {
+      expect(
+        classify(
+          "issues",
+          event({
+            action,
+            issue: { ...issue, updated_at: "2026-11-04T08:00:00Z" },
+          }),
+          ME,
+        ),
+      ).toEqual(done(action));
+      expect(
+        classify(
+          "issues",
+          event({ action, issue: { ...issue, user: { login: ME } } }),
+          ME,
+        ),
+      ).toEqual({
+        ignored: `an issue of the maintainer or of a bot ${action}`,
+      });
+    }
+  });
+
+  it("names when a comment was written and when GitHub ended the wait, to tell late events by it", () => {
+    const written = "2026-11-04T08:00:00Z";
+    const time = Date.parse(written);
     expect(
-      classify("issues", event({ action: "closed", issue: {} }), ME),
-    ).toEqual(done("closed", 0));
+      commented({ comment: { ...comment, created_at: written } }),
+    ).toMatchObject({ signal: { type: "comment", time } });
+    expect(
+      commented({
+        comment: { ...comment, user: { login: ME }, created_at: written },
+      }),
+    ).toMatchObject({ signal: { reason: "replied", time } });
+    expect(
+      classify(
+        "issues",
+        event({ action: "closed", issue: { ...issue, closed_at: written } }),
+        ME,
+      ),
+    ).toMatchObject({ signal: { reason: "closed", time } });
+    expect(
+      classify(
+        "pull_request",
+        event({
+          action: "closed",
+          pull_request: { ...issue, merged: true, closed_at: written },
+        }),
+        ME,
+      ),
+    ).toMatchObject({ signal: { reason: "merged", time } });
   });
 
   it("knows no end of an issue of the maintainer or of a bot, which made no thing", () => {
@@ -555,6 +667,19 @@ describe("reviews of pull requests from outside", () => {
       done,
     );
     expect(commented({ comment: { ...comment, user: me } })).toEqual(done);
+  });
+
+  it("names when a review was submitted, and when a comment in the code was written", () => {
+    const written = "2026-11-04T08:00:00Z";
+    const time = Date.parse(written);
+    for (const user of [hubot, { login: ME }]) {
+      expect(
+        reviewed({ review: { ...found, user, submitted_at: written } }),
+      ).toMatchObject({ signal: { time } });
+      expect(
+        commented({ comment: { ...comment, user, created_at: written } }),
+      ).toMatchObject({ signal: { time } });
+    }
   });
 
   it("stays quiet for a bot, and for a pull request of the maintainer or of a bot", () => {
@@ -920,7 +1045,7 @@ describe("discussions from outside", () => {
         ME,
       ),
     ).toEqual(done("replied"));
-    for (const action of ["answered", "closed", "deleted"]) {
+    for (const action of ["answered", "closed", "deleted", "transferred"]) {
       expect(classify("discussion", event({ action, discussion }), ME)).toEqual(
         done(action),
       );
@@ -957,6 +1082,37 @@ describe("discussions from outside", () => {
     ).toEqual({
       signal: { ...at, type: "discussion-done", number: 0, reason: "answered" },
     });
+  });
+
+  it("names when a comment on a discussion was written, and when its answer was chosen", () => {
+    const written = "2026-11-04T08:00:00Z";
+    const time = Date.parse(written);
+    for (const [user, type] of [
+      [comment.user, "discussion"],
+      [{ login: ME }, "discussion-done"],
+    ] as const) {
+      expect(
+        classify(
+          "discussion_comment",
+          event({
+            action: "created",
+            discussion,
+            comment: { ...comment, user, created_at: written },
+          }),
+          ME,
+        ),
+      ).toMatchObject({ signal: { type, time } });
+    }
+    expect(
+      classify(
+        "discussion",
+        event({
+          action: "answered",
+          discussion: { ...discussion, answer_chosen_at: written },
+        }),
+        ME,
+      ),
+    ).toMatchObject({ signal: { reason: "answered", time } });
   });
 
   it("stays quiet for every other change of a discussion or a comment", () => {
@@ -1094,9 +1250,11 @@ describe("main failing", () => {
     ).toMatchObject({
       signal: { type: "health", fallback: { type: "failing" } },
     });
-    expect(classify("issues", event({ action: "closed", issue }), ME)).toEqual({
-      signal: { ...at, type: "recovered", key: "issue:5" },
-    });
+    for (const action of ["closed", "deleted", "transferred"]) {
+      expect(classify("issues", event({ action, issue }), ME)).toEqual({
+        signal: { ...at, type: "recovered", key: "issue:5" },
+      });
+    }
     expect(classify("issues", event({ action: "labeled", issue }), ME)).toEqual(
       {
         ignored: "the labeled of a bot-failure issue",
@@ -1558,7 +1716,14 @@ describe("releases", () => {
         event({ action: "closed", pull_request: { ...pull, merged: false } }),
         ME,
       ),
-    ).toEqual({ ignored: "a release pull request closed" });
+    ).toEqual({ signal: { ...at, type: "release-closed", number: 30 } });
+    expect(
+      classify(
+        "pull_request",
+        event({ action: "reopened", pull_request: pull }),
+        ME,
+      ),
+    ).toEqual({ ignored: "a release pull request reopened" });
     // New notes or a new title: the pager reads the pull request again.
     expect(
       classify(
@@ -1580,7 +1745,7 @@ describe("releases", () => {
           event({ action: "edited", pull_request: { ...pull, head } }),
           ME,
         ),
-      ).toEqual({ ignored: "a pull request edited" });
+      ).toMatchObject({ signal: { type: "edited", number: 30 } });
     }
     expect(
       classify(
@@ -2270,7 +2435,114 @@ describe("code scanning", () => {
 });
 
 describe("any payload", () => {
-  it("is classified without an error", () => {
+  const text = fc.oneof(fc.string(), fc.constant(null));
+  const some = <T extends object>(
+    fields: {
+      [K in keyof T]: fc.Arbitrary<T[K]>;
+    },
+  ) => fc.option(fc.record(fields, { requiredKeys: [] }), { nil: undefined });
+  const account = fc.option(fc.constantFrom({ login: ME }, stranger, bot, {}), {
+    nil: undefined,
+  });
+  const head = some({
+    ref: fc.constantFrom("main", "fix", "release-please--branches--main"),
+    sha: fc.string(),
+    repo: fc.constantFrom(null, {}, { full_name: "Dennis-Otto/demo" }),
+  });
+  const conclusion = fc.constantFrom(
+    null,
+    "success",
+    "failure",
+    "cancelled",
+    "skipped",
+  );
+  const thing = some({
+    number: fc.nat(),
+    title: fc.string(),
+    body: text,
+    state: fc.constantFrom("open", "closed"),
+    html_url: fc.string(),
+    user: account,
+    merged: fc.boolean(),
+    updated_at: fc.string(),
+    closed_at: text,
+    labels: fc.constantFrom([], [{}], [{ name: "bot-failure" }]),
+    head,
+  });
+  const said = some({
+    id: fc.integer(),
+    node_id: fc.string(),
+    html_url: fc.string(),
+    body: text,
+    user: account,
+    state: fc.constantFrom("commented", "approved"),
+    created_at: fc.string(),
+    submitted_at: text,
+  });
+  /** A payload of GitHub, with any of its fields missing or empty. */
+  const payloads = fc.record(
+    {
+      action: fc.constantFrom(
+        "opened",
+        "created",
+        "completed",
+        "submitted",
+        "closed",
+        "reopened",
+        "edited",
+        "deleted",
+        "synchronize",
+        "published",
+        "reported",
+        "resolved",
+        "publicly_leaked",
+        "fixed",
+      ),
+      sender: account,
+      issue: thing,
+      pull_request: thing,
+      discussion: thing,
+      comment: said,
+      review: said,
+      check_run: some({
+        name: fc.string(),
+        conclusion,
+        html_url: fc.string(),
+        check_suite: some({ head_branch: fc.constantFrom(null, "main") }),
+      }),
+      check_suite: some({
+        id: fc.oneof(fc.nat(), fc.string()),
+        head_branch: fc.constantFrom(null, "main", "release-please--x"),
+        conclusion,
+        app: fc.constantFrom(null, {}, { slug: "github-actions" }),
+        pull_requests: fc.constantFrom([], [{}], [{ number: 3 }]),
+      }),
+      ref: fc.constantFrom("", "refs/heads/main"),
+      alert: some({
+        number: fc.nat(),
+        state: fc.string(),
+        resolution: text,
+        created_at: fc.string(),
+        rule: some({
+          id: fc.string(),
+          security_severity_level: fc.constantFrom(null, "low", "high"),
+        }),
+      }),
+      repository_advisory: some({
+        ghsa_id: fc.constantFrom("GHSA-4f6x-8m2c-jq7p", "GHSA"),
+        severity: text,
+        created_at: text,
+      }),
+      release: some({
+        tag_name: fc.string(),
+        prerelease: fc.boolean(),
+        published_at: fc.string(),
+      }),
+    },
+    { requiredKeys: [] },
+  );
+
+  it("is classified without an error, as a signal of its repository or with a reason", () => {
     const events = fc.constantFrom(
       "issues",
       "pull_request",
@@ -2283,15 +2555,30 @@ describe("any payload", () => {
       "check_suite",
       "workflow_run",
       "code_scanning_alert",
+      "secret_scanning_alert",
+      "repository_advisory",
       "release",
       "push",
     );
+    const signals = new Set<string>();
     fc.assert(
-      fc.property(events, fc.object(), (name, extra) => {
-        const outcome = classify(name, event(extra as Payload), ME);
-        return "signal" in outcome || typeof outcome.ignored === "string";
+      fc.property(events, payloads, (name, extra) => {
+        const outcome = classify(name, event(extra as unknown as Payload), ME);
+        if ("ignored" in outcome) {
+          expect(outcome.ignored).toMatch(/\S/);
+          return;
+        }
+        expect(outcome.signal).toMatchObject(at);
+        // No field of a signal is undefined or no number: the store keeps JSON.
+        expect(JSON.parse(JSON.stringify(outcome.signal))).toStrictEqual(
+          outcome.signal,
+        );
+        signals.add(outcome.signal.type);
       }),
+      { numRuns: 2000, seed: 20261222 },
     );
+    // The payloads reach the rules, not only their first look at an event.
+    expect(signals.size).toBeGreaterThan(15);
   });
 });
 

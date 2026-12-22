@@ -123,8 +123,13 @@ async function bringBack(
     }
     await apart(`thing ${id}`, async () => {
       const item = await context.store.get(id);
-      if (item === null) {
-        // Expired between the list and the read.
+      // The list may lag behind a write: only the record says whether its time is
+      // up. A thing that ended or that "Later" put aside again since stays as it is.
+      if (
+        item === null ||
+        item.snoozedUntil === null ||
+        item.snoozedUntil > context.now()
+      ) {
         return;
       }
       if (item.kind === "workflow") {

@@ -150,6 +150,28 @@ describe("discussions", () => {
     expect(await thing(w)).not.toHaveProperty("excerpt");
   });
 
+  it("show a new title in place, and a changed text only while they quote the discussion itself", async () => {
+    const w = await chat();
+    await apply(w.context, { ...opened, excerpt: "How?" });
+    const changed: Signal = {
+      ...at,
+      type: "edited",
+      number: 31,
+      title: "How do I begin?",
+      excerpt: "Where do I begin?",
+    };
+    expect(await apply(w.context, changed)).toBe("contribution edited");
+    expect(await thing(w)).toMatchObject({
+      title: "How do I begin?",
+      excerpt: "Where do I begin?",
+      state: "drafting",
+    });
+    await apply(w.context, { ...commented, title: "How do I begin?" });
+    expect(await apply(w.context, changed)).toBe("contribution unchanged");
+    expect(await thing(w)).not.toHaveProperty("excerpt");
+    expect(w.net.telegram("sendMessage")).toHaveLength(2);
+  });
+
   it("ask for their draft at once, in a topic of their own", async () => {
     const w = await chat();
     expect(await apply(w.context, opened)).toBe("discussion shown");
@@ -310,6 +332,7 @@ describe("discussions", () => {
       answered: "✅ An answer was marked on GitHub.",
       closed: "Closed on GitHub.",
       deleted: "Deleted on GitHub.",
+      transferred: "Moved to another repository on GitHub.",
     } as const;
     for (const [reason, note] of Object.entries(notes)) {
       const w = await chat();
@@ -350,6 +373,34 @@ describe("discussions", () => {
       expect(await apply(w.context, done)).toBe("no open discussion shown");
       expect(w.net.calls).toHaveLength(calls);
     }
+  });
+
+  it("change nothing for an older comment or a reply from before the newest one, which a redelivery brings late", async () => {
+    const w = await chat();
+    await apply(w.context, opened);
+    await apply(w.context, { ...commented, time: START + 60_000 });
+    const before = await thing(w);
+    expect(before.newsAt).toBe(START + 60_000);
+    const calls = w.net.calls.length;
+    expect(
+      await apply(w.context, { ...commented, comment: "DC_6", time: START }),
+    ).toBe("discussion shown already");
+    const replied: Signal = {
+      ...at,
+      type: "discussion-done",
+      number: 31,
+      reason: "replied",
+      time: START + 59_000,
+    };
+    expect(await apply(w.context, replied)).toBe(
+      "a comment came after the discussion was replied",
+    );
+    expect(w.net.calls).toHaveLength(calls);
+    expect(await thing(w)).toEqual(before);
+    // A reply after the comment ends the wait, as before.
+    expect(await apply(w.context, { ...replied, time: START + 61_000 })).toBe(
+      "discussion done: replied",
+    );
   });
 
   it("know no end of a discussion that they never showed, nor of an issue", async () => {
@@ -940,6 +991,8 @@ describe("comments on issues and pull requests", () => {
       replied: "💬 You replied on GitHub, so the pager sends nothing.",
       closed: "Closed on GitHub.",
       merged: "🔀 Merged.",
+      deleted: "Deleted on GitHub.",
+      transferred: "Moved to another repository on GitHub.",
     } as const;
     for (const [reason, note] of Object.entries(notes)) {
       const w = await shown();
@@ -979,6 +1032,111 @@ describe("comments on issues and pull requests", () => {
       expect(await apply(w.context, done)).toBe("no open contribution shown");
       expect(w.net.calls).toHaveLength(calls);
     }
+  });
+
+  it("stay open for a comment that came after the end which a redelivery brings late", async () => {
+    // The event of the maintainer's reply failed, someone answered it meanwhile,
+    // and the schedule has GitHub deliver the reply again: the answer still waits.
+    for (const reason of ["replied", "closed", "merged"] as const) {
+      const w = await shown();
+      await apply(w.context, { ...commented(101), time: START + 60_000 });
+      const before = await thing(w);
+      expect(before).toMatchObject({ state: "new", newsAt: START + 60_000 });
+      const calls = w.net.calls.length;
+      const done: Signal = {
+        ...at,
+        type: "contribution-done",
+        number: 12,
+        reason,
+        time: START,
+      };
+      expect(await apply(w.context, done)).toBe(
+        `news came after the contribution was ${reason}`,
+      );
+      expect(w.net.calls).toHaveLength(calls);
+      expect(await thing(w)).toEqual(before);
+      // GitHub names seconds: "Close with comment" closes within that of its comment.
+      expect(await apply(w.context, { ...done, time: START + 60_000 })).toBe(
+        `contribution done: ${reason}`,
+      );
+    }
+  });
+
+  it("show a new title and a changed text in place, which notifies nobody", async () => {
+    const w = await chat();
+    await apply(w.context, { ...opened, excerpt: "It crashes" });
+    const changed = (
+      title: string,
+      excerpt?: string,
+      time?: number,
+    ): Signal => ({
+      ...at,
+      type: "edited",
+      number: 12,
+      title,
+      ...(excerpt === undefined ? {} : { excerpt }),
+      ...(time === undefined ? {} : { time }),
+    });
+    // What the message doesn't show, such as a box ticked further down, costs no write.
+    const calls = w.net.calls.length;
+    expect(await apply(w.context, changed("It breaks", "It crashes"))).toBe(
+      "contribution unchanged",
+    );
+    expect(w.net.calls).toHaveLength(calls);
+    expect(
+      await apply(w.context, changed("It breaks", "See the log", START + 2)),
+    ).toBe("contribution edited");
+    expect(await thing(w)).toMatchObject({
+      title: "It breaks",
+      excerpt: "See the log",
+      editedAt: START + 2,
+    });
+    expect(
+      await apply(w.context, changed("Crash on Windows", undefined, START + 3)),
+    ).toBe("contribution edited");
+    expect(await thing(w)).toMatchObject({
+      title: "Crash on Windows",
+      topic: { name: "🙋 demo#12 Crash on Windows" },
+    });
+    expect(await thing(w)).not.toHaveProperty("excerpt");
+    // An older edit, which GitHub delivers late, takes nothing back.
+    expect(
+      await apply(w.context, changed("It breaks", "See the log", START + 2)),
+    ).toBe("contribution edited again since");
+    expect(w.net.telegram("sendMessage")).toHaveLength(1);
+    expect(w.net.telegram("editMessageText")).toHaveLength(2);
+    // A comment is what the message quotes from then on; the title still follows.
+    await apply(w.context, { ...commented(), excerpt: "Me too" });
+    expect(await apply(w.context, changed("Crash", "More words"))).toBe(
+      "contribution edited",
+    );
+    expect(await thing(w)).toMatchObject({ title: "Crash", excerpt: "Me too" });
+    // One that is done, ignored or unknown stays as it is.
+    for (const state of ["done", "ignored"] as const) {
+      await w.context.store.put({ ...(await thing(w)), state });
+      expect(await apply(w.context, changed("Late"))).toBe(
+        "no open contribution shown",
+      );
+    }
+    expect(await apply((await world()).context, changed("Late"))).toBe(
+      "no open contribution shown",
+    );
+  });
+
+  it("remember the time of the newest comment while they open again", async () => {
+    const w = await shown();
+    await apply(w.context, { ...commented(101), time: START + 60_000 });
+    await w.context.store.put({ ...(await thing(w)), state: "done" });
+    // A review comment written before it, but sent with a later review.
+    await apply(w.context, {
+      ...commented(5),
+      kind: "reviewComment",
+      time: START + 30_000,
+    });
+    expect(await thing(w)).toMatchObject({
+      state: "new",
+      newsAt: START + 60_000,
+    });
   });
 
   it("remember an end of GitHub while ignored, so that Bring back brings them back done", async () => {
@@ -1039,7 +1197,7 @@ describe("comments on issues and pull requests", () => {
       version: null,
     });
     expect(w.net.telegram("editMessageText").at(-1)?.body.text).toContain(
-      "⏰ Back in 4 h.",
+      "⏰ Back on 2026-11-04 at 12:00 UTC.",
     );
     w.clock.now = START + 3_600_000;
     expect(
@@ -1375,6 +1533,29 @@ describe("reviews and what else someone does to a pull request or an issue", () 
     expect(w.net.telegram("sendMessage")[0]?.body.text).toContain(
       "🙋 <b>New pull request</b> in",
     );
+  });
+
+  it("change nothing for an older activity of a kind, nor for an end from before it", async () => {
+    const w = await shown();
+    await apply(w.context, did("commits", "2026-11-12T09:00:00Z"));
+    const before = await thing(w);
+    expect(before.newsAt).toBe(Date.parse("2026-11-12T09:00:00Z"));
+    const calls = w.net.calls.length;
+    expect(await apply(w.context, did("commits", "2026-11-12T08:00:00Z"))).toBe(
+      "commits shown already",
+    );
+    // The request for changes from before the push that answers it.
+    expect(
+      await apply(w.context, {
+        ...at,
+        type: "contribution-done",
+        number: 12,
+        reason: "replied",
+        time: Date.parse("2026-11-12T08:30:00Z"),
+      }),
+    ).toBe("news came after the contribution was replied");
+    expect(w.net.calls).toHaveLength(calls);
+    expect(await thing(w)).toEqual(before);
   });
 
   it("take an activity without its time as news each time", async () => {
@@ -2205,6 +2386,82 @@ describe("a release", () => {
     expect(await apply(w.context, check)).toBe("#30 shown already");
   });
 
+  it("is done once its pull request was closed without a merge, and comes again with it, in its topic", async () => {
+    const w = await world();
+    withTopics(w.net);
+    serve(w);
+    await apply(w.context, check);
+    const closed: Signal = { ...at, type: "release-closed", number: 30 };
+    expect(await apply(w.context, { ...closed, number: 29 })).toBe(
+      "release unchanged",
+    );
+    expect(await apply(w.context, closed)).toBe("release closed");
+    const done = (await stored(w, keys.release(REPO))) as Release;
+    expect(done).toMatchObject({
+      state: "done",
+      note: "Closed without a merge.",
+      topic: { thread: 900, name: "✅ 📦 demo 1.2.3" },
+    });
+    // Nothing is left to merge: the only button deletes the topic.
+    expect(allowed(done)).toEqual(["delete"]);
+    const text = w.net.telegram("editMessageText").at(-1)?.body.text;
+    expect(text).toContain("✅ Done.");
+    expect(text).not.toContain("Merge");
+    expect(await apply(w.context, closed)).toBe("release unchanged");
+
+    // Open again, or in a new pull request of the same version: a new message,
+    // which notifies, in the topic that it had.
+    serve(w, { ...pull, html_url: `https://github.com/${REPO}/pull/30#again` });
+    expect(await apply(w.context, check)).toBe("#30 ready");
+    expect(await stored(w, keys.release(REPO))).toMatchObject({
+      state: "ready",
+      note: null,
+      messageId: 101,
+      topic: { thread: 900, name: "📦 demo 1.2.3" },
+    });
+    expect(await stored(w, keys.release(REPO))).not.toHaveProperty("formers");
+    expect(w.net.telegram("sendMessage").at(-1)?.body.message_thread_id).toBe(
+      900,
+    );
+
+    // Closed, opened again and merged before its checks ended.
+    await apply(w.context, closed);
+    expect(
+      await apply(w.context, { ...at, type: "release-merged", number: 30 }),
+    ).toBe("release merged");
+    expect(await stored(w, keys.release(REPO))).toMatchObject({
+      state: "merged",
+      note: null,
+    });
+  });
+
+  it("remembers the close of its pull request while ignored, so that Bring back offers no Merge", async () => {
+    const w = await world();
+    serve(w);
+    await apply(w.context, check);
+    const ready = (await stored(w, keys.release(REPO))) as Release;
+    await press(w.context, ready, {
+      action: "ignore",
+      id: ready.id,
+      version: null,
+    });
+    const calls = w.net.calls.length;
+    expect(
+      await apply(w.context, { ...at, type: "release-closed", number: 30 }),
+    ).toBe("ignored release closed");
+    expect(w.net.calls).toHaveLength(calls);
+    const ignored = (await stored(w, keys.release(REPO))) as Release;
+    await press(w.context, ignored, {
+      action: "restore",
+      id: ignored.id,
+      version: null,
+    });
+    expect(await stored(w, keys.release(REPO))).toMatchObject({
+      state: "done",
+      note: "Closed without a merge.",
+    });
+  });
+
   it("shows the notes of the release, and reads them again when they change", async () => {
     const w = await world();
     const body = (item: string) =>
@@ -2382,6 +2639,47 @@ describe("a release", () => {
       sha: "",
       url: "",
     });
+  });
+});
+
+describe("a thing that the schedule brings back", () => {
+  it("stays as it is when it ended or was put aside again since the list, which may lag behind", async () => {
+    const w = await world();
+    const id = await itemId(keys.contribution(REPO, 12));
+    const until = START + 3_600_000;
+    const thing: Contribution = {
+      ...base(id),
+      kind: "contribution",
+      state: "new",
+      number: 12,
+      pull: false,
+      title: "It breaks",
+      url: `https://github.com/${REPO}/issues/12`,
+      author: "octocat",
+      draft: null,
+      draftVersion: 0,
+      snoozedUntil: until,
+    };
+    await w.context.store.put(thing);
+    w.clock.now = until;
+    const listed = await w.context.store.pending(until, 0);
+    expect(listed.due).toEqual([id]);
+    // A list of Workers KV shows a write only after up to a minute.
+    w.context.store.pending = async () => structuredClone(listed);
+    const since: Contribution[] = [
+      { ...thing, state: "done", snoozedUntil: null },
+      { ...thing, snoozedUntil: null },
+      { ...thing, snoozedUntil: until + 1 },
+    ];
+    for (const item of since) {
+      await w.context.store.put(item);
+      expect(await runSchedule(w.context)).toEqual([]);
+      expect(w.net.telegram("sendMessage")).toHaveLength(0);
+      expect(await w.context.store.get(id)).toEqual(item);
+    }
+    await w.context.store.put(thing);
+    expect(await runSchedule(w.context)).toEqual([id]);
+    expect(w.net.telegram("sendMessage")).toHaveLength(1);
   });
 });
 

@@ -95,6 +95,8 @@ export interface Payload {
     pull_request?: unknown;
     /** When the issue last changed, such as by the reopen of its event. */
     updated_at?: string;
+    /** When the issue was closed, or null while it is open. */
+    closed_at?: string | null;
   };
   pull_request?: {
     number?: number;
@@ -105,6 +107,8 @@ export interface Payload {
     merged?: boolean;
     /** When the pull request last changed, such as by the push or the reopen of its event. */
     updated_at?: string;
+    /** When the pull request was closed or merged, or null while it is open. */
+    closed_at?: string | null;
     head?: { ref?: string; sha?: string; repo?: { full_name?: string } | null };
   };
   check_run?: {
@@ -189,6 +193,10 @@ export interface Payload {
     user?: Account;
     /** The address of the answer of a discussion of Q&A, once someone chose one. */
     answer_html_url?: string | null;
+    /** When that answer was chosen. */
+    answer_chosen_at?: string | null;
+    /** When the discussion last changed, such as by the edit of its event. */
+    updated_at?: string;
   };
   /** The comment of a discussion_comment, an issue_comment or a pull_request_review_comment event. */
   comment?: {
@@ -198,6 +206,7 @@ export interface Payload {
     html_url?: string;
     body?: string | null;
     user?: Account;
+    created_at?: string;
   };
   /** The review of a pull_request_review event. */
   review?: {
@@ -208,6 +217,7 @@ export interface Payload {
     user?: Account;
     /** What the review says of the pull request: commented, approved or changes_requested. */
     state?: string;
+    submitted_at?: string | null;
   };
 }
 
@@ -232,6 +242,22 @@ interface Failure {
 /** The start of what an issue, a pull request, a discussion or a comment says, if anything. */
 interface Said {
   excerpt?: string;
+}
+
+/**
+ * When GitHub says that something happened, in milliseconds since 1970: none when
+ * it doesn't say. GitHub promises no order of its deliveries, and the schedule has
+ * an event delivered again whose answer failed, so the pager tells by it what came
+ * before the news that a thing shows.
+ */
+interface Dated {
+  time?: number;
+}
+
+/** The time that GitHub names, as a field of a signal: none when it names none. */
+function dated(value: string | null | undefined): Dated {
+  const time = timeOf(value);
+  return time === null ? {} : { time };
 }
 
 /** The start of the text of a body, as a field of a signal: none when the body says nothing. */
@@ -261,13 +287,14 @@ export type Signal = Where &
         node: string;
         /** The id of the comment that the reply answers; none for the discussion itself. */
         comment?: string;
-      } & Said)
-    | {
+      } & Said &
+        Dated)
+    | ({
         type: "discussion-done";
         number: number;
         /** Why it needs no reply of the pager any more, as GitHub saw it. */
         reason: DiscussionEnd;
-      }
+      } & Dated)
     | ({
         type: "comment";
         number: number;
@@ -280,7 +307,8 @@ export type Signal = Where &
         comment: number;
         /** A review or a comment in the code of a pull request; none for a comment of the conversation. */
         kind?: ReviewKind;
-      } & Said)
+      } & Said &
+        Dated)
     | ({
         type: "activity";
         number: number;
@@ -296,12 +324,19 @@ export type Signal = Where &
         /** When GitHub changed the issue or the pull request with it, which knows its event again; none when GitHub doesn't say. */
         changed?: string;
       } & Said)
-    | {
+    | ({
+        type: "edited";
+        /** The issue, the pull request or the discussion whose title or text changed. */
+        number: number;
+        title: string;
+      } & Said &
+        Dated)
+    | ({
         type: "contribution-done";
         number: number;
         /** Why it needs no reply of the pager any more, as GitHub saw it. */
         reason: ContributionEnd;
-      }
+      } & Dated)
     | ({ type: "failing" | "still-failing" } & Failure)
     | {
         type: "recovered";
@@ -362,6 +397,7 @@ export type Signal = Where &
     | { type: "release-check"; numbers: number[] }
     | { type: "release-updated"; number: number; sha: string }
     | { type: "release-merged"; number: number }
+    | { type: "release-closed"; number: number }
     | {
         type: "release-published";
         tag: string;
@@ -415,15 +451,18 @@ export type Outcome = { signal: Signal } | { ignored: string };
 
 /**
  * How a discussion was dealt with on GitHub itself: the maintainer replied there,
- * someone chose an answer, or it was closed or deleted.
+ * someone chose an answer, or it was closed, deleted or moved to another repository.
  */
-export type DiscussionEnd = "replied" | "answered" | "closed" | "deleted";
+export type DiscussionEnd =
+  "replied" | "answered" | "closed" | "deleted" | "transferred";
 
 /**
  * How an issue or a pull request of someone else was dealt with on GitHub itself:
- * the maintainer commented there, or it was closed, or merged.
+ * the maintainer commented there, or it was closed or merged; an issue may also be
+ * deleted, such as spam, or moved to another repository, where it opens anew.
  */
-export type ContributionEnd = "replied" | "closed" | "merged";
+export type ContributionEnd =
+  "replied" | "closed" | "merged" | "deleted" | "transferred";
 
 /**
  * What a comment of someone else on a pull request is, besides one of its
@@ -452,6 +491,14 @@ const DISCUSSION_ENDS: ReadonlySet<string> = new Set([
   "answered",
   "closed",
   "deleted",
+  "transferred",
+]);
+
+/** The actions of an issues event after which the issue waits for nobody in its repository. */
+const ISSUE_ENDS: ReadonlySet<string> = new Set([
+  "closed",
+  "deleted",
+  "transferred",
 ]);
 
 /** Whether an account is a bot: GitHub's type, or the suffix of an app's login. */
@@ -686,6 +733,7 @@ function labels(payload: Payload): string[] {
 function issues(payload: Payload, at: Where, maintainer: string): Outcome {
   const issue = payload.issue;
   const number = issue?.number ?? 0;
+  const ended = ISSUE_ENDS.has(payload.action ?? "");
   if (labels(payload).includes(BOT_FAILURE) && isBot(issue?.user)) {
     const run = healthRun(issue?.body);
     const upload = asksForUpload(issue?.body);
@@ -724,19 +772,29 @@ function issues(payload: Payload, at: Where, maintainer: string): Outcome {
         },
       };
     }
-    if (payload.action === "closed") {
+    if (ended) {
       return { signal: { ...at, type: "recovered", key: `issue:${number}` } };
     }
     return { ignored: `the ${payload.action} of a bot-failure issue` };
   }
-  // The end of an issue of someone else ends its thing.
-  if (payload.action === "closed") {
+  // The end of an issue of someone else ends its thing. One that was deleted or
+  // moved can't come back, so its end needs no time.
+  if (ended) {
+    const reason = payload.action as "closed" | "deleted" | "transferred";
     return isOwn(issue, maintainer)
-      ? { ignored: "an issue of the maintainer or of a bot closed" }
-      : contributionDone(at, number, "closed");
+      ? { ignored: `an issue of the maintainer or of a bot ${reason}` }
+      : contributionDone(
+          at,
+          number,
+          reason,
+          reason === "closed" ? issue?.closed_at : null,
+        );
   }
   if (payload.action === "reopened") {
     return activity(payload, at, maintainer, issue, false, "reopened");
+  }
+  if (payload.action === "edited") {
+    return edited(at, maintainer, issue, "an issue");
   }
   if (payload.action !== "opened") {
     return { ignored: `an issue ${payload.action}` };
@@ -788,24 +846,59 @@ function activity(
   };
 }
 
-/** Whether an issue or a pull request is one of the maintainer or of a bot, which makes no thing. */
+/**
+ * A new title or a changed text of an issue, a pull request or a discussion of
+ * someone else, whoever changed it, such as its author, who added a log, or the
+ * maintainer, who named it better: its message shows both, so it follows.
+ */
+function edited(
+  at: Where,
+  maintainer: string,
+  thing: Payload["issue"] | Payload["pull_request"] | Payload["discussion"],
+  what: string,
+): Outcome {
+  if (isOwn(thing, maintainer)) {
+    return { ignored: `${what} of the maintainer or of a bot edited` };
+  }
+  return {
+    signal: {
+      ...at,
+      type: "edited",
+      number: thing?.number ?? 0,
+      title: thing?.title ?? "",
+      ...said(thing?.body),
+      ...dated(thing?.updated_at),
+    },
+  };
+}
+
+/** Whether something is the maintainer's or a bot's own, which makes no thing. */
 function isOwn(
-  thing: Payload["issue"] | Payload["pull_request"],
+  thing: { user?: Account } | undefined,
   maintainer: string,
 ): boolean {
   return isMaintainer(thing?.user, maintainer) || isBot(thing?.user);
 }
 
 /**
- * An issue or a pull request of someone else that GitHub dealt with: its thing
- * needs no reply of the pager any more.
+ * An issue or a pull request of someone else that GitHub dealt with, and when: its
+ * thing needs no reply of the pager any more.
  */
 function contributionDone(
   at: Where,
   number: number,
   reason: ContributionEnd,
+  time: string | null | undefined,
 ): Outcome {
-  return { signal: { ...at, type: "contribution-done", number, reason } };
+  return {
+    signal: {
+      ...at,
+      type: "contribution-done",
+      number,
+      reason,
+      ...dated(time),
+    },
+  };
 }
 
 function contribution(
@@ -856,8 +949,9 @@ function pullRequest(payload: Payload, at: Where, maintainer: string): Outcome {
         },
       };
     }
-    if (payload.action === "closed" && pull?.merged === true) {
-      return { signal: { ...at, type: "release-merged", number } };
+    if (payload.action === "closed") {
+      const type = pull?.merged === true ? "release-merged" : "release-closed";
+      return { signal: { ...at, type, number } };
     }
     // A new title or new notes, such as notes changed by hand before the merge:
     // the pager reads the pull request again, as when its checks finish.
@@ -882,11 +976,15 @@ function pullRequest(payload: Payload, at: Where, maintainer: string): Outcome {
           at,
           number,
           pull?.merged === true ? "merged" : "closed",
+          pull?.closed_at,
         );
   }
   const what = ACTIVITIES.get(payload.action ?? "");
   if (what !== undefined) {
     return activity(payload, at, maintainer, pull, true, what);
+  }
+  if (payload.action === "edited") {
+    return edited(at, maintainer, pull, "a pull request");
   }
   if (payload.action !== "opened") {
     return { ignored: `a pull request ${payload.action}` };
@@ -899,8 +997,8 @@ function pullRequest(payload: Payload, at: Where, maintainer: string): Outcome {
  * reply goes into its thread. A discussion of the maintainer stays theirs, comments
  * and all, since GitHub tells its author of each comment itself, and one of Q&A
  * whose answer was chosen needs no reply any more. A reply of the maintainer on
- * GitHub itself, a chosen answer, and a discussion closed or deleted end the wait
- * for a reply of the pager.
+ * GitHub itself, a chosen answer, and a discussion closed, deleted or moved to
+ * another repository end the wait for a reply of the pager.
  */
 function discussion(
   payload: Payload,
@@ -911,7 +1009,17 @@ function discussion(
   const found = payload.discussion;
   const what = comment === null ? "a discussion" : "a discussion comment";
   if (comment === null && DISCUSSION_ENDS.has(payload.action ?? "")) {
-    return ended(at, found, maintainer, payload.action as DiscussionEnd);
+    // GitHub names the time of a chosen answer alone; the other ends have none.
+    return ended(
+      at,
+      found,
+      maintainer,
+      payload.action as DiscussionEnd,
+      payload.action === "answered" ? found?.answer_chosen_at : null,
+    );
+  }
+  if (comment === null && payload.action === "edited") {
+    return edited(at, maintainer, found, "a discussion");
   }
   if (payload.action !== "created") {
     return { ignored: `${what} ${payload.action}` };
@@ -921,7 +1029,7 @@ function discussion(
     // A discussion of the maintainer is theirs; their comment is a reply on GitHub.
     return comment === null
       ? { ignored: "written by the maintainer" }
-      : ended(at, found, maintainer, "replied");
+      : ended(at, found, maintainer, "replied", comment?.created_at);
   }
   if (isBot(author)) {
     return { ignored: "written by a bot" };
@@ -944,6 +1052,7 @@ function discussion(
       node: found?.node_id ?? "",
       ...(reply === undefined ? {} : { comment: reply }),
       ...said(comment === null ? found?.body : comment?.body),
+      ...dated(comment?.created_at),
     },
   };
 }
@@ -969,6 +1078,7 @@ function issueComment(
     thing: issue,
     pull: issue?.pull_request !== undefined,
     said: payload.comment,
+    time: payload.comment?.created_at,
   });
 }
 
@@ -988,6 +1098,7 @@ function review(payload: Payload, at: Where, maintainer: string): Outcome {
     thing: payload.pull_request,
     pull: true,
     said: found,
+    time: found?.submitted_at,
     kind: "review",
     // The webhook names the state in small letters, the REST API in capitals.
     silent:
@@ -1013,6 +1124,7 @@ function reviewComment(
     thing: payload.pull_request,
     pull: true,
     said: payload.comment,
+    time: payload.comment?.created_at,
     kind: "reviewComment",
   });
 }
@@ -1029,6 +1141,8 @@ interface Remark {
   thing: Payload["issue"] | Payload["pull_request"];
   pull: boolean;
   said: Payload["comment"] | Payload["review"];
+  /** When the comment was written, or the review submitted, as GitHub names it. */
+  time: string | null | undefined;
   /** A review or a comment in the code; none for a comment of the conversation. */
   kind?: ReviewKind;
   /** Set for a review that says nothing itself, whose comments come on their own. */
@@ -1052,7 +1166,7 @@ function remark(at: Where, maintainer: string, found: Remark): Outcome {
   }
   const number = thing?.number ?? 0;
   if (isMaintainer(comment?.user, maintainer)) {
-    return contributionDone(at, number, "replied");
+    return contributionDone(at, number, "replied", found.time);
   }
   if (found.silent === true) {
     return { ignored: "a review that says nothing but its comments" };
@@ -1073,6 +1187,7 @@ function remark(at: Where, maintainer: string, found: Remark): Outcome {
       comment: id,
       ...(kind === undefined ? {} : { kind }),
       ...said(comment?.body),
+      ...dated(found.time),
     },
   };
 }
@@ -1083,6 +1198,7 @@ function ended(
   found: Payload["discussion"],
   maintainer: string,
   reason: DiscussionEnd,
+  time: string | null | undefined,
 ): Outcome {
   if (isMaintainer(found?.user, maintainer)) {
     return { ignored: "a discussion of the maintainer" };
@@ -1093,6 +1209,7 @@ function ended(
       type: "discussion-done",
       number: found?.number ?? 0,
       reason,
+      ...dated(time),
     },
   };
 }
@@ -1450,7 +1567,7 @@ function severityOf(value: string | null | undefined): Severity | null {
 }
 
 /** A time of GitHub in milliseconds since 1970, or null where it names none. */
-function timeOf(value: string | null | undefined): number | null {
+export function timeOf(value: string | null | undefined): number | null {
   const time = Date.parse(value ?? "");
   return Number.isNaN(time) ? null : time;
 }

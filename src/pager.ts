@@ -41,10 +41,12 @@ import {
   type DiscussionEnd,
   FAILED,
   finishedRun,
+  isRequired,
   picturesBlocker,
   releaseBlocker,
   releaseVersion,
   type Signal,
+  timeOf,
 } from "./rules.ts";
 import type { Settings } from "./settings.ts";
 import {
@@ -315,6 +317,29 @@ function base(id: string, repo: string, installation: number) {
 /** The start of what a signal's issue, pull request, discussion or comment says, as a field of its thing. */
 function excerptOf(signal: { excerpt?: string }): { excerpt?: string } {
   return signal.excerpt === undefined ? {} : { excerpt: signal.excerpt };
+}
+
+/**
+ * Whether something happened on GitHub before the newest comment or activity that a
+ * contribution shows. GitHub promises no order of its deliveries, and the schedule
+ * has an event that failed delivered again (src/deliveries.ts), so an end can come
+ * after the news that followed it. Without both times, it counts as newer.
+ */
+function isOutdated(
+  time: number | undefined,
+  known: Contribution | null,
+): boolean {
+  const newsAt = known?.newsAt;
+  return time !== undefined && newsAt !== undefined && time < newsAt;
+}
+
+/** When the newest comment or activity of a contribution happened, as a field of its record. */
+function newsOf(
+  known: Contribution | null,
+  time: number | undefined,
+): { newsAt?: number } {
+  const times = [known?.newsAt, time].filter((each) => each !== undefined);
+  return times.length === 0 ? {} : { newsAt: Math.max(...times) };
 }
 
 /** Whether two notes of a release are the same, such as before and after an edit of its title alone. */
@@ -617,7 +642,7 @@ async function releasePassed(
  * open gets a new message for it, which replaces the old one, and one whose reply
  * went opens again in its topic, where the old message stays as its history. An
  * ignored discussion stays ignored, a draft that the maintainer wrote himself
- * stays the reply, and the same comment twice changes nothing.
+ * stays the reply, and the same comment twice, or an older one, changes nothing.
  */
 async function discussion(
   context: Context,
@@ -634,7 +659,9 @@ async function discussion(
   const shown = known?.discussion;
   if (
     shown?.node === signal.node &&
-    (signal.comment === undefined || signal.comment === shown.comment)
+    (signal.comment === undefined ||
+      signal.comment === shown.comment ||
+      isOutdated(signal.time, known))
   ) {
     return "discussion shown already";
   }
@@ -657,6 +684,7 @@ async function discussion(
     // Counts on, so that no button of an older draft sends the next one.
     draftVersion: known?.draftVersion ?? 0,
     discussion: thread,
+    ...newsOf(known, signal.time),
     messageId: open ? known.messageId : null,
     topic: known?.topic ?? null,
   };
@@ -696,7 +724,8 @@ const ENDS = {
   replied: "note.repliedOnGitHub",
   answered: "note.answerChosen",
   closed: "note.closedOnGitHub",
-  deleted: "note.discussionDeleted",
+  deleted: "note.deletedOnGitHub",
+  transferred: "note.transferred",
 } as const satisfies Record<DiscussionEnd, string>;
 
 /** The note of each end of an issue or a pull request on GitHub, which says why its thing is done. */
@@ -704,6 +733,8 @@ const CLOSED = {
   replied: "note.repliedOnGitHub",
   closed: "note.closedOnGitHub",
   merged: "note.merged",
+  deleted: "note.deletedOnGitHub",
+  transferred: "note.transferred",
 } as const satisfies Record<ContributionEnd, string>;
 
 /**
@@ -731,8 +762,11 @@ async function endable(
  */
 async function endedIgnored(
   context: Context,
-  known: Contribution,
-  note: (typeof ENDS)[DiscussionEnd] | (typeof CLOSED)[ContributionEnd],
+  known: Contribution | Release,
+  note:
+    | (typeof ENDS)[DiscussionEnd]
+    | (typeof CLOSED)[ContributionEnd]
+    | "note.closed",
 ): Promise<boolean> {
   if (known.state !== "ignored") {
     return false;
@@ -763,7 +797,10 @@ async function finish(
   await show(context, known);
 }
 
-/** A discussion that GitHub dealt with: its open thing is done. */
+/**
+ * A discussion that GitHub dealt with: its open thing is done, unless a comment
+ * that the thing shows came after that, which still waits.
+ */
 async function discussionDone(
   context: Context,
   signal: Extract<Signal, { type: "discussion-done" }>,
@@ -771,6 +808,9 @@ async function discussionDone(
   const known = await endable(context, signal.repo, signal.number);
   if (known?.discussion === undefined) {
     return "no open discussion shown";
+  }
+  if (isOutdated(signal.time, known)) {
+    return `a comment came after the discussion was ${signal.reason}`;
   }
   if (await endedIgnored(context, known, ENDS[signal.reason])) {
     return `ignored discussion done: ${signal.reason}`;
@@ -781,7 +821,9 @@ async function discussionDone(
 
 /**
  * An issue or a pull request of someone else that GitHub dealt with, by a comment
- * of the maintainer there, its closing or its merge: its open thing is done.
+ * of the maintainer there, its closing or its merge, or an issue deleted or moved:
+ * its open thing is done, unless a comment or an activity that the thing shows came
+ * after that, which still waits.
  */
 async function contributionDone(
   context: Context,
@@ -791,11 +833,52 @@ async function contributionDone(
   if (known === null || known.discussion !== undefined) {
     return "no open contribution shown";
   }
+  if (isOutdated(signal.time, known)) {
+    return `news came after the contribution was ${signal.reason}`;
+  }
   if (await endedIgnored(context, known, CLOSED[signal.reason])) {
     return `ignored contribution done: ${signal.reason}`;
   }
   await finish(context, known, CLOSED[signal.reason]);
   return `contribution done: ${signal.reason}`;
+}
+
+/**
+ * A new title or a changed text of an issue, a pull request or a discussion of
+ * someone else: its open thing shows them, in place, which notifies nobody. The
+ * quote of a comment, which the reply answers, stays, and so does a draft.
+ */
+async function contributionEdited(
+  context: Context,
+  signal: Extract<Signal, { type: "edited" }>,
+): Promise<string> {
+  const known = await endable(context, signal.repo, signal.number);
+  if (known === null || known.state === "ignored") {
+    return "no open contribution shown";
+  }
+  const { time } = signal;
+  if (
+    time !== undefined &&
+    known.editedAt !== undefined &&
+    time < known.editedAt
+  ) {
+    return "contribution edited again since";
+  }
+  const quotesComment =
+    known.comment !== undefined || known.discussion?.comment !== undefined;
+  const excerpt = quotesComment ? known.excerpt : signal.excerpt;
+  if (known.title === signal.title && known.excerpt === excerpt) {
+    return "contribution unchanged";
+  }
+  known.title = signal.title;
+  delete known.excerpt;
+  Object.assign(
+    known,
+    excerpt === undefined ? {} : { excerpt },
+    time === undefined ? {} : { editedAt: time },
+  );
+  await show(context, known);
+  return "contribution edited";
 }
 
 /**
@@ -878,6 +961,7 @@ async function comment(
       ...(known?.activities === undefined
         ? {}
         : { activities: known.activities }),
+      ...newsOf(known, signal.time),
       topic: known?.topic ?? null,
     });
     return known === null ? "comment shown" : "comment shown anew";
@@ -889,7 +973,7 @@ async function comment(
   known.author = signal.author;
   // The message quotes the comment now, which its reply answers.
   delete known.excerpt;
-  Object.assign(known, excerptOf(signal));
+  Object.assign(known, excerptOf(signal), newsOf(known, signal.time));
   const before = known.comment;
   known.comment = record(quiet ? last : now);
   known.note = null;
@@ -986,7 +1070,8 @@ const ACTIVITY = {
  * thing whose reply went, or that GitHub dealt with, such as with a request for
  * changes, opens again in its topic, as a new message that keeps what its reply
  * answers, and one that the pager never showed comes as new. An ignored thing
- * stays ignored, and the same event twice changes nothing.
+ * stays ignored, and the same event twice, or an older one of its kind, changes
+ * nothing.
  */
 async function activity(
   context: Context,
@@ -1000,12 +1085,16 @@ async function activity(
   if (known?.discussion !== undefined) {
     return "no contribution of an issue or a pull request";
   }
+  const newestOfKind = known?.activities?.[signal.what];
+  // GitHub writes each time alike, in UTC, so their texts compare as the times do.
   if (
     signal.changed !== undefined &&
-    known?.activities?.[signal.what] === signal.changed
+    newestOfKind !== undefined &&
+    signal.changed <= newestOfKind
   ) {
     return `${signal.what} shown already`;
   }
+  const time = timeOf(signal.changed) ?? undefined;
   const activities =
     signal.changed === undefined
       ? known?.activities
@@ -1033,6 +1122,7 @@ async function activity(
       note,
       noticed: now,
       ...(activities === undefined ? {} : { activities }),
+      ...newsOf(known, time),
       topic: known?.topic ?? null,
     });
     return known === null
@@ -1048,6 +1138,7 @@ async function activity(
   if (activities !== undefined) {
     known.activities = activities;
   }
+  Object.assign(known, newsOf(known, time));
   // The news needs the maintainer now, not once "Later" brings it back.
   known.snoozedUntil = null;
   const sent = await show(context, known);
@@ -1122,14 +1213,15 @@ async function sendAlbum(
 
 /**
  * The view of the pictures with what the album below shows: the album of an
- * earlier head, if one went, or else the album of this head when it has photos.
+ * earlier head, if one went, or else the album of this head when it has photos,
+ * which went already when a push took the branch back to it.
  */
 function withAlbum(
   view: PicturesView,
   read: Album,
   earlier: string | undefined,
 ): PicturesView {
-  if (earlier !== undefined) {
+  if (earlier !== undefined && earlier !== view.sha) {
     return { ...view, album: earlier };
   }
   return read.photos.length > 0
@@ -1168,7 +1260,8 @@ async function releasePictures(
     text = picturesText(shown, context.t);
     sent = await postBelow(context, release, text, [], view.seen === 0);
   }
-  const photos = shown.album === view.sha ? read.photos : [];
+  const went = edited && earlier !== undefined;
+  const photos = went ? [] : read.photos;
   // A new message notified already: the album below it comes quietly; the album
   // of a message edited in place notifies.
   const failed = await sendAlbum(
@@ -1218,22 +1311,25 @@ function albumHead(known: Pictures | null): string | undefined {
  * at its head, its pictures go into the topic of its thing, the release that the
  * pager shows or a thing of their own, as one message per pull request, which a
  * newer head edits in place, and at most one album of the few largest changes
- * that the eye sees. Only for a pull request of the maintainer or of a bot that
- * waits for him, nothing when every picture looks as committed, and quietly when
- * the eye sees none of the changes; the message of a thing whose newest head
- * looks as committed again says so, in place.
+ * that the eye sees. The pictures of a release pull request whose check passed
+ * before the release was ready have a thing of their own, and stay with it. Only
+ * for a pull request of the maintainer or of a bot that waits for him, nothing
+ * when every picture looks as committed, and quietly when the eye sees none of the
+ * changes; the message of a thing whose newest head looks as committed again says
+ * so, in place.
  */
 async function pictures(
   context: Context,
   signal: Extract<Signal, { type: "pictures" }>,
 ): Promise<string> {
   const release = await releaseItem(context, signal.repo);
-  const ofRelease = release?.number === signal.number ? release : null;
   const id = await itemId(keys.pictures(signal.repo, signal.number));
-  const known =
-    ofRelease === null
-      ? ((await context.store.get(id)) as Pictures | null)
+  const own = (await context.store.get(id)) as Pictures | null;
+  const ofRelease =
+    release?.number === signal.number && (own === null || own.state === "done")
+      ? release
       : null;
+  const known = ofRelease === null ? own : null;
   if ((ofRelease ?? known)?.state === "ignored") {
     return "pictures ignored";
   }
@@ -1358,9 +1454,10 @@ async function pictures(
     await show(context, item);
   }
   // A new message notified already; the album of a message edited in place notifies.
+  const went = !fresh && earlier !== undefined;
   const failed = await sendAlbum(
     context,
-    item.album === signal.sha ? read.photos : [],
+    went ? [] : read.photos,
     item.topic?.thread ?? null,
     item.messageId,
     fresh,
@@ -1381,16 +1478,18 @@ async function pictures(
 /** A closed pull request of the maintainer or of a bot: its pictures are done. */
 async function pullClosed(
   context: Context,
-  signal: Extract<Signal, { type: "pull-closed" }>,
+  repo: string,
+  number: number,
+  merged: boolean,
 ): Promise<string> {
   const known = await context.store.get(
-    await itemId(keys.pictures(signal.repo, signal.number)),
+    await itemId(keys.pictures(repo, number)),
   );
   if (known?.kind !== "pictures" || isClosed(known)) {
     return "no pictures shown";
   }
   known.state = "done";
-  known.note = context.t(signal.merged ? "note.merged" : "note.closed");
+  known.note = context.t(merged ? "note.merged" : "note.closed");
   await show(context, known);
   return "pictures done";
 }
@@ -1498,7 +1597,12 @@ async function releaseCheck(
     const sha = pull.head?.sha ?? "";
     const notes = releaseNotes(pull.body, version);
     const known = await releaseItem(context, signal.repo);
-    const same = known !== null && known.version === version ? known : null;
+    const ofVersion =
+      known !== null && known.version === version ? known : null;
+    // A release whose pull request was closed without a merge, and is open again
+    // or has a new one: it comes as a new message, in the topic that it had.
+    const reopened = ofVersion?.state === "done" ? ofVersion : null;
+    const same = reopened === null ? ofVersion : null;
     // A new version of a release that is still shown, such as 0.10.0 after a feat
     // on top of 0.9.0: its message replaces the old one, which goes, buttons and all.
     const replaced =
@@ -1522,13 +1626,13 @@ async function releaseCheck(
     }
     // A translation of the same notes stays, so that no edit asks for it again.
     const key = notes === undefined ? null : notesKey(notes);
-    const translation: Translation | undefined = [same, replaced]
+    const translation: Translation | undefined = [ofVersion, replaced]
       .map((release) => release?.translation)
       .find((kept) => translates(kept, key, context.t.language));
     const formers = formerTopics(
       context,
       known,
-      same === null && replaced === null,
+      ofVersion === null && replaced === null,
     );
     const item: Release = {
       ...base(
@@ -1551,7 +1655,7 @@ async function releaseCheck(
       // version keeps the topic of the one that it replaces, renamed.
       messageId: same?.messageId ?? replaced?.messageId ?? null,
       snoozedUntil: same?.snoozedUntil ?? null,
-      topic: same?.topic ?? replaced?.topic ?? null,
+      topic: ofVersion?.topic ?? replaced?.topic ?? null,
     };
     await show(context, item, replaced !== null);
     await askForTranslation(context, item);
@@ -1598,6 +1702,44 @@ async function releaseState(
   }
   await show(context, known);
   return outcome;
+}
+
+/**
+ * The release pull request merged or closed without a merge: its release says so,
+ * and so do its pictures, where they came before the release was ready and have a
+ * thing of their own. One closed without a merge has nothing left to merge, so its
+ * release is done, until its pull request opens again or the next one is ready; an
+ * ignored release remembers that alone, as endedIgnored() says.
+ */
+async function releaseEnded(
+  context: Context,
+  signal: Extract<Signal, { type: "release-merged" | "release-closed" }>,
+): Promise<string> {
+  const { repo, number } = signal;
+  const merged = signal.type === "release-merged";
+  const pictured = await pullClosed(context, repo, number, merged);
+  const known = await releaseItem(context, repo);
+  let outcome: string;
+  if (known === null) {
+    outcome = "no release shown";
+  } else if (known.number !== number) {
+    outcome = "release unchanged";
+  } else if (!merged && (await endedIgnored(context, known, "note.closed"))) {
+    outcome = "ignored release closed";
+  } else if (isDone(known) && !(merged && known.state === "done")) {
+    outcome = "release unchanged";
+  } else {
+    if (!merged) {
+      known.note = context.t("note.closed");
+    } else if (known.state === "done") {
+      // Closed, opened again and merged before its checks ended.
+      known.note = null;
+    }
+    known.state = merged ? "merged" : "done";
+    await show(context, known);
+    outcome = merged ? "release merged" : "release closed";
+  }
+  return pictured === "pictures done" ? `${outcome}, ${pictured}` : outcome;
 }
 
 /**
@@ -1879,6 +2021,8 @@ export async function apply(context: Context, signal: Signal): Promise<string> {
       return comment(context, signal);
     case "activity":
       return activity(context, signal);
+    case "edited":
+      return contributionEdited(context, signal);
     case "contribution-done":
       return contributionDone(context, signal);
     case "failing":
@@ -1907,7 +2051,7 @@ export async function apply(context: Context, signal: Signal): Promise<string> {
         signal.repo,
         signal.branch,
       );
-      if (!required.includes(signal.name)) {
+      if (!isRequired(signal.name, required)) {
         return "a check that no rule requires";
       }
       const key = `check:${signal.name}`;
@@ -1988,17 +2132,8 @@ export async function apply(context: Context, signal: Signal): Promise<string> {
         return "release updating";
       });
     case "release-merged":
-      return releaseState(context, signal.repo, (item) => {
-        if (
-          item.number !== signal.number ||
-          item.state === "merged" ||
-          isClosed(item)
-        ) {
-          return null;
-        }
-        item.state = "merged";
-        return "release merged";
-      });
+    case "release-closed":
+      return releaseEnded(context, signal);
     case "release-published":
       // A release of the pager's own repository, which the schedule then looks
       // for in the Worker that runs (src/version.ts).
@@ -2017,6 +2152,6 @@ export async function apply(context: Context, signal: Signal): Promise<string> {
     case "pictures":
       return pictures(context, signal);
     case "pull-closed":
-      return pullClosed(context, signal);
+      return pullClosed(context, signal.repo, signal.number, signal.merged);
   }
 }

@@ -175,6 +175,53 @@ describe("settings", () => {
     ).toMatchObject({ settings: { language: "en" } });
   });
 
+  it("takes the spaces around the maintainer and the control repository away", () => {
+    expect(
+      readSettings({
+        ...complete,
+        MAINTAINER_LOGIN: " octocat ",
+        CONTROL_REPOSITORY: " octocat/control\n",
+      } as unknown as PagerEnv),
+    ).toMatchObject({
+      settings: { maintainer: "octocat", controlRepository: "octocat/control" },
+    });
+    // A pager without a control repository still pages.
+    expect(
+      readSettings({
+        ...complete,
+        CONTROL_REPOSITORY: undefined,
+      } as unknown as PagerEnv),
+    ).toMatchObject({ settings: { controlRepository: "" } });
+  });
+
+  it("refuses a maintainer that can't be a login of GitHub, whose repositories it would never serve", () => {
+    for (const wrong of [
+      undefined,
+      " ",
+      "@octocat",
+      "https://github.com/octocat",
+      "octocat, hubot",
+    ]) {
+      expect(
+        readSettings({
+          ...complete,
+          MAINTAINER_LOGIN: wrong,
+        } as unknown as PagerEnv),
+      ).toEqual({
+        missing: ["MAINTAINER_LOGIN (your account on GitHub, such as octocat)"],
+      });
+    }
+    // Logins that GitHub gives nobody today: of an old account, and of an enterprise.
+    for (const login of ["octo--cat-", "octocat_acme"]) {
+      expect(
+        readSettings({
+          ...complete,
+          MAINTAINER_LOGIN: login,
+        } as unknown as PagerEnv),
+      ).toMatchObject({ settings: { maintainer: login } });
+    }
+  });
+
   it("reads the further owners of OWNERS, separated by commas or spaces", () => {
     expect(
       readSettings({ ...complete, OWNERS: "" } as unknown as PagerEnv),
@@ -662,15 +709,16 @@ describe("the text of a message", () => {
         '• <a href="https://github.com/x">lint fails</a>',
         "🛠 A fix is under way in the control repository…",
         "<i>PR #3 fixes it</i>",
-        "⏰ Back in 2 h.",
+        "⏰ Back on 2026-11-04 at 10:00 UTC.",
       ].join("\n"),
     );
+    // The moment, so that the message stays true until then.
     expect(
       render({ ...alarm, snoozedUntil: START + 60000 }, START, en),
-    ).toContain("Back in 1 h.");
+    ).toContain("⏰ Back on 2026-11-04 at 08:01 UTC.");
     expect(
       render({ ...alarm, snoozedUntil: START - 1 }, START, en),
-    ).not.toContain("Back in");
+    ).not.toContain("⏰");
     expect(
       render(
         { ...base(ID), kind: "alert", state: "open", entries: [] },
