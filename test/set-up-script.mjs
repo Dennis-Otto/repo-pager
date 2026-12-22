@@ -341,9 +341,9 @@ describe("scripts/set-up.mjs", () => {
       [""], // The bot stays.
       {
         STAND_IN_CONTROL: "true",
-        STAND_IN_CONTROL_SECRETS:
+        STAND_IN_CONTROL_NAMES:
           "CLAUDE_CODE_OAUTH_TOKEN\nPAGER_CONTROL_SECRET\n",
-        STAND_IN_SECRETS: `🌀 Listing\n${JSON.stringify(
+        STAND_IN_NAMES: `🌀 Listing\n${JSON.stringify(
           names.map((name) => ({ name, type: "secret_text" })),
           null,
           2,

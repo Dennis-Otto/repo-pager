@@ -2,7 +2,7 @@
 // scripts/register-app.mjs: it writes its arguments and what it read on stdin as
 // one line of JSON to the file STAND_IN_LOG and succeeds, or fails as Wrangler
 // would when its arguments start with those of STAND_IN_FAIL, such as
-// "--no -- wrangler secret list". `wrangler secret list` prints STAND_IN_SECRETS, the
+// "--no -- wrangler secret list". `wrangler secret list` prints STAND_IN_NAMES, the
 // JSON of Wrangler, and `wrangler deploy` names STAND_IN_ADDRESS as the address of
 // the Worker in the file of WRANGLER_OUTPUT_FILE_PATH, for test/set-up-script.mjs.
 import { appendFileSync, writeFileSync } from "node:fs";
@@ -25,7 +25,7 @@ if (fail && args.join(" ").startsWith(fail)) {
 }
 const command = args.slice(3).join(" ");
 if (command === "secret list") {
-  console.log(process.env.STAND_IN_SECRETS ?? "[]");
+  console.log(process.env.STAND_IN_NAMES ?? "[]");
 }
 if (command === "deploy" && process.env.STAND_IN_ADDRESS) {
   const lines = [
