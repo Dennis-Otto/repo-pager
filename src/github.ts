@@ -4,6 +4,7 @@
  * name, with their own token. Each token of the app is made for one repository and
  * only the permissions of its call, and lives in memory for less than its hour.
  */
+import { collect } from "./body.ts";
 import { base64, base64url, utf8 } from "./crypto.ts";
 import { DEADLINES, inTime, NO_ANSWER } from "./deadlines.ts";
 import type { Payload } from "./rules.ts";
@@ -234,38 +235,6 @@ export interface Artifact {
   id: number;
   name: string;
   size: number;
-}
-
-/**
- * The body of an answer, read up to max bytes: one that would be larger stops
- * at once, so that no answer takes more of the memory of the Worker.
- */
-async function readCapped(
-  response: Response,
-  max: number,
-): Promise<Uint8Array> {
-  const chunks: Uint8Array[] = [];
-  let length = 0;
-  const reader = (response.body as ReadableStream<Uint8Array>).getReader();
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
-    }
-    length += value.length;
-    if (length > max) {
-      await reader.cancel();
-      throw new GitHubError(413, `the artifact is larger than ${max} bytes`);
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(length);
-  let at = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, at);
-    at += chunk.length;
-  }
-  return bytes;
 }
 
 /**
@@ -668,7 +637,13 @@ export class GitHub {
     if (!file.ok) {
       throw new GitHubError(file.status, "the storage of the artifact refused");
     }
-    return answered(readCapped(file, max));
+    const zip = await answered(
+      collect((file.body as ReadableStream<Uint8Array>).getReader(), max),
+    );
+    if (zip === null) {
+      throw new GitHubError(413, `the artifact is larger than ${max} bytes`);
+    }
+    return zip;
   }
 
   /** Run the failed jobs of a run again, and the jobs that need them, as a new attempt. */

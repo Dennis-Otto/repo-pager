@@ -59,23 +59,35 @@ export async function hmacHex(secret: string, data: string): Promise<string> {
 }
 
 /**
- * Whether signature, "sha256=" and the HMAC in hexadecimal digits as GitHub sends
- * it in X-Hub-Signature-256, signs data under secret. Web Crypto compares in
- * constant time.
+ * The HMAC that a signature names, "sha256=" and its hexadecimal digits as GitHub
+ * sends it in X-Hub-Signature-256, or null for a header of any other form, which
+ * signs nothing whatever the body says.
  */
-export async function verifySignature(
-  secret: string,
-  data: string,
+export function digestOf(
   signature: string | null,
-): Promise<boolean> {
+): Uint8Array<ArrayBuffer> | null {
   const digest = signature?.startsWith("sha256=")
     ? fromHex(signature.slice(7))
     : null;
-  if (digest === null || digest.byteLength !== 32) {
+  return digest?.byteLength === 32 ? digest : null;
+}
+
+/**
+ * Whether a signature signs data under secret. Web Crypto compares in constant
+ * time.
+ */
+export async function verifySignature(
+  secret: string,
+  data: string | Uint8Array<ArrayBuffer>,
+  signature: string | null,
+): Promise<boolean> {
+  const digest = digestOf(signature);
+  if (digest === null) {
     return false;
   }
   const key = await hmacKey(secret, "verify");
-  return crypto.subtle.verify("HMAC", key, digest, utf8(data));
+  const bytes = typeof data === "string" ? utf8(data) : data;
+  return crypto.subtle.verify("HMAC", key, digest, bytes);
 }
 
 /** The SHA-256 of a text, in hexadecimal digits. */

@@ -4,14 +4,20 @@
  *
  * The handlers of the Worker: the webhook of Telegram at /telegram, that of the
  * GitHub App at /github, the answers of the control repository at /control, and the
- * schedule. The Worker turns away what no route serves, and answers each delivery
- * of GitHub that means nothing itself; the one Durable Object of src/serial.ts runs
- * the rest, one change at a time. Each request proves where it comes from before
- * anything else runs, and no log names a secret or what an issue says.
+ * schedule. The Worker turns away what no route serves and what doesn't prove where
+ * it comes from, and answers each delivery of GitHub that means nothing itself; the
+ * one Durable Object of src/serial.ts runs the rest, one change at a time. No log
+ * names a secret or what an issue says.
  */
 import { describe } from "./context.ts";
 import { limitOf, limitText, tellsNow } from "./limits.ts";
-import { type Delivered, type Route, screen } from "./routes.ts";
+import {
+  admit,
+  type Delivered,
+  type Handled,
+  type Route,
+  screen,
+} from "./routes.ts";
 import { type PagerEnv, readSettings, type Settings } from "./settings.ts";
 import { Telegram } from "./telegram.ts";
 import { texts } from "./texts.ts";
@@ -39,46 +45,73 @@ function serial(env: PagerEnv) {
 }
 
 /**
- * A delivery that means something, in the Durable Object. When the object refuses
- * it, such as over its daily limit, the Worker tells the maintainer itself, once a
- * day as far as it can, and answers 500, so that the schedule has GitHub deliver
- * the event again once the object takes requests.
+ * A request that failed outside a handler that logs its own failures, such as one
+ * that the Durable Object refused. Workers Logs keeps no invocation log
+ * (wrangler.jsonc turns it off), so this line is the only trace of an exception that
+ * would otherwise go uncaught; the 500 is what the runtime would answer anyway, so
+ * that the sender delivers it again, for GitHub through the schedule. When the
+ * object is over its daily limit, the Worker tells the maintainer itself, once a day
+ * as far as it can.
  */
-async function deliver(
+async function failed(
+  settings: Settings,
+  what: string,
+  error: unknown,
+): Promise<Response> {
+  console.error(`${what} failed:`, describe(error));
+  const limit = limitOf(error);
+  if (limit !== null && tellsNow(Date.now())) {
+    try {
+      await new Telegram(settings.telegramToken, settings.chatId, (...call) =>
+        fetch(...call),
+      ).say(limitText(texts(settings.language, settings.timeZone), limit));
+    } catch (untold) {
+      console.error(
+        `The pager couldn't tell of the limit ${limit}:`,
+        describe(untold),
+      );
+    }
+  }
+  return new Response("failed", { status: 500 });
+}
+
+/** A delivery of the GitHub App: answered here, or in the Durable Object when it means something. */
+async function github(
   env: PagerEnv,
   settings: Settings,
-  delivered: Delivered,
+  request: Request,
 ): Promise<Response> {
+  let screened: Response | Delivered;
   try {
-    return await serial(env).deliver(settings, delivered);
+    screened = await screen(settings, request);
   } catch (error) {
-    console.error(`A GitHub ${delivered.event} failed:`, describe(error));
-    const limit = limitOf(error);
-    if (limit !== null && tellsNow(Date.now())) {
-      try {
-        await new Telegram(settings.telegramToken, settings.chatId, (...call) =>
-          fetch(...call),
-        ).say(limitText(texts(settings.language, settings.timeZone), limit));
-      } catch (untold) {
-        console.error(
-          `The pager couldn't tell of the limit ${limit}:`,
-          describe(untold),
-        );
-      }
-    }
-    return new Response("failed", { status: 500 });
+    return failed(settings, "A GitHub delivery", error);
+  }
+  if (screened instanceof Response) {
+    return screened;
+  }
+  try {
+    return await serial(env).deliver(settings, screened);
+  } catch (error) {
+    return failed(settings, `A GitHub ${screened.event}`, error);
   }
 }
 
-/**
- * A request that failed outside a handler that logs its own failures. Workers Logs
- * keeps no invocation log (wrangler.jsonc turns it off), so this line is the only
- * trace of an exception that would otherwise go uncaught; the 500 is what the
- * runtime would answer anyway, so that the sender delivers it again.
- */
-function failed(what: string, error: unknown): Response {
-  console.error(`${what} failed:`, describe(error));
-  return new Response("failed", { status: 500 });
+/** A request of Telegram or of the control repository: turned away here, or handled in the Durable Object. */
+async function handled(
+  env: PagerEnv,
+  settings: Settings,
+  route: Handled,
+  request: Request,
+): Promise<Response> {
+  try {
+    const admitted = await admit(settings, route, request, Date.now());
+    return admitted instanceof Response
+      ? admitted
+      : await serial(env).handle(settings, route, admitted);
+  } catch (error) {
+    return failed(settings, `A request to ${route}`, error);
+  }
 }
 
 export default {
@@ -100,26 +133,10 @@ export default {
     if (settings === null) {
       return new Response("Service Unavailable", { status: 503 });
     }
-    if (url.pathname === "/github") {
-      let screened: Response | Delivered;
-      try {
-        screened = await screen(settings, request);
-      } catch (error) {
-        return failed("A GitHub delivery", error);
-      }
-      return screened instanceof Response
-        ? screened
-        : deliver(env, settings, screened);
-    }
-    try {
-      return await serial(env).handle(
-        settings,
-        url.pathname as Exclude<Route, "/github">,
-        request,
-      );
-    } catch (error) {
-      return failed(`A request to ${url.pathname}`, error);
-    }
+    const route = url.pathname as Route;
+    return route === "/github"
+      ? github(env, settings, request)
+      : handled(env, settings, route, request);
   },
 
   async scheduled(_controller, env, executionContext) {

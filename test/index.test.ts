@@ -14,6 +14,7 @@ import { describe as describeError, makeContext } from "../src/context.ts";
 import { hmacHex } from "../src/crypto.ts";
 import { forget, GitHubError } from "../src/github.ts";
 import worker from "../src/index.ts";
+import { forgetTold } from "../src/limits.ts";
 import { html } from "../src/render.ts";
 import { schedule } from "../src/routes.ts";
 import type { PagerEnv } from "../src/settings.ts";
@@ -83,6 +84,15 @@ async function fromGitHub(
   return post("/github", body, {
     "x-github-event": event,
     "x-hub-signature-256": `sha256=${await hmacHex(secret, body)}`,
+  });
+}
+
+/** A body of the control repository, signed now. */
+async function fromControl(body: string): Promise<Request> {
+  const stamp = String(Math.floor(Date.now() / 1000));
+  return post("/control", body, {
+    "x-pager-timestamp": stamp,
+    "x-pager-signature": `sha256=${await hmacHex("control-secret", `${stamp}.${body}`)}`,
   });
 }
 
@@ -304,6 +314,82 @@ describe("the webhook of GitHub", () => {
   });
 });
 
+describe("a request before its turn", () => {
+  /** A Durable Object that takes nothing: a request that reaches it fails the test. */
+  async function untouched(): Promise<PagerEnv> {
+    const reached = () => {
+      throw new Error("the Durable Object was called");
+    };
+    return {
+      ...(await secrets()),
+      SERIAL: { getByName: () => ({ handle: reached, deliver: reached }) },
+    } as unknown as PagerEnv;
+  }
+
+  it("never reaches the Durable Object without its proof", async () => {
+    const environment = await untouched();
+    const signature = `sha256=${"0".repeat(64)}`;
+    const now = String(Math.floor(Date.now() / 1000));
+    for (const [path, headers] of [
+      ["/telegram", {}],
+      ["/telegram", { "x-telegram-bot-api-secret-token": "guess" }],
+      ["/github", { "x-github-event": "issues" }],
+      ["/github", { "x-hub-signature-256": signature }],
+      ["/control", {}],
+      ["/control", { "x-pager-timestamp": now }],
+      ["/control", { "x-pager-signature": signature }],
+      [
+        "/control",
+        { "x-pager-timestamp": "1", "x-pager-signature": signature },
+      ],
+      [
+        "/control",
+        { "x-pager-timestamp": now, "x-pager-signature": signature },
+      ],
+    ] as [string, Record<string, string>][]) {
+      const response = await call(post(path, "{}", headers), environment);
+      expect(response.status, `${path} ${JSON.stringify(headers)}`).toBe(401);
+    }
+    expect(errors).toEqual([]);
+    const mute = { ...environment, CONTROL_SECRET: "" } as PagerEnv;
+    expect((await call(post("/control", "{}"), mute)).status).toBe(503);
+  });
+
+  it("holds nobody up while its body is on the way", async () => {
+    let end = () => {};
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("{"));
+        end = () => controller.close();
+      },
+    });
+    const { headers } = await fromControl("{}");
+    const waiting = call(
+      new Request("https://pager.example/control", {
+        method: "POST",
+        headers,
+        body,
+      }),
+    );
+    const help = post(
+      "/telegram",
+      JSON.stringify({
+        message: {
+          message_id: 1,
+          chat: { id: CHAT },
+          from: { id: CHAT },
+          text: "/help",
+        },
+      }),
+      { "x-telegram-bot-api-secret-token": "telegram-secret" },
+    );
+    expect((await call(help)).status).toBe(200);
+    expect(net.telegram("sendMessage")).toHaveLength(1);
+    end();
+    expect((await waiting).status).toBe(401);
+  });
+});
+
 describe("one change at a time", () => {
   const repository = {
     full_name: HERE,
@@ -460,13 +546,8 @@ describe("the schedule", () => {
       running,
     );
     await waitOnExecutionContext(running);
-    const body = JSON.stringify({ type: "health" });
-    const stamp = String(Math.floor(Date.now() / 1000));
     const response = await call(
-      post("/control", body, {
-        "x-pager-timestamp": stamp,
-        "x-pager-signature": `sha256=${await hmacHex("control-secret", `${stamp}.${body}`)}`,
-      }),
+      await fromControl(JSON.stringify({ type: "health" })),
     );
     expect(response.status).toBe(200);
     const answer = await response.json<{ schedule: string | null }>();
@@ -521,8 +602,14 @@ describe("a request that fails outside a handler", () => {
 
   it("logs a Durable Object that refuses Telegram or the control repository, and answers 500", async () => {
     const environment = await refusing(limit);
-    expect((await call(post("/telegram", "{}"), environment)).status).toBe(500);
-    expect((await call(post("/control", "{}"), environment)).status).toBe(500);
+    forgetTold();
+    const update = post("/telegram", "{}", {
+      "x-telegram-bot-api-secret-token": "telegram-secret",
+    });
+    expect((await call(update, environment)).status).toBe(500);
+    expect((await call(await fromControl("{}"), environment)).status).toBe(500);
+    // The Worker tells of the limit itself, once a day, whichever route hit it.
+    expect(net.telegram("sendMessage")).toHaveLength(1);
     expect(errors).toEqual([
       "A request to /telegram failed: the daily limit of the free plan of Cloudflare: objects",
       "A request to /control failed: the daily limit of the free plan of Cloudflare: objects",
@@ -530,7 +617,7 @@ describe("a request that fails outside a handler", () => {
   });
 
   it("logs a delivery of GitHub that can't be read, and answers 500", async () => {
-    const request = post("/github", "{}");
+    const request = await fromGitHub("issues", {});
     await request.text();
     expect((await call(request)).status).toBe(500);
     expect(errors).toEqual(["A GitHub delivery failed: TypeError"]);
