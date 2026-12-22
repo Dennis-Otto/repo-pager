@@ -3,21 +3,46 @@
 <!-- Lists inside lists take four spaces here: the website shows fewer as one flat list. -->
 <!-- markdownlint-configure-file { "MD007": { "indent": 4 } } -->
 
-Repo Pager is self-hosted: you run an instance of your own, with your own bot of Telegram, your own Worker on Cloudflare, your own GitHub App, a few secrets and your own private control repository. These steps take about half an hour, on the free plans of Cloudflare and Telegram. Do them in this order: each step needs the one before.
+Repo Pager is self-hosted: you run an instance of your own, with your own bot of Telegram, your own Worker on Cloudflare, your own GitHub App, a few secrets and your own private control repository. It takes about a quarter of an hour with a script that asks you for what it needs, or half an hour by hand, on the free plans of Cloudflare and Telegram.
 
 **You need:**
 
 - an account on GitHub, on Cloudflare and in Telegram;
 - Git, Node 24 and [`gh`](https://cli.github.com), signed in with `gh auth login`, on your computer;
-- a Claude subscription that includes Claude Code, and its command line `claude`, for the drafts, the fixes and the answers to your questions. Without them, set only `PAGER_URL` in step 7: the messages, 🔀 Merge, 🔁 Rerun, ⏰ Later and ✖ Ignore work all the same, and so does the daily check of the pager's health.
+- a Claude subscription that includes Claude Code, and its command line `claude`, for the drafts, the fixes and the answers to your questions. Without them, the script leaves Claude out, and by hand you set only `PAGER_URL` in step 7: the messages, 🔀 Merge, 🔁 Rerun, ⏰ Later and ✖ Ignore work all the same, and so does the daily check of the pager's health.
 
 The secrets of the Worker live in Cloudflare alone, and those of your control repository in that private repository on GitHub.
 
-Run the commands in Git Bash or another shell of Unix, in a checkout of your copy of this repository, after `npm ci --ignore-scripts`. Read a secret with `read -rs`, so that it stays out of the history of the shell.
+**On this page:** [The quick way](#the-quick-way) · [By hand](#by-hand) · [Why there is no shared app](#why-there-is-no-shared-app) · [Your copy](#your-copy) · [1. The bot of Telegram](#1-the-bot-of-telegram) · [2. The Worker on Cloudflare](#2-the-worker-on-cloudflare) · [3. The secrets of the Worker](#3-the-secrets-of-the-worker) · [4. The GitHub App](#4-the-github-app) · [5. The webhook of Telegram](#5-the-webhook-of-telegram) · [6. Try it](#6-try-it) · [7. The control repository](#7-the-control-repository) · [Later on](#later-on) · [Keep your copy current](#keep-your-copy-current)
+
+## The quick way
+
+One script does the steps of this page with you, from a copy of this repository to a pager that answers `/status`. Make your copy, a fork or a repository of your own, then run in a checkout of it, in any shell:
+
+```sh
+npm ci --ignore-scripts
+node scripts/set-up.mjs
+```
+
+It asks for the few things that only you know, one after the other: the name of your Worker, your time zone and your [quiet hours](how-it-works.md#quiet-hours), the token of the bot from @BotFather. With them, it
+
+- writes your values into `wrangler.jsonc`, and makes your private control repository from its template;
+- deploys the Worker, for which Wrangler has you sign in to Cloudflare in the browser;
+- finds your chat id by itself, once you press **Start** in the chat with your bot, and sets the webhook and the commands of the bot;
+- makes the random secrets and stores each secret in Cloudflare and in the control repository, never in a file, in the history of your shell or on the screen;
+- registers the GitHub App, which you confirm on a page of GitHub and then install;
+- offers what is optional, your token for ✅ **Send** and the tokens for Claude, each with the page of GitHub that has its permissions filled in;
+- asks the new pager how it is, and says what is still wrong.
+
+Stop it whenever you like and run it again: it keeps what is there and goes on with what is missing. At the end, commit `wrangler.jsonc`, turn the [workflows of your copy](#your-copy) off, and write how you write into `pager/voice.md` of your control repository.
+
+The rest of this page has the same steps by hand, with what each is for: read a part of it when the script names it, when you want to know what it did, or to do it your own way.
+
+## By hand
+
+Do the steps in this order: each needs the one before. Run the commands in Git Bash or another shell of Unix, in a checkout of your copy of this repository, after `npm ci --ignore-scripts`. Read a secret with `read -rs`, so that it stays out of the history of the shell.
 
 **Run every step in one and the same shell.** The steps keep what the later ones need in variables of the shell: `CONTROL`, your control repository, in [Your control repository](#your-control-repository); `TOKEN`, the token of the bot, in step 1; `WORKER`, the address of the Worker, in step 2; and `WEBHOOK_SECRET` and `CONTROL_SECRET`, the two random secrets, in step 3. A new shell has forgotten them, and a command that needs one stops with what to do: set `CONTROL` and `WORKER` again as their steps do, and read `TOKEN` again as step 1 does. A random secret can't come back, since Cloudflare never shows a secret again: make it anew as step 3 does, as steps 5 and 7 say.
-
-**On this page:** [Why there is no shared app](#why-there-is-no-shared-app) · [Your copy](#your-copy) · [1. The bot of Telegram](#1-the-bot-of-telegram) · [2. The Worker on Cloudflare](#2-the-worker-on-cloudflare) · [3. The secrets of the Worker](#3-the-secrets-of-the-worker) · [4. The GitHub App](#4-the-github-app) · [5. The webhook of Telegram](#5-the-webhook-of-telegram) · [6. Try it](#6-try-it) · [7. The control repository](#7-the-control-repository) · [Later on](#later-on) · [Keep your copy current](#keep-your-copy-current)
 
 ## Why there is no shared app
 

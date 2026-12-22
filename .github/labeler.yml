@@ -32,8 +32,8 @@
       - any-glob-to-any-file:
           - wrangler.jsonc
           - github-app.json
-          - "scripts/{register-app.mjs,app-address.ts,deploy-worker.sh,another-instance.config.ts,check-project.sh}"
-          - "test/{register-app.test.ts,register-app-script.mjs,manifest.test.ts,raw.d.ts}"
+          - "scripts/{register-app.mjs,app-address.ts,set-up.mjs,set-up.ts,deploy-worker.sh,another-instance.config.ts,check-project.sh}"
+          - "test/{register-app.test.ts,register-app-script.mjs,set-up.test.ts,set-up-script.mjs,manifest.test.ts,raw.d.ts}"
           - "docs/{setup,releases}*.md"
 "area: website":
   - changed-files:
