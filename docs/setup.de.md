@@ -23,7 +23,7 @@ Leg eine Kopie dieses Repositorys an: einen Fork oder ein eigenes Repository. `w
 | --- | --- |
 | `name` | Der Name deines Workers, etwa `repo-pager`, den seine Adresse trägt |
 | `kv_namespaces` | Ohne `id`: Die dort nennt den Namensraum der Instanz des Maintainers, und dein erstes Deployment legt deinen eigenen an und schreibt seine Id dorthin |
-| `MAINTAINER_LOGIN` | Dein Konto auf GitHub |
+| `MAINTAINER_LOGIN` | Dein Konto auf GitHub, nur der Name, etwa `octocat`: Mit einem `@` oder einer Adresse beantwortet der Pager keine Anfrage, und sein Protokoll sagt es |
 | `OWNERS` | Leer, oder die Organisationen, deren Repositorys der Pager auch beobachtet, durch Kommas getrennt, etwa `octo-org`: Lies zuerst [Repositorys einer Organisation](#repositorys-einer-organisation) |
 | `CONTROL_REPOSITORY` | Dein privates Steuer-Repository, das du unten anlegst und in Schritt 7 einrichtest, etwa `octocat/repo-pager-control` |
 | `LANGUAGE` | `de` für Deutsch, `en` oder leer für Englisch |

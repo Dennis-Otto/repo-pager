@@ -1401,6 +1401,11 @@ describe("each signal applied twice", () => {
       [contribution],
       { ...at, type: "contribution-done", number: 12, reason: "closed" },
     ],
+    [
+      "edited",
+      [contribution],
+      { ...at, type: "edited", number: 12, title: "New", time: START },
+    ],
     ["failing", [], failing("bot:1")],
     [
       "still-failing",
@@ -1511,6 +1516,11 @@ describe("each signal applied twice", () => {
       { ...at, type: "release-merged", number: 30 },
     ],
     [
+      "release-closed",
+      [release],
+      { ...at, type: "release-closed", number: 30 },
+    ],
+    [
       "release-published",
       [release, { ...at, type: "release-merged", number: 30 }],
       { ...at, type: "release-published", tag: "v1.2.3" },
@@ -1555,6 +1565,7 @@ describe("each signal applied twice", () => {
       comment: true,
       activity: true,
       "contribution-done": true,
+      edited: true,
       failing: true,
       "still-failing": true,
       recovered: true,
@@ -1565,6 +1576,7 @@ describe("each signal applied twice", () => {
       "release-check": true,
       "release-updated": true,
       "release-merged": true,
+      "release-closed": true,
       "release-published": true,
       pictures: true,
       "pull-closed": true,

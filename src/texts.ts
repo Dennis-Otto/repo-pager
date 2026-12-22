@@ -118,7 +118,7 @@ const en = {
     "⚠️ <b>Breaking changes</b>: read the notes before you merge.",
   "message.ready": 'Every check is green, and "Merge" publishes it.',
   "message.published": "✅ Published.",
-  "message.back": "⏰ Back in {hours} h.",
+  "message.back": "⏰ Back on {time}.",
   "message.pictures.one":
     "🖼 <b>1 picture looks different</b> in {repo} at {sha}: {link}",
   "message.pictures.many":
@@ -243,7 +243,8 @@ const en = {
   "note.closedOnGitHub": "Closed on GitHub.",
   "note.advisoryDue":
     "⏰ Still in triage on GitHub: acknowledge it by {date}, as SECURITY.md promises.",
-  "note.discussionDeleted": "Deleted on GitHub.",
+  "note.deletedOnGitHub": "Deleted on GitHub.",
+  "note.transferred": "Moved to another repository on GitHub.",
   "note.ownDraft":
     "✏️ A new comment came, and your own text stays the draft: send it, or edit it for the new comment.",
   "note.merged": "🔀 Merged.",
@@ -557,7 +558,7 @@ const de: Catalog = {
     "⚠️ <b>Inkompatible Änderungen</b>: lies die Versionshinweise, bevor du mergst.",
   "message.ready": "Alle Checks sind grün, und „Mergen“ veröffentlicht es.",
   "message.published": "✅ Veröffentlicht.",
-  "message.back": "⏰ Zurück in {hours} Std.",
+  "message.back": "⏰ Zurück am {time}.",
   "message.pictures.one":
     "🖼 <b>1 Bild sieht anders aus</b> in {repo} bei {sha}: {link}",
   "message.pictures.many":
@@ -692,7 +693,8 @@ const de: Catalog = {
   "note.closedOnGitHub": "Auf GitHub geschlossen.",
   "note.advisoryDue":
     "⏰ Auf GitHub noch in der Triage: Bestätige sie bis {date}, wie SECURITY.md verspricht.",
-  "note.discussionDeleted": "Auf GitHub gelöscht.",
+  "note.deletedOnGitHub": "Auf GitHub gelöscht.",
+  "note.transferred": "Auf GitHub in ein anderes Repository verschoben.",
   "note.ownDraft":
     "✏️ Ein neuer Kommentar kam, und dein eigener Text bleibt der Entwurf: Sende ihn, oder bearbeite ihn für den neuen Kommentar.",
   "note.merged": "🔀 Gemergt.",

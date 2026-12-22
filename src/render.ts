@@ -500,11 +500,11 @@ function decisionText(item: Decision, t: Texts): string {
  */
 export function render(item: Item, now: number, t: Texts): string {
   const state = named(item.state) ? t(`state.${item.state}`) : null;
-  let back: string | null = null;
-  if (item.snoozedUntil !== null && item.snoozedUntil > now) {
-    const hours = Math.max(1, Math.round((item.snoozedUntil - now) / 3600000));
-    back = t("message.back", { hours });
-  }
+  // The moment, not the hours until it: the message stays as it is until then.
+  const back =
+    item.snoozedUntil !== null && item.snoozedUntil > now
+      ? t("message.back", { time: t.time(item.snoozedUntil) })
+      : null;
   const compose = (room: number, note: string | null) =>
     [body(item, t, room), state, note, back]
       .filter((line) => line !== null)

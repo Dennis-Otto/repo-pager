@@ -23,7 +23,7 @@ Make a copy of this repository: a fork, or a repository of your own. `wrangler.j
 | --- | --- |
 | `name` | The name of your Worker, such as `repo-pager`, which its address takes |
 | `kv_namespaces` | No `id`: the one there names the namespace of the maintainer's instance, and your first deployment creates your own and writes its id there |
-| `MAINTAINER_LOGIN` | Your account on GitHub |
+| `MAINTAINER_LOGIN` | Your account on GitHub, the name alone, such as `octocat`: with an `@` or an address, the pager answers no request and its log says so |
 | `OWNERS` | Empty, or the organizations whose repositories the pager watches as well, separated by commas, such as `octo-org`: read [Repositories of an organization](#repositories-of-an-organization) first |
 | `CONTROL_REPOSITORY` | Your private control repository, which you create below and set up in step 7, such as `octocat/repo-pager-control` |
 | `LANGUAGE` | `de` for German, `en` or empty for English |

@@ -170,6 +170,8 @@ describe("the report of a visual check", () => {
           { path: "../secret.png", status: "new", share: null },
           { path: "a.png", status: 1, share: 0 },
           { path: "a.png", status: "renamed", share: 0 },
+          // A name that every object of JavaScript has is no status either.
+          { path: "a.png", status: "constructor", share: 0 },
           { path: "a.png", status: "changed", share: 2 },
           { path: "a.png", status: "changed", share: -1 },
           { path: "a.png", status: "changed", share: "half" },
@@ -1421,6 +1423,33 @@ describe("the pictures of a pull request", () => {
     });
   });
 
+  it("send no second album when a push takes the branch back to the head of the first", async () => {
+    const w = await withArtifact(await artifact(changes));
+    await apply(w.context, signal());
+    const head = (sha: string) =>
+      w.net.on("GET", `/repos/${REPO}/pulls/8`, () =>
+        json({
+          state: "open",
+          title: "Make it blue",
+          user: { login: "Dennis-Otto" },
+          head: { sha, repo: { full_name: REPO } },
+        }),
+      );
+    head("newer");
+    await apply(w.context, signal("newer"));
+    head(SHA);
+    expect(await apply(w.context, signal())).toBe("pictures shown anew");
+    // The album below is the one of this head again, and the message says so.
+    const text = w.net.telegram("editMessageText").at(-1)?.body.text;
+    expect(text).toContain("📸 The album below: 3 of 4.");
+    expect(w.net.telegram("sendMediaGroup")).toHaveLength(1);
+    expect(await stored(w, keys.pictures(REPO, 8))).toMatchObject({
+      sha: SHA,
+      album: SHA,
+      shown: 3,
+    });
+  });
+
   it("go with their album into a new topic when the maintainer deleted theirs", async () => {
     const w = await withArtifact(await artifact(changes));
     await apply(w.context, signal());
@@ -1986,26 +2015,41 @@ describe("few pictures that say something", () => {
 });
 
 describe("the pictures of a release", () => {
-  async function withRelease(state: Release["state"] = "ready") {
+  /** The release 1.2.0 of the pull request #8, in its topic 800, as message 7. */
+  const releaseOf = async (
+    state: Release["state"] = "ready",
+  ): Promise<Release> => ({
+    id: await itemId(keys.release(REPO)),
+    repo: REPO,
+    installation: 9,
+    messageId: 7,
+    note: null,
+    snoozedUntil: null,
+    topic: { thread: 800, name: "📦 demo 1.2.0" },
+    kind: "release",
+    state,
+    number: 8,
+    version: "1.2.0",
+    sha: SHA,
+    url: `https://github.com/${REPO}/pull/8`,
+  });
+
+  async function withRelease(state?: Release["state"]) {
     const w = await withArtifact(await artifact(changes));
-    const release: Release = {
-      id: await itemId(keys.release(REPO)),
-      repo: REPO,
-      installation: 9,
-      messageId: 7,
-      note: null,
-      snoozedUntil: null,
-      topic: { thread: 800, name: "📦 demo 1.2.0" },
-      kind: "release",
-      state,
-      number: 8,
-      version: "1.2.0",
-      sha: SHA,
-      url: `https://github.com/${REPO}/pull/8`,
-    };
-    await w.context.store.put(release);
+    await w.context.store.put(await releaseOf(state));
     return w;
   }
+
+  /** The release pull request at a later head. */
+  const at = (w: World, sha: string) =>
+    w.net.on("GET", `/repos/${REPO}/pulls/8`, () =>
+      json({
+        state: "open",
+        title: "chore: release 1.2.0",
+        user: { login: "release[bot]", type: "Bot" },
+        head: { sha, repo: { full_name: REPO } },
+      }),
+    );
 
   it("go into its topic, below a message of their own, once per head", async () => {
     const w = await withRelease();
@@ -2029,6 +2073,71 @@ describe("the pictures of a release", () => {
     });
     expect(await stored(w, keys.pictures(REPO, 8))).toBeNull();
     expect(await apply(w.context, signal())).toBe("pictures shown already");
+  });
+
+  it("stay in their own thing when their check passed before the release was ready, and end with its pull request", async () => {
+    for (const type of ["release-merged", "release-closed"] as const) {
+      const w = await withArtifact(await artifact(changes));
+      expect(await apply(w.context, signal())).toBe("pictures shown");
+      // The other checks passed since, and the release is ready.
+      await w.context.store.put(await releaseOf());
+      // A newer head edits the one message that its pictures have, and sends no
+      // second one below the release.
+      at(w, "newer");
+      expect(await apply(w.context, signal("newer"))).toBe(
+        "pictures shown anew",
+      );
+      expect(w.net.telegram("sendMessage")).toHaveLength(1);
+      expect(w.net.telegram("editMessageText")[0]?.body.message_id).toBe(100);
+      expect(await stored(w, keys.release(REPO))).not.toHaveProperty(
+        "pictures",
+      );
+      const merged = type === "release-merged";
+      expect(
+        await apply(w.context, {
+          repo: REPO,
+          installation: 9,
+          type,
+          number: 8,
+        }),
+      ).toBe(`release ${merged ? "merged" : "closed"}, pictures done`);
+      expect(await stored(w, keys.pictures(REPO, 8))).toMatchObject({
+        state: "done",
+        note: merged ? "🔀 Merged." : "Closed without a merge.",
+      });
+      expect(await stored(w, keys.release(REPO))).toMatchObject({
+        state: merged ? "merged" : "done",
+      });
+    }
+  });
+
+  it("stop with the Ignore of their own thing also once the release is ready", async () => {
+    const w = await withArtifact(await artifact(changes));
+    await apply(w.context, signal());
+    const own = (await stored(w, keys.pictures(REPO, 8))) as Pictures;
+    await w.context.store.put({ ...own, state: "ignored" });
+    await w.context.store.put(await releaseOf());
+    at(w, "newer");
+    expect(await apply(w.context, signal("newer"))).toBe("pictures ignored");
+  });
+
+  it("end with the pull request of a release that was never ready, and go with the release once it is", async () => {
+    const w = await withArtifact(await artifact(changes));
+    await apply(w.context, signal());
+    expect(
+      await apply(w.context, {
+        repo: REPO,
+        installation: 9,
+        type: "release-closed",
+        number: 8,
+      }),
+    ).toBe("no release shown, pictures done");
+    // Its pull request is open again, and the release ready.
+    await w.context.store.put(await releaseOf());
+    at(w, "newer");
+    expect(await apply(w.context, signal("newer"))).toBe(
+      "pictures shown with the release",
+    );
   });
 
   it("go into a new topic when the maintainer deleted its own, below the release's message anew", async () => {

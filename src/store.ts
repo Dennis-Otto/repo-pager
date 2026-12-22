@@ -174,6 +174,18 @@ export interface Contribution extends Base {
    * each kind that the thing showed, so that the same event twice changes nothing.
    */
   activities?: Partial<Record<Activity, string>>;
+  /**
+   * When the newest comment or activity that the thing showed happened on GitHub,
+   * in milliseconds since 1970: an end from before it, such as a reply of the
+   * maintainer whose event GitHub delivered again, doesn't end the thing. None
+   * while GitHub named no such time, and in a record from before it.
+   */
+  newsAt?: number;
+  /**
+   * When GitHub changed the title or the text that the thing shows, in milliseconds
+   * since 1970, so that an older edit, which GitHub delivers late, changes nothing.
+   */
+  editedAt?: number;
 }
 
 /** The newest id of each kind of comment, by the field of the draft that names it. */
@@ -263,7 +275,15 @@ export interface Alert extends Base {
 /** The release pull request of a repository. */
 export interface Release extends Base {
   kind: "release";
-  state: "ready" | "updating" | "merging" | "merged" | "published" | "ignored";
+  /** done: its pull request was closed without a merge. */
+  state:
+    | "ready"
+    | "updating"
+    | "merging"
+    | "merged"
+    | "published"
+    | "done"
+    | "ignored";
   number: number;
   version: string;
   sha: string;

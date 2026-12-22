@@ -142,7 +142,7 @@ describe("buttons", () => {
       [ID],
     );
     expect(w.net.telegram("editMessageText")[0]?.body.text).toContain(
-      "⏰ Back in 4 h.",
+      "⏰ Back on 2026-11-04 at 12:00 UTC.",
     );
   });
 

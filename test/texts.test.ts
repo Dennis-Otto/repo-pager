@@ -93,7 +93,9 @@ describe("the texts", () => {
     expect(t("entry.bot", { title: "{title} costs $& and $1" })).toBe(
       "A bot fails: {title} costs $& and $1",
     );
-    expect(t("message.back", { hours: 3 })).toBe("⏰ Back in 3 h.");
+    expect(t("message.back", { time: "2026-11-04 at 12:00 UTC" })).toBe(
+      "⏰ Back on 2026-11-04 at 12:00 UTC.",
+    );
     expect(t.phrase({ key: "blocker.draft" })).toBe("it is a draft");
     expect(t.phrase({ key: "blocker.base", values: { branch: "main" } })).toBe(
       "it doesn't go into main",
@@ -250,7 +252,7 @@ describe("the pager in German", () => {
     await w.context.store.put(issue());
     expect(await press(w, `later:${ID}`)).toBe("Zurück in 4 Std.");
     expect(w.net.telegram("editMessageText")[0]?.body.text).toContain(
-      "⏰ Zurück in 4 Std.",
+      "⏰ Zurück am 04.11.2026 um 12:00 UTC.",
     );
     expect(await press(w, `send:${ID}:1`)).toBe("Der Knopf ist veraltet.");
     expect(await press(w, "nonsense")).toBe("Diesen Knopf kenne ich nicht.");
