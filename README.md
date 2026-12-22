@@ -42,14 +42,14 @@ It never writes to say that all is well. [What counts][what counts] has every ru
 - 🔀 **Merge** publishes a green release, and 🔁 **Rerun** runs the failed jobs again.
 - ✍️ **Draft a reply** has Claude write one in your voice. ✅ **Send** posts it exactly as shown, and ✏️ **Edit** makes it yours first.
 - 🛠 **Start fix** has Claude read the logs and open a pull request with the fix.
-- ⏰ **Later** brings the message back after four hours, ✖ **Ignore** closes it, and ↩️ **Bring back** opens it again.
+- ⏰ **Later** brings the message back after four hours, in the morning or in a week, ✖ **Ignore** closes it, and ↩️ **Bring back** opens it again.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/chat-contribution-en.dark.png">
   <img src="docs/images/screenshots/chat-contribution-en.png" alt="A new issue in the topic of its contribution: sam-lee reports that the sync of paperless-sync stops when a tag has a slash, quoted in the message, with the buttons Draft a reply, Assistant again, Later and Ignore. A minute after Draft a reply, the same message, edited, shows the draft of a reply in the maintainer's voice, with the buttons Send, Edit, Later and Ignore">
 </picture>
 
-Any other text to the bot is a question to Claude: *why?* in the topic of a failed workflow is enough. An answer that proposes an action comes with one ✅ **Confirm** button. `/open` lists what still waits for you, and `/status` says how the pager is.
+Any other text to the bot is a question to Claude: *why?* in the topic of a failed workflow is enough. An answer that proposes an action comes with one ✅ **Confirm** button. `/open` lists what still waits for you, `/clear` deletes the topics of what is done, and `/status` says how the pager is.
 
 ## How it works
 

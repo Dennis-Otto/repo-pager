@@ -14,7 +14,7 @@ As many things come again as the calls of a run allow, ten each, and the rest wa
   <img src="images/diagrams/how-the-pager-works.svg" alt="How the pager works: GitHub sends the events of the GitHub App to the Worker on Cloudflare, signed with the secret of its webhook. The rules decide what needs the maintainer; everything else ends there. What counts becomes one message in Telegram, edited in place as it changes, with buttons. A button runs an action of the allowlist on GitHub, such as merging a green release. Drafts, fixes and free text go to the workflow of the private control repository, which runs Claude Code with the maintainer's subscription and sends its answer back, signed, as a draft, a note or a proposal that a button has to approve.">
 </picture>
 
-**On this page:** [What counts](#what-counts) · [The notes of a release in your language](#the-notes-of-a-release-in-your-language) · [The buttons](#the-buttons) · [A workflow that fails on main](#a-workflow-that-fails-on-main) · [A discussion](#a-discussion) · [A comment on an issue or a pull request](#a-comment-on-an-issue-or-a-pull-request) · [New commits, a reopen and ready for review](#new-commits-a-reopen-and-ready-for-review) · [The pictures of a visual change](#the-pictures-of-a-visual-change) · [A vulnerability report and a leaked secret](#a-vulnerability-report-and-a-leaked-secret) · [The control repository](#the-control-repository) · [Questions and reports of your agents](#questions-and-reports-of-your-agents) · [The reaction on a text](#the-reaction-on-a-text) · [A topic per thing](#a-topic-per-thing) · [The thread of an answer](#the-thread-of-an-answer) · [Texts and languages](#texts-and-languages) · [When an event fails](#when-an-event-fails) · [When the pager breaks](#when-the-pager-breaks) · [/open in the chat](#open-in-the-chat) · [Quiet hours](#quiet-hours) · [State](#state)
+**On this page:** [What counts](#what-counts) · [The notes of a release in your language](#the-notes-of-a-release-in-your-language) · [The buttons](#the-buttons) · [A workflow that fails on main](#a-workflow-that-fails-on-main) · [A discussion](#a-discussion) · [A comment on an issue or a pull request](#a-comment-on-an-issue-or-a-pull-request) · [New commits, a reopen and ready for review](#new-commits-a-reopen-and-ready-for-review) · [The pictures of a visual change](#the-pictures-of-a-visual-change) · [A vulnerability report and a leaked secret](#a-vulnerability-report-and-a-leaked-secret) · [The control repository](#the-control-repository) · [Questions and reports of your agents](#questions-and-reports-of-your-agents) · [The reaction on a text](#the-reaction-on-a-text) · [A topic per thing](#a-topic-per-thing) · [The thread of an answer](#the-thread-of-an-answer) · [Texts and languages](#texts-and-languages) · [When an event fails](#when-an-event-fails) · [When the pager breaks](#when-the-pager-breaks) · [/open in the chat](#open-in-the-chat) · [/clear in the chat](#clear-in-the-chat) · [Quiet hours](#quiet-hours) · [State](#state)
 
 ## What counts
 
@@ -154,6 +154,8 @@ The repositories write their changelogs in English, and GitHub keeps them so. A 
 - **Every thing that is done: closed, a merged release, a reminder that is renewed, an answered question**, *done*: 🗑 Delete topic
 - **[Report of a run](#questions-and-reports-of-your-agents) in its topic**, *done from the start*: 🗑 Delete topic
 
+A thing that ⏰ Later put aside offers two more buttons until it comes back, ⏰ In the morning and ⏰ In a week.
+
 A new comment of someone else opens a contribution that was *sent* or *done* again: an issue or a pull request with the buttons of *new*, a discussion with its draft at once (*drafting*). Claude can't fix two kinds of entries of an alarm: an event of GitHub that fails and the upload of the social preview.
 
 - **🔀 Merge** asks GitHub for the pull request again and squash-merges it only at the head that the message showed, while it is still clean; a changed release goes back to waiting for its checks. While GitHub works out whether it can merge, the press waits a few seconds and asks again, and one that can't merge says why: a check that isn't green, a branch that is behind, or a conflict.
@@ -168,7 +170,9 @@ A new comment of someone else opens a contribution that was *sent* or *done* aga
 - **✍️ Draft a reply** and **🛠 Start fix** send the thing to the control repository, whose answer comes back as below.
     - Each is a run of Claude with the maintainer's subscription, which counts against its weekly limit, and the answer names its model, its effort and its tokens; a fix that finds an outage of GitHub or of a download in the logs, such as a 504, a timeout or `error connecting to api.github.com`, changes nothing and proposes 🔁 **Rerun** with one ✅ **Confirm** button; a job that fails brings its button back, and so does a job that sent no answer within the hour: the schedule gives its thing the buttons back once, as a new message with the note *⌛ No answer from the control repository*.
 - **One button per option** answers the [question of an agent](#questions-and-reports-of-your-agents) and saves the answer; a text in its topic answers it in the maintainer's own words.
-- **⏰ Later** brings the thing back as a new message after `LATER_HOURS`, unless it ends before: a thing that GitHub ends meanwhile, such as an issue closed there, an alarm whose last entry passed or a release merged on GitHub, forgets its Later, so its message promises no return and nothing comes back; a release that an update takes back to ready keeps it. Until then, the message says when it comes back, in the time zone of `TIME_ZONE`: *⏰ Back on 2026-11-04 at 12:00 UTC.* **✖ Ignore** closes it, and an ignored workflow stays quiet until a run of it passes.
+- **⏰ Later** brings the thing back as a new message after `LATER_HOURS`, unless it ends before: a thing that GitHub ends meanwhile, such as an issue closed there, an alarm whose last entry passed or a release merged on GitHub, forgets its Later, so its message promises no return and nothing comes back; a release that an update takes back to ready keeps it. Until then, the message says when it comes back, in the time zone of `TIME_ZONE`: *⏰ Back on 2026-11-04 at 12:00 UTC.*
+    - Once pressed, it offers other moments below the buttons ([decision 0356](decisions/0356-later-offers-other-moments-once-pressed-and-clear-asks-first.md)): ⏰ **In the morning**, the next one, which is the end of your [quiet hours](#quiet-hours) if they end between 4:00 and 12:00, or 8:00, and ⏰ **In a week**, that morning a week later. At night it is the morning ahead, and in the three hours before one the next. ⏰ Later itself brings back its hours.
+- **✖ Ignore** closes it, and an ignored workflow stays quiet until a run of it passes.
 - **↩️ Bring back** is the button of an ignored thing, beside 🗑 Delete topic, for a press of ✖ Ignore that slipped or an issue that turned out to matter ([decision 0028](decisions/0028-an-ignored-thing-comes-back-with-a-button.md)).
     - It opens the thing again, in place, in the state that ✖ Ignore closed it in, with its buttons, a topic without ✅ and a record that no longer expires.
     - A thing that waited for a job of the control repository or for a rerun comes back with the button that starts one, ✍️ Draft a reply, 🛠 Start fix or 🔁 Rerun, since an ignored thing takes no answer of a job; a draft that a job sends after all is shown.
@@ -189,6 +193,11 @@ A new comment of someone else opens a contribution that was *sent* or *done* aga
 - **Every press gets an answer.** A press whose handling fails unexpectedly, such as when Telegram refuses the change of the message before GitHub was asked, Workers KV fails or GitHub can't be reached, gets the alert *😢 The pager failed on this press, and whether it acted is uncertain*, instead of a button that shows its loading state until Telegram gives up; look at the thing on GitHub, then press again.
     - The error goes to the log of the Worker, as before.
     - A press that GitHub gives no answer to before the deadline of its call gets *⏳ GitHub gave no answer in time, and whether it acted is uncertain* in the same way, and so does an answer written to an agent's question, or a request for a draft, that GitHub gives no answer to: neither says that GitHub refused it, because it may have landed.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-later-en.dark.png">
+  <img src="images/screenshots/chat-later-en.png" alt="The message of a new issue in its topic, and the same message after a press of Later: it says Back on 2026-11-04 at 12:32 UTC, and below the buttons Draft a reply, Assistant again, Later and Ignore it has two more, In the morning and In a week">
+</picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-alarm-en.dark.png">
@@ -775,6 +784,23 @@ The topics of the chat are its overview, and a done or ignored thing keeps its t
 A thing that offers no button, such as a workflow whose rerun of *After the checks* may still pass or a release that merges, waits for GitHub, not for the maintainer, and stays out, as do done and ignored things. With nothing open it says so in one line, and a list too long for one message counts the rest in its last line.
 
 It costs one list of Workers KV, which leaves out every closed record by its time of expiration, and one read per open thing, which a command of the maintainer asks for rarely enough for the free plan. It acts on nothing and sends nothing to the control repository, and its answer goes into the thread that the question came from: like `/status`, it is the answer to a question, not a message that all is well.
+
+## /clear in the chat
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-clear-en.dark.png">
+  <img src="images/screenshots/chat-clear-en.png" alt="The answer of Repo Pager to /clear: Done things that still have a topic: 9, the question whether to delete their topics with every message in them, that those of ignored things go too and that what still waits stays, and one button, Delete them">
+</picture>
+
+🗑 Delete topic takes one topic, so after a day of releases or some days away the list of topics means as many presses. `/clear` answers with how many done things still have a topic and one button, 🗑 **Delete them**, whose press deletes those topics with every message, as 🗑 does (`src/clear.ts`, [decision 0356](decisions/0356-later-offers-other-moments-once-pressed-and-clear-asks-first.md)).
+
+- **It asks first,** since the menu of Telegram sends a command at a tap, and a topic that is gone doesn't come back.
+- **It takes** the topics of done and of ignored things and those of the earlier versions of a release, the longest done first. A thing that still waits for you keeps its topic, one put aside with ⏰ Later too, and so does one that opened again since the question.
+- **At most 20 topics a press:** the message then says how many went, and has the button again while some are left. A refusal of Telegram, such as after many calls at once, ends the run there and keeps the rest.
+
+It costs a list of Workers KV for the question and one for the press, and a read and a write for each thing. Where `DONE_TOPIC_HOURS` is set, the schedule takes the topics by itself, and `/clear` only sooner.
+
+The menu of Telegram has `/clear`, `/open`, `/status` and `/help`, in the language of the pager: the schedule registers them once for each list, for your chat alone (`src/commands.ts`).
 
 ## Quiet hours
 

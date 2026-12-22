@@ -52,12 +52,15 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `pager.ts`: What a signal does to the things: one message per thing, edited in place, and a new message, which notifies, only when something new needs the maintainer.
 - `buttons.ts`: The allowlist: which buttons each kind of thing offers in each of its states.
 - `actions.ts`: What each button of the allowlist does; it checks again what it acts on, such as the head of a release pull request.
+- `later.ts`: When ⏰ Later brings a thing back: after its hours, in the morning or in a week.
 - `topics.ts`: One topic of the chat per thing, opened, renamed and marked ✅ when its thing is done.
 - `pictures.ts`, `zip.ts`: The pictures of a visual change from the artifacts of its check, and a reader of ZIP files that checks every length and refuses what it doesn't know.
 - `translations.ts`: The notes of a release in the language of the pager: its headings from the catalog, its items from the control repository, each line checked.
 - `health.ts`, `status.ts`: The health of the pager, which the control repository asks for once a day, and the same in words for `/status`.
 - `version.ts`: The version that runs, and the release of the pager that didn't go live yet.
 - `open.ts`: The answer to `/open`: each thing that still waits for the maintainer; and, after the quiet hours, those that came in them.
+- `clear.ts`: The answer to `/clear` and its button, which deletes the topics of everything that is done.
+- `commands.ts`: The commands in the menu of Telegram, which the schedule registers.
 - `quiet-hours.ts`: The hours of `QUIET_HOURS`, in which every message comes silently, and the note of what came in them.
 - `usage.ts`: The line under an answer of Claude that names the models, the effort and the tokens of its run.
 - `render.ts`, `texts.ts`: The text of each message in the HTML of Telegram, with everything from GitHub escaped, and the catalog of every text in English and German.

@@ -235,17 +235,11 @@ export async function refresh(
   item: Item,
   message: number,
 ): Promise<void> {
-  try {
-    await context.telegram.edit(
-      message,
-      render(item, context.now(), context.t),
-      keyboard(item, context.t),
-    );
-  } catch (error) {
-    if (!(error instanceof TelegramError)) {
-      throw error;
-    }
-  }
+  await context.telegram.amend(
+    message,
+    render(item, context.now(), context.t),
+    keyboard(item, context.t),
+  );
 }
 
 /**
@@ -1691,11 +1685,17 @@ async function releaseCheck(
 }
 
 /**
+ * The most topics of its earlier versions that a release keeps, the newest: where
+ * the instance keeps its done topics, only /clear and 🗑 Delete topic take them.
+ */
+export const MAX_FORMERS = 50;
+
+/**
  * The topics of the earlier versions of a release that its new record keeps until
- * the schedule deleted them (clearTopics() of src/schedule.ts): those that the
- * record before kept, and, when a new version follows one that is done, such as
- * published, the topic of that one, which no record would know any more. An
- * instance that keeps its done topics keeps them without the record.
+ * the schedule (clearTopics() of src/schedule.ts) or /clear (src/clear.ts) deleted
+ * them: those that the record before kept, and, when a new version follows one that
+ * is done, such as published, the topic of that one, which no record would know any
+ * more.
  */
 function formerTopics(
   context: Context,
@@ -1707,10 +1707,10 @@ function formerTopics(
   }
   const formers = [...(known.formers ?? [])];
   const thread = known.topic?.thread;
-  if (follows && thread !== undefined && context.store.clearAfter !== null) {
+  if (follows && thread !== undefined) {
     formers.push({ thread, doneAt: known.doneAt ?? context.now() });
   }
-  return formers;
+  return formers.slice(-MAX_FORMERS);
 }
 
 async function releaseState(

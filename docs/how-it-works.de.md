@@ -14,7 +14,7 @@ Es kommen so viele Sachen wieder, wie die Aufrufe eines Laufs erlauben, zehn fü
   <img src="images/diagrams/how-the-pager-works.de.svg" alt="So arbeitet der Pager: GitHub schickt die Ereignisse der GitHub-App an den Worker auf Cloudflare, signiert mit dem Geheimnis ihres Webhooks. Die Regeln entscheiden, was der Maintainer braucht; alles andere endet dort. Was zählt, wird eine Nachricht in Telegram, die sich an Ort und Stelle ändert, mit Knöpfen. Ein Knopf führt eine Aktion der Positivliste auf GitHub aus, etwa das Mergen eines grünen Releases. Entwürfe, Fixes und freier Text gehen an den Workflow des privaten Steuer-Repositorys, der Claude Code mit dem Abo des Maintainers ausführt und seine Antwort signiert zurückschickt, als Entwurf, Notiz oder Vorschlag, die ein Knopf freigeben muss.">
 </picture>
 
-**Auf dieser Seite:** [Was zählt](#was-zählt) · [Die Versionshinweise in deiner Sprache](#die-versionshinweise-in-deiner-sprache) · [Die Knöpfe](#die-knöpfe) · [Ein Workflow, der auf main scheitert](#ein-workflow-der-auf-main-scheitert) · [Eine Diskussion](#eine-diskussion) · [Ein Kommentar zu einem Issue oder Pull Request](#ein-kommentar-zu-einem-issue-oder-pull-request) · [Neue Commits, wieder offen und bereit zum Review](#neue-commits-wieder-offen-und-bereit-zum-review) · [Die Bilder einer sichtbaren Änderung](#die-bilder-einer-sichtbaren-änderung) · [Eine vertrauliche Meldung und ein geleaktes Secret](#eine-vertrauliche-meldung-und-ein-geleaktes-secret) · [Das Steuer-Repository](#das-steuer-repository) · [Fragen und Berichte deiner Agenten](#fragen-und-berichte-deiner-agenten) · [Die Reaktion auf einen Text](#die-reaktion-auf-einen-text) · [Ein Thema pro Sache](#ein-thema-pro-sache) · [Der Thread einer Antwort](#der-thread-einer-antwort) · [Texte und Sprachen](#texte-und-sprachen) · [Wenn ein Ereignis scheitert](#wenn-ein-ereignis-scheitert) · [Wenn der Pager kaputtgeht](#wenn-der-pager-kaputtgeht) · [/open im Chat](#open-im-chat) · [Ruhezeiten](#ruhezeiten) · [Zustand](#zustand)
+**Auf dieser Seite:** [Was zählt](#was-zählt) · [Die Versionshinweise in deiner Sprache](#die-versionshinweise-in-deiner-sprache) · [Die Knöpfe](#die-knöpfe) · [Ein Workflow, der auf main scheitert](#ein-workflow-der-auf-main-scheitert) · [Eine Diskussion](#eine-diskussion) · [Ein Kommentar zu einem Issue oder Pull Request](#ein-kommentar-zu-einem-issue-oder-pull-request) · [Neue Commits, wieder offen und bereit zum Review](#neue-commits-wieder-offen-und-bereit-zum-review) · [Die Bilder einer sichtbaren Änderung](#die-bilder-einer-sichtbaren-änderung) · [Eine vertrauliche Meldung und ein geleaktes Secret](#eine-vertrauliche-meldung-und-ein-geleaktes-secret) · [Das Steuer-Repository](#das-steuer-repository) · [Fragen und Berichte deiner Agenten](#fragen-und-berichte-deiner-agenten) · [Die Reaktion auf einen Text](#die-reaktion-auf-einen-text) · [Ein Thema pro Sache](#ein-thema-pro-sache) · [Der Thread einer Antwort](#der-thread-einer-antwort) · [Texte und Sprachen](#texte-und-sprachen) · [Wenn ein Ereignis scheitert](#wenn-ein-ereignis-scheitert) · [Wenn der Pager kaputtgeht](#wenn-der-pager-kaputtgeht) · [/open im Chat](#open-im-chat) · [/clear im Chat](#clear-im-chat) · [Ruhezeiten](#ruhezeiten) · [Zustand](#zustand)
 
 ## Was zählt
 
@@ -154,6 +154,8 @@ Die Repositorys schreiben ihre Changelogs auf Englisch, und GitHub behält sie s
 - **Jede Sache, die erledigt ist: geschlossen, ein gemergtes Release, eine erneuerte Erinnerung, eine beantwortete Frage**, *done*: 🗑 Thema löschen
 - **[Bericht eines Laufs](#fragen-und-berichte-deiner-agenten) in seinem Thema**, *von Anfang an done*: 🗑 Thema löschen
 
+Eine Sache, die ⏰ Später beiseitegelegt hat, bietet bis zu ihrer Rückkehr zwei weitere Knöpfe an, ⏰ Morgen früh und ⏰ In einer Woche.
+
 Ein neuer Kommentar von jemand anderem öffnet einen Beitrag, der *sent* oder *done* ist, wieder: ein Issue oder einen Pull Request mit den Knöpfen von *new*, eine Diskussion gleich mit ihrem Entwurf (*drafting*). Zwei Arten von Einträgen eines Alarms kann Claude nicht beheben: ein scheiterndes Ereignis von GitHub und das Hochladen der Social Preview.
 
 - **🔀 Mergen** fragt GitHub erneut nach dem Pull Request und merged ihn per Squash nur an dem Stand, den die Nachricht zeigte, solange er noch clean ist; ein geändertes Release wartet wieder auf seine Checks. Solange GitHub prüft, ob er sich mergen lässt, wartet der Druck ein paar Sekunden und fragt erneut, und einer, der sich nicht mergen lässt, sagt, warum: ein Check, der nicht grün ist, ein Branch, der zurückliegt, oder ein Konflikt.
@@ -167,7 +169,9 @@ Ein neuer Kommentar von jemand anderem öffnet einen Beitrag, der *sent* oder *d
 - **✍️ Antwort entwerfen** und **🛠 Fix starten** schicken die Sache an das Steuer-Repository, dessen Antwort wie unten beschrieben zurückkommt.
     - Jeder ist ein Lauf von Claude mit dem Abo des Maintainers, der auf dessen Wochenlimit zählt, und die Antwort nennt sein Modell, seinen Aufwand und seine Tokens; ein Fix, der in den Logs einen Ausfall von GitHub oder eines Downloads findet, etwa eine 504, eine Zeitüberschreitung oder `error connecting to api.github.com`, ändert nichts und schlägt 🔁 **Neu starten** mit einem Knopf ✅ **Bestätigen** vor; ein Job, der fehlschlägt, bringt seinen Knopf zurück, und ebenso ein Job, der binnen einer Stunde keine Antwort schickte: Der Zeitplan gibt seiner Sache die Knöpfe einmal zurück, als neue Nachricht mit der Notiz *⌛ Keine Antwort vom Steuer-Repository*.
 - **Ein Knopf pro Option** beantwortet die [Frage eines Agenten](#fragen-und-berichte-deiner-agenten) und speichert die Antwort; ein Text in ihrem Thema beantwortet sie in den eigenen Worten des Maintainers.
-- **⏰ Später** bringt die Sache nach `LATER_HOURS` als neue Nachricht zurück, außer sie endet vorher: Eine Sache, die GitHub inzwischen beendet, etwa ein dort geschlossenes Issue, ein Alarm, dessen letzter Eintrag grün wurde, oder ein auf GitHub gemergtes Release, vergisst ihr Später, sodass ihre Nachricht keine Rückkehr verspricht und nichts zurückkommt; ein Release, das ein Update wieder bereit macht, behält es. Bis dahin sagt die Nachricht, wann sie zurückkommt, in der Zeitzone von `TIME_ZONE`: *⏰ Zurück am 04.11.2026 um 12:00 UTC.* **✖ Ignorieren** schließt sie, und ein ignorierter Workflow bleibt still, bis ein Lauf von ihm grün wird.
+- **⏰ Später** bringt die Sache nach `LATER_HOURS` als neue Nachricht zurück, außer sie endet vorher: Eine Sache, die GitHub inzwischen beendet, etwa ein dort geschlossenes Issue, ein Alarm, dessen letzter Eintrag grün wurde, oder ein auf GitHub gemergtes Release, vergisst ihr Später, sodass ihre Nachricht keine Rückkehr verspricht und nichts zurückkommt; ein Release, das ein Update wieder bereit macht, behält es. Bis dahin sagt die Nachricht, wann sie zurückkommt, in der Zeitzone von `TIME_ZONE`: *⏰ Zurück am 04.11.2026 um 12:00 UTC.*
+    - Nach dem Druck bietet es unter den Knöpfen andere Zeitpunkte an ([Entscheidung 0356](decisions/0356-later-offers-other-moments-once-pressed-and-clear-asks-first.md)): ⏰ **Morgen früh**, der nächste Morgen, also das Ende deiner [Ruhezeiten](#ruhezeiten), falls sie zwischen 4:00 und 12:00 enden, sonst 8:00, und ⏰ **In einer Woche**, dieser Morgen eine Woche später. In der Nacht ist es der Morgen, der bevorsteht, und in den drei Stunden vor einem der nächste. ⏰ Später selbst bringt seine Stunden zurück.
+- **✖ Ignorieren** schließt sie, und ein ignorierter Workflow bleibt still, bis ein Lauf von ihm grün wird.
 - **↩️ Zurückholen** ist der Knopf einer ignorierten Sache, neben 🗑 Thema löschen, für einen Druck auf ✖ Ignorieren, der danebenging, oder ein Issue, das sich doch als wichtig erweist ([Entscheidung 0028](decisions/0028-an-ignored-thing-comes-back-with-a-button.md)).
     - Er öffnet die Sache wieder, an Ort und Stelle, in dem Zustand, in dem ✖ Ignorieren sie geschlossen hat, mit ihren Knöpfen, einem Thema ohne ✅ und einem Eintrag, der nicht mehr verfällt.
     - Eine Sache, die auf einen Job des Steuer-Repositorys oder einen Neustart wartete, kommt mit dem Knopf zurück, der einen startet, ✍️ Antwort entwerfen, 🛠 Fix starten oder 🔁 Neu starten, denn eine ignorierte Sache nimmt keine Antwort eines Jobs an; ein Entwurf, den ein Job doch noch schickt, wird gezeigt.
@@ -188,6 +192,11 @@ Ein neuer Kommentar von jemand anderem öffnet einen Beitrag, der *sent* oder *d
 - **Jeder Druck bekommt eine Antwort.** Ein Druck, dessen Behandlung unerwartet scheitert, etwa wenn Telegram die Änderung der Nachricht ablehnt, bevor GitHub gefragt wurde, Workers KV versagt oder GitHub nicht erreichbar ist, bekommt den Hinweis *😢 Der Pager ist an diesem Druck gescheitert, und ob er gehandelt hat, ist unklar*, statt eines Knopfs, der lädt, bis Telegram aufgibt; sieh dir die Sache auf GitHub an, dann drück noch einmal.
     - Der Fehler geht wie bisher ins Log des Workers.
     - Ein Druck, auf den GitHub vor der Frist seines Aufrufs keine Antwort gibt, bekommt ebenso *⏳ GitHub hat nicht rechtzeitig geantwortet, und ob es gehandelt hat, ist unklar*, und ebenso eine geschriebene Antwort auf die Frage eines Agenten oder die Bitte um einen Entwurf, auf die GitHub keine Antwort gibt: Keine von ihnen sagt, dass GitHub sie abgelehnt hat, denn sie kann angekommen sein.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-later-de.dark.png">
+  <img src="images/screenshots/chat-later-de.png" alt="Die Nachricht eines neuen Issues in seinem Thema, und dieselbe Nachricht nach einem Druck auf Später: Sie sagt Zurück am 04.11.2026 um 12:32 UTC, und unter den Knöpfen Antwort entwerfen, Assistent nochmal, Später und Ignorieren hat sie zwei weitere, Morgen früh und In einer Woche">
+</picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-alarm-de.dark.png">
@@ -761,6 +770,23 @@ Die Themen des Chats sind seine Übersicht, und eine erledigte oder ignorierte S
 Eine Sache, die keinen Knopf bietet, etwa ein Workflow, dessen Neustart durch *After the checks* noch grün werden kann, oder ein Release, das gerade gemergt wird, wartet auf GitHub, nicht auf den Maintainer, und bleibt draußen, wie erledigte und ignorierte Sachen. Ist nichts offen, sagt sie das in einer Zeile, und eine Liste, die für eine Nachricht zu lang ist, zählt den Rest in ihrer letzten Zeile.
 
 Sie kostet eine Liste von Workers KV, die jeden geschlossenen Eintrag an seiner Zeit des Verfalls auslässt, und einen Lesevorgang pro offener Sache, was ein Befehl des Maintainers selten genug für den kostenlosen Tarif verlangt. Sie handelt auf nichts und schickt dem Steuer-Repository nichts, und ihre Antwort geht in den Thread, aus dem die Frage kam: Wie `/status` ist sie die Antwort auf eine Frage, keine Nachricht, dass alles gut ist.
+
+## /clear im Chat
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-clear-de.dark.png">
+  <img src="images/screenshots/chat-clear-de.png" alt="Die Antwort von Repo Pager auf /clear: Erledigte Sachen, die noch ein Thema haben: 9, die Frage, ob ihre Themen mit jeder Nachricht darin gelöscht werden sollen, dass die ignorierter Sachen mitgehen und bleibt, was noch wartet, und ein Knopf, Löschen">
+</picture>
+
+🗑 Thema löschen nimmt ein Thema, also heißt die Liste der Themen nach einem Tag voller Releases oder ein paar Tagen weg ebenso viele Drücke. `/clear` antwortet, wie viele erledigte Sachen noch ein Thema haben, mit einem Knopf, 🗑 **Löschen**, dessen Druck diese Themen mit jeder Nachricht löscht, wie 🗑 es tut (`src/clear.ts`, [Entscheidung 0356](decisions/0356-later-offers-other-moments-once-pressed-and-clear-asks-first.md)).
+
+- **Es fragt zuerst,** denn das Menü von Telegram schickt einen Befehl schon beim Antippen, und ein Thema, das weg ist, kommt nicht wieder.
+- **Es nimmt** die Themen erledigter und ignorierter Sachen und die der früheren Versionen eines Release, das am längsten Erledigte zuerst. Eine Sache, die noch auf dich wartet, behält ihr Thema, auch eine, die ⏰ Später beiseitegelegt hat, und ebenso eine, die seit der Frage wieder offen ist.
+- **Höchstens 20 Themen pro Druck:** Die Nachricht sagt dann, wie viele gingen, und hat den Knopf wieder, solange welche übrig sind. Lehnt Telegram ab, etwa nach vielen Aufrufen auf einmal, endet der Durchgang dort und behält den Rest.
+
+Es kostet je eine Auflistung von Workers KV für die Frage und für den Druck, und ein Lesen und ein Schreiben pro Sache. Wo `DONE_TOPIC_HOURS` gesetzt ist, nimmt der Zeitplan die Themen von selbst, und `/clear` nur früher.
+
+Das Menü von Telegram hat `/clear`, `/open`, `/status` und `/help`, in der Sprache des Pagers: Der Zeitplan registriert sie einmal für jede Liste, nur für deinen Chat (`src/commands.ts`).
 
 ## Ruhezeiten
 

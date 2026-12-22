@@ -224,29 +224,6 @@ export function claudeExpires(now: number): string {
   return day.toISOString().slice(0, 10);
 }
 
-/** The commands of the bot, with their words in the menu of Telegram. */
-export function commands(
-  words: string,
-): { command: string; description: string }[] {
-  const german = words === "de";
-  return [
-    {
-      command: "open",
-      description: german
-        ? "Was noch auf mich wartet"
-        : "What still waits for me",
-    },
-    {
-      command: "status",
-      description: german ? "Wie es dem Pager geht" : "How the pager is",
-    },
-    {
-      command: "help",
-      description: german ? "Was der Pager tut" : "What the pager does",
-    },
-  ];
-}
-
 /** The answer of the pager to {"type": "health"}, as far as the script reads it. */
 interface Health {
   schedule?: string | null;

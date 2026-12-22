@@ -6,7 +6,8 @@
  * that still waits in triage on the day before its acknowledgement is due comes
  * again (src/advisories.ts), the reminder of each token of the maintainer comes
  * three weeks before it expires (src/tokens.ts), and one of what the GitHub App
- * lacks for this version (src/app.ts), what came in the quiet hours and still waits
+ * lacks for this version (src/app.ts), the menu of Telegram gets the commands of this
+ * version (src/commands.ts), what came in the quiet hours and still waits
  * is told once after them (src/open.ts), a workflow that failed on the
  * default branch and whose rerun didn't help shows (src/workflows.ts), a topic
  * whose rename Telegram refused gets its name (src/topics.ts), the topic of a
@@ -28,6 +29,7 @@
  */
 import { remindAdvisories } from "./advisories.ts";
 import { checkApp } from "./app.ts";
+import { registerCommands } from "./commands.ts";
 import { canShow, failedEvents, SUBREQUESTS } from "./deliveries.ts";
 import { earlier, idle, noteListed } from "./due.ts";
 import { errorOf, FAILED, type Failure, RAN } from "./health.ts";
@@ -445,6 +447,10 @@ export async function runSchedule(context: Context): Promise<string[]> {
   });
   await step("the events that failed", () => failedEvents(context));
   await step("the GitHub App", () => checkApp(context));
+  await step("the commands of the bot", async () => {
+    await registerCommands(context);
+    return [];
+  });
   // Last, with the calls that every other step left, and short: the run holds the
   // queue of the Durable Object.
   await step("the topics done before this version", async () => {

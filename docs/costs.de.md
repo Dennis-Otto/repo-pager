@@ -51,6 +51,8 @@ Ein Lauf des Zeitplans, alle 15 Minuten, ist eine Anfrage an den Worker und an d
 
 Das Thema einer Sache, die erledigt ist, geht in einem solchen Lauf, sobald die Stunden von `DONE_TOPIC_HOURS` um sind, und kostet keine eigene Anfrage: Das Schreiben, das die Sache erledigt, notiert in den Metadaten ihres Eintrags, wann, sodass die Notiz, was fällig ist, die Auflistung nur weckt, wenn ein Thema fällig ist, und jedes gelöschte Thema kostet ein Lesen und ein Schreiben von Workers KV und einen Aufruf von Telegram, höchstens zehn Sachen pro Lauf; ein Thema einer Version vor einem Release kostet einen Aufruf mehr und teilt das Schreiben des Release. Ein Druck auf 🗑 Thema löschen ist eine Anfrage an den Worker und an das Durable Object, wie jeder Druck, mit demselben Lesen und Schreiben; in einem Thema, das nicht mehr das seiner Sache ist, schreibt er nur für ein Release, das sich das Thema für den Zeitplan gemerkt hat.
 
+`/clear` kostet eine Auflistung von Workers KV für seine Frage, und sein Knopf eine weitere, mit einem Lesen und einem Schreiben jeder Sache und einem Aufruf von Telegram pro Thema, höchstens 20 Themen.
+
 Ein Bericht eines Laufs in seinem Thema kommt mit 🗑 Thema löschen und einem kleinen Eintrag ([Entscheidung 0035](decisions/0035-the-topic-of-a-report-goes-like-the-topic-of-a-done-thing.md)):
 
 - **Sein Versand** ist eine Anfrage an den Worker und an das Durable Object, mit dem Lesen der Pause neuer Themen, einem Schreiben seines Eintrags und den Aufrufen von Telegram `getMe`, `createForumTopic` und `sendMessage`. Wo `DONE_TOPIC_HOURS` gesetzt ist, schreibt er eine Zeile im Speicher des Durable Objects, für die Notiz, was fällig ist.

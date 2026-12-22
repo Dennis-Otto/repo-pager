@@ -3,7 +3,7 @@
 // that answers /status: it asks for the few things that only you know, and does the
 // steps of docs/setup.md with them. It makes your control repository, deploys the
 // Worker, finds your chat, stores the secrets, registers the GitHub App with
-// scripts/register-app.mjs, sets the webhook and the commands of the bot, and asks
+// scripts/register-app.mjs, sets the webhook of the bot, and asks
 // the new pager for its health at the end.
 //
 //   node scripts/set-up.mjs
@@ -37,7 +37,6 @@ if (Number(process.versions.node.split(".")[0]) < 24) {
 const {
   appIn,
   claudeExpires,
-  commands,
   deployedAt,
   isOwn,
   language,
@@ -475,7 +474,7 @@ async function chatOf(token, username) {
 }
 
 /** The bot of Telegram and your chat with it, with its secrets in the Worker and its webhook set. */
-async function bot(worker, own) {
+async function bot(worker) {
   step("The bot of Telegram");
   console.log(
     "Write /newbot to https://t.me/BotFather, which answers with the token of your new bot.",
@@ -507,9 +506,8 @@ async function bot(worker, own) {
   if (set === null) {
     throw new Stop("Telegram refused the webhook. Run the script again.");
   }
-  await telegram(token, "setMyCommands", { commands: commands(own.LANGUAGE) });
   console.log(
-    `@${me.username} is yours: its webhook and its commands are set.`,
+    `@${me.username} is yours: its webhook is set, and its menu gets the commands of the pager within 15 minutes.`,
   );
 }
 
@@ -749,7 +747,7 @@ async function setUp() {
     "TELEGRAM_WEBHOOK_SECRET",
   ].every((name) => secrets.has(name));
   if (!known || (await agrees("The Worker has a bot. Set it up anew?", "n"))) {
-    await bot(worker, own);
+    await bot(worker);
   }
   if (!secrets.has("GITHUB_USER_TOKEN")) {
     await userToken(login, owner);

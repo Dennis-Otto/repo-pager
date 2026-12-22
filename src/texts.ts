@@ -27,11 +27,19 @@ const en = {
   "button.ignore": "✖ Ignore",
   "button.restore": "↩️ Bring back",
   "button.later": "⏰ Later",
+  "button.morning": "⏰ In the morning",
+  "button.week": "⏰ In a week",
   "button.done": "✅ Renewed",
   "button.doneApp": "✅ Done",
   "button.delete": "🗑 Delete topic",
   "button.confirm": "✅ Confirm",
   "button.show": "⬇️ Show",
+  "button.clear": "🗑 Delete them",
+
+  "command.open": "What still waits for you",
+  "command.clear": "Delete the topics of what is done",
+  "command.status": "How the pager is",
+  "command.help": "What the pager does",
 
   "state.drafting": "✍️ The control repository drafts a reply…",
   "state.sent": "✅ Sent.",
@@ -304,7 +312,7 @@ const en = {
     "⏳ GitHub gave no answer in time, and whether your answer was saved is uncertain. The question stays open here: write your answer again, or press an option.",
 
   "chat.help":
-    "👋 This is your pager. It writes only when something needs you, one message per thing, each in a topic of its own, and edits that message as the thing changes; a thing that is done gets ✅ in front of its topic and the button 🗑 Delete topic, which deletes the topic with every message of it.\n\nThe buttons act on GitHub from a fixed list. Any other text goes to the control repository, which answers here, and so do the words below a photo or a file; the pager reads text only, not the picture, the file or a voice message itself; an answer that proposes an action comes with a ✅ Confirm button, and only a press acts. Write in the topic of a thing, or reply to its message, to ask about it; a topic that you open, and General, start a conversation of their own. A text in the topic of an open question of your agent is your answer to it, in your own words.\n\nEach answer, draft and fix of the control repository is a run of Claude with your subscription: it counts against your weekly limit, and its message says how much it took.\n\n/status says how the pager is: its schedule, Telegram, GitHub, the control repository and your tokens, each with the step of docs/setup.md that fixes what fails. /open lists what still waits for you: each thing that offers a button, by repository, with when ⏰ Later brings it back.\n\n✖ Ignore closes a thing at once; ↩️ Bring back opens it again as it was.",
+    "👋 This is your pager. It writes only when something needs you, one message per thing, each in a topic of its own, and edits that message as the thing changes; a thing that is done gets ✅ in front of its topic and the button 🗑 Delete topic, which deletes the topic with every message of it.\n\nThe buttons act on GitHub from a fixed list. Any other text goes to the control repository, which answers here, and so do the words below a photo or a file; the pager reads text only, not the picture, the file or a voice message itself; an answer that proposes an action comes with a ✅ Confirm button, and only a press acts. Write in the topic of a thing, or reply to its message, to ask about it; a topic that you open, and General, start a conversation of their own. A text in the topic of an open question of your agent is your answer to it, in your own words.\n\nEach answer, draft and fix of the control repository is a run of Claude with your subscription: it counts against your weekly limit, and its message says how much it took.\n\n/status says how the pager is: its schedule, Telegram, GitHub, the control repository and your tokens, each with the step of docs/setup.md that fixes what fails. /open lists what still waits for you: each thing that offers a button, by repository, with when ⏰ Later brings it back. /clear deletes the topics of everything that is done, after a question.\n\n⏰ Later puts a thing aside for some hours; once pressed, it offers the next morning and a week as well.\n\n✖ Ignore closes a thing at once; ↩️ Bring back opens it again as it was.",
   "chat.helpKeep": "A done topic stays until you delete it.",
   "chat.helpClear":
     "A done topic goes by itself, with its messages, {hours} hours after the thing was done.",
@@ -331,6 +339,13 @@ const en = {
     "🌅 <b>Came in your quiet hours, and still waits for you: {count}</b>",
   "open.later": "{thing} · ⏰ back on {time}",
   "open.more": "… and {count} more, for which this message has no room.",
+
+  "clear.none": "✅ Nothing to clear: no topic of a done thing is left.",
+  "clear.ask":
+    "🧹 <b>Done things that still have a topic: {count}</b>\nDelete their topics, with every message in them? Those of ignored things go too. What still waits for you stays.",
+  "clear.done": "🧹 Topics deleted: {count}.",
+  "clear.left": "Done things that still have one: {left}.",
+  "clear.refused": "😢 Telegram refused the next one. Try again later.",
 
   "status.title": "🩺 <b>The status of your pager</b>",
   "status.version": "✅ The pager runs version {version}.",
@@ -517,11 +532,19 @@ const de: Catalog = {
   "button.ignore": "✖ Ignorieren",
   "button.restore": "↩️ Zurückholen",
   "button.later": "⏰ Später",
+  "button.morning": "⏰ Morgen früh",
+  "button.week": "⏰ In einer Woche",
   "button.done": "✅ Erneuert",
   "button.doneApp": "✅ Erledigt",
   "button.delete": "🗑 Thema löschen",
   "button.confirm": "✅ Bestätigen",
   "button.show": "⬇️ Zeigen",
+  "button.clear": "🗑 Löschen",
+
+  "command.open": "Was noch auf dich wartet",
+  "command.clear": "Die Themen von Erledigtem löschen",
+  "command.status": "Wie es dem Pager geht",
+  "command.help": "Was der Pager tut",
 
   "state.drafting": "✍️ Das Steuer-Repository entwirft eine Antwort …",
   "state.sent": "✅ Gesendet.",
@@ -811,7 +834,7 @@ const de: Catalog = {
     "⏳ GitHub hat nicht rechtzeitig geantwortet, und ob deine Antwort gespeichert ist, ist unklar. Die Frage bleibt hier offen: Schreib deine Antwort noch einmal, oder drück eine Option.",
 
   "chat.help":
-    "👋 Das ist dein Pager. Er schreibt nur, wenn etwas dich braucht, eine Nachricht pro Sache, jede in einem eigenen Thema, und ändert diese Nachricht, wenn sich die Sache ändert; eine erledigte Sache bekommt ✅ vor ihr Thema und den Knopf 🗑 Thema löschen, der das Thema mit jeder seiner Nachrichten löscht.\n\nDie Knöpfe handeln auf GitHub, aus einer festen Liste. Jeder andere Text geht ans Steuer-Repository, das hier antwortet, und so auch die Worte unter einem Foto oder einer Datei; der Pager liest nur Text, nicht das Bild, die Datei oder eine Sprachnachricht selbst; eine Antwort, die eine Aktion vorschlägt, kommt mit einem Knopf ✅ Bestätigen, und erst dein Druck darauf handelt. Schreib im Thema einer Sache, oder antworte auf ihre Nachricht, um nach ihr zu fragen; ein Thema, das du selbst öffnest, und General beginnen ein eigenes Gespräch. Ein Text im Thema einer offenen Frage deines Agenten ist deine Antwort darauf, in deinen eigenen Worten.\n\nJede Antwort, jeder Entwurf und jeder Fix des Steuer-Repositorys ist ein Lauf von Claude mit deinem Abo: Er zählt auf dein Wochenlimit, und seine Nachricht sagt, wie viel er genommen hat.\n\n/status sagt, wie es dem Pager geht: sein Zeitplan, Telegram, GitHub, das Steuer-Repository und deine Tokens, jeweils mit dem Schritt von docs/setup.md, der behebt, was scheitert. /open listet, was noch auf dich wartet: jede Sache, die einen Knopf bietet, nach Repository, mit dem Zeitpunkt, zu dem ⏰ Später sie zurückbringt.\n\n✖ Ignorieren schließt eine Sache sofort; ↩️ Zurückholen öffnet sie wieder, wie sie war.",
+    "👋 Das ist dein Pager. Er schreibt nur, wenn etwas dich braucht, eine Nachricht pro Sache, jede in einem eigenen Thema, und ändert diese Nachricht, wenn sich die Sache ändert; eine erledigte Sache bekommt ✅ vor ihr Thema und den Knopf 🗑 Thema löschen, der das Thema mit jeder seiner Nachrichten löscht.\n\nDie Knöpfe handeln auf GitHub, aus einer festen Liste. Jeder andere Text geht ans Steuer-Repository, das hier antwortet, und so auch die Worte unter einem Foto oder einer Datei; der Pager liest nur Text, nicht das Bild, die Datei oder eine Sprachnachricht selbst; eine Antwort, die eine Aktion vorschlägt, kommt mit einem Knopf ✅ Bestätigen, und erst dein Druck darauf handelt. Schreib im Thema einer Sache, oder antworte auf ihre Nachricht, um nach ihr zu fragen; ein Thema, das du selbst öffnest, und General beginnen ein eigenes Gespräch. Ein Text im Thema einer offenen Frage deines Agenten ist deine Antwort darauf, in deinen eigenen Worten.\n\nJede Antwort, jeder Entwurf und jeder Fix des Steuer-Repositorys ist ein Lauf von Claude mit deinem Abo: Er zählt auf dein Wochenlimit, und seine Nachricht sagt, wie viel er genommen hat.\n\n/status sagt, wie es dem Pager geht: sein Zeitplan, Telegram, GitHub, das Steuer-Repository und deine Tokens, jeweils mit dem Schritt von docs/setup.md, der behebt, was scheitert. /open listet, was noch auf dich wartet: jede Sache, die einen Knopf bietet, nach Repository, mit dem Zeitpunkt, zu dem ⏰ Später sie zurückbringt. /clear löscht die Themen von allem, was erledigt ist, nach einer Rückfrage.\n\n⏰ Später legt eine Sache für einige Stunden beiseite; danach bietet es auch den nächsten Morgen und eine Woche an.\n\n✖ Ignorieren schließt eine Sache sofort; ↩️ Zurückholen öffnet sie wieder, wie sie war.",
   "chat.helpKeep": "Ein erledigtes Thema bleibt, bis du es löschst.",
   "chat.helpClear":
     "Ein erledigtes Thema geht von selbst, mit seinen Nachrichten, {hours} Stunden nachdem die Sache erledigt war.",
@@ -829,6 +852,15 @@ const de: Catalog = {
   "open.later": "{thing} · ⏰ zurück am {time}",
   "open.more":
     "… und {count} weitere, für die diese Nachricht keinen Platz hat.",
+
+  "clear.none":
+    "✅ Nichts aufzuräumen: Kein Thema einer erledigten Sache ist übrig.",
+  "clear.ask":
+    "🧹 <b>Erledigte Sachen, die noch ein Thema haben: {count}</b>\nIhre Themen löschen, mit jeder Nachricht darin? Die ignorierter Sachen gehen mit. Was noch auf dich wartet, bleibt.",
+  "clear.done": "🧹 Gelöschte Themen: {count}.",
+  "clear.left": "Erledigte Sachen, die noch eines haben: {left}.",
+  "clear.refused":
+    "😢 Telegram hat das nächste abgelehnt. Versuch es später noch einmal.",
 
   "status.title": "🩺 <b>Der Stand deines Pagers</b>",
   "status.version": "✅ Der Pager läuft in Version {version}.",

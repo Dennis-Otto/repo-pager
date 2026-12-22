@@ -29,7 +29,6 @@ import {
 import {
   type Keyboard,
   type Sent,
-  TelegramError,
   TOPIC_COLORS,
   type TopicColor,
 } from "./telegram.ts";
@@ -348,13 +347,7 @@ export async function retire(
   if (await context.telegram.remove(old)) {
     return;
   }
-  try {
-    await context.telegram.edit(old, text, []);
-  } catch (error) {
-    if (!(error instanceof TelegramError)) {
-      throw error;
-    }
-  }
+  await context.telegram.amend(old, text, []);
 }
 
 /**

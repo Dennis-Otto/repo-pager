@@ -73,19 +73,21 @@ interface Scene {
  */
 const TELEGRAM: Record<
   Language,
-  { edited: string; bot: string; after: string; later: string }
+  { edited: string; bot: string; after: string; later: string; same: string }
 > = {
   en: {
     edited: "edited",
     bot: "bot",
     after: "The same message, a minute after {button}",
     later: "Twelve minutes after {button}",
+    same: "The same message after {button}",
   },
   de: {
     edited: "bearbeitet",
     bot: "Bot",
     after: "Dieselbe Nachricht, eine Minute nach {button}",
     later: "Zwölf Minuten nach {button}",
+    same: "Dieselbe Nachricht nach {button}",
   },
 };
 
@@ -392,6 +394,31 @@ function scenes(language: Language): Record<string, Scene> {
       subtitle: "Repo Pager",
       messages: [message(recovered(), t, "07:58")],
     },
+    later: {
+      title: topicName(asked, t),
+      subtitle: "Repo Pager",
+      messages: [
+        message(asked, t, "08:31"),
+        { service: words.same.replace("{button}", t("button.later")) },
+        message(
+          // Four hours after a press at 08:32.
+          { ...asked, snoozedUntil: START + (4 * 60 + 32) * 60_000 },
+          t,
+          `${words.edited} 08:31`,
+        ),
+      ],
+    },
+    clear: {
+      title: "Repo Pager",
+      subtitle: words.bot,
+      messages: [
+        {
+          text: t("clear.ask", { count: 9 }),
+          buttons: [[t("button.clear")]],
+          time: "18:04",
+        },
+      ],
+    },
     night: {
       title: "Repo Pager",
       subtitle: words.bot,
@@ -474,6 +501,13 @@ describe("the pictures of the chat", () => {
       expect(shown.topics?.topics?.map((row) => row.name)).toContain(
         topicName(alarm(t), t),
       );
+      // ⏰ Later offers its other moments once it is pressed.
+      const moments = [t("button.morning"), t("button.week")];
+      expect(labels("later")).toEqual([
+        expect.not.arrayContaining(moments),
+        [],
+        expect.arrayContaining([t("button.later"), ...moments]),
+      ]);
       // A thing that is done offers 🗑 Delete topic alone.
       expect(labels("done")).toEqual([[t("button.delete")]]);
     }

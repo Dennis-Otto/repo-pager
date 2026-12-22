@@ -4,12 +4,14 @@
  * other update is dropped without an answer. An answer to a text goes into the
  * thread that the text came from, and a text in the topic of a thing goes to the
  * control repository with that thing. /status answers with the health of the
- * pager (src/status.ts), and /open with what still waits for the maintainer
- * (src/open.ts). A text in the topic of an open question of
- * an agent is its answer, in the maintainer's own words.
+ * pager (src/status.ts), /open with what still waits for the maintainer
+ * (src/open.ts), and /clear offers to delete the topics of what is done
+ * (src/clear.ts). A text in the topic of an open question of an agent is its answer,
+ * in the maintainer's own words.
  */
 import { answerDecision, deleteTopic, offers, press } from "./actions.ts";
 import { callbackData, type Press, parsePress } from "./buttons.ts";
+import { askToClear, CLEAR, clearDone } from "./clear.ts";
 import { cut } from "./content.ts";
 import { GitHubError, NoAnswer } from "./github.ts";
 import { open } from "./open.ts";
@@ -149,6 +151,9 @@ async function act(
   query: Query,
   answer: Answer,
 ): Promise<string> {
+  if (query.data === CLEAR) {
+    return clear(context, query, answer);
+  }
   const parsed = parsePress(query.data ?? "");
   if (parsed === null) {
     await answer(context.t("answer.unknown"), true);
@@ -193,6 +198,25 @@ async function act(
     await takeOff(context, item, message, reply.alert, kept);
   }
   return `${action}: ${reply.text}`;
+}
+
+/**
+ * The button of /clear: delete the topics of what is done, and say in the message
+ * of the button how many went, with the button again while some are left. When the
+ * message went with one of those topics, the answer of the press says it alone.
+ */
+async function clear(
+  context: Context,
+  query: Query,
+  answer: Answer,
+): Promise<string> {
+  const { text, keyboard, refused } = await clearDone(context);
+  await answer(text, refused);
+  const message = query.message?.message_id;
+  if (message !== undefined) {
+    await context.telegram.amend(message, text, keyboard);
+  }
+  return `clear: ${text}`;
 }
 
 /**
@@ -557,7 +581,7 @@ function help(context: Context): string {
   return `${t("chat.help")}\n\n${done}`;
 }
 
-/** A text of the maintainer: help, the status, what is open, a new draft, an answer in words or free text. */
+/** A text of the maintainer: a command, a new draft, an answer in words or free text. */
 async function written(
   context: Context,
   message: Message,
@@ -577,6 +601,11 @@ async function written(
     // Read-only: the things that still offer a button, from their records.
     await context.telegram.say(await open(context), threadOf(message));
     return "open";
+  }
+  if (/^\/clear\b/.test(text)) {
+    const asked = await askToClear(context);
+    await context.telegram.say(asked.text, threadOf(message), asked.keyboard);
+    return "clear";
   }
   // A reply to a prompt of ✏️ Edit is the new text of the draft that prompt asked
   // for, however many prompts wait.

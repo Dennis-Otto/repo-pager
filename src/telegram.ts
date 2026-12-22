@@ -412,6 +412,24 @@ export class Telegram {
   }
 
   /**
+   * Bring a message up to date where Telegram takes it: one that is gone, such as
+   * with its topic, or that it edits no more stays as it is, and is no error.
+   */
+  async amend(
+    messageId: number,
+    text: string,
+    keyboard: Keyboard,
+  ): Promise<void> {
+    try {
+      await this.edit(messageId, text, keyboard);
+    } catch (error) {
+      if (!(error instanceof TelegramError)) {
+        throw error;
+      }
+    }
+  }
+
+  /**
    * Send pictures as one album, or a single one as a photo, into a thread or, as
    * send() does, into the main view as a reply to replyTo, such as the message that
    * tells what they show. Silent sends them without a notification, such as right
@@ -571,12 +589,17 @@ export class Telegram {
   }
 
   /**
-   * Send a plain message without buttons, into a thread or the main view, such as the
-   * answer to a text of the maintainer. In the quiet hours, it notifies nobody.
+   * Send a plain message into a thread or the main view, such as the answer to a text
+   * of the maintainer, with buttons only where that answer asks something. In the
+   * quiet hours, it notifies nobody.
    */
-  async say(text: string, thread: Thread = null): Promise<void> {
+  async say(
+    text: string,
+    thread: Thread = null,
+    keyboard: Keyboard = [],
+  ): Promise<void> {
     await this.deliver(
-      this.message(text, [], this.hushing(false) !== null),
+      this.message(text, keyboard, this.hushing(false) !== null),
       thread,
       null,
       false,
@@ -600,6 +623,16 @@ export class Telegram {
         throw error;
       }
     }
+  }
+
+  /** Offer commands in the menu of the chat, in place of those that it had. */
+  async offerCommands(
+    commands: readonly { command: string; description: string }[],
+  ): Promise<void> {
+    await this.call("setMyCommands", {
+      commands,
+      scope: { type: "chat", chat_id: this.chatId },
+    });
   }
 
   /**
