@@ -197,6 +197,36 @@ export interface Delivery {
   repository_id: number | null;
 }
 
+/** An issue or a pull request as GitHub has it now. */
+export interface IssueNow {
+  /** open or closed. */
+  state?: string;
+  title?: string;
+  body?: string | null;
+}
+
+/** The permissions that GitHub names for an app or an installation: read, write or admin of each. */
+export type Granted = Readonly<Record<string, string>>;
+
+/** The GitHub App of the pager, as GitHub knows it. */
+export interface App {
+  /** The page of its settings, by its slug, under its owner's settings. */
+  url: string;
+  permissions: Granted;
+  /** The events that it is subscribed to, such as issue_comment. */
+  events: readonly string[];
+}
+
+/** An installation of the app on an account. */
+export interface Installation {
+  /** The login of the account. */
+  account: string;
+  /** Its page on GitHub, where its owner accepts a new permission of the app. */
+  url: string;
+  suspended: boolean;
+  permissions: Granted;
+}
+
 /** A page of the deliveries, newest first, and the cursor of the next page, if any. */
 export interface Deliveries {
   deliveries: Delivery[];
@@ -458,18 +488,73 @@ export class GitHub {
     }
   }
 
-  /** The page of the app's settings, by its slug, under its owner's settings. */
-  async appSettings(): Promise<string> {
+  /** The app itself, which only its own key reads: its page, its permissions and its events. */
+  async app(): Promise<App> {
     const app = await this.json<{
       slug: string;
       owner?: { login?: string; type?: string } | null;
+      permissions?: Granted;
+      events?: string[];
     }>(await this.call(await this.jwt(), "GET", "/app"));
     const owner = app.owner;
     const settings =
       owner?.type === "Organization"
         ? `https://github.com/organizations/${owner.login}/settings`
         : "https://github.com/settings";
-    return `${settings}/apps/${app.slug}`;
+    return {
+      url: `${settings}/apps/${app.slug}`,
+      permissions: app.permissions ?? {},
+      events: app.events ?? [],
+    };
+  }
+
+  /** The installations of the app, the first 100, which are more than a pager serves. */
+  async installations(): Promise<Installation[]> {
+    const found = await this.json<
+      {
+        account?: { login?: string } | null;
+        html_url?: string;
+        suspended_at?: string | null;
+        permissions?: Granted;
+      }[]
+    >(
+      await this.call(
+        await this.jwt(),
+        "GET",
+        "/app/installations?per_page=100",
+      ),
+    );
+    return found.map((each) => ({
+      account: each.account?.login ?? "",
+      url: each.html_url ?? "",
+      suspended: typeof each.suspended_at === "string",
+      permissions: each.permissions ?? {},
+    }));
+  }
+
+  /**
+   * An issue or a pull request as it is now, or null when it is gone from its
+   * repository: deleted, or moved to another, which GitHub answers with a redirect.
+   */
+  async issue(
+    installation: number,
+    repo: string,
+    number: number,
+  ): Promise<IssueNow | null> {
+    const token = await this.token(installation, repo, {
+      issues: "read",
+      pull_requests: "read",
+    });
+    const response = await this.call(
+      token,
+      "GET",
+      `/repos/${repo}/issues/${number}`,
+      undefined,
+      "manual",
+    );
+    return [301, 404, 410].includes(response.status)
+      ? null
+      : this.json<IssueNow>(response);
   }
 
   async pullRequest(

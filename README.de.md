@@ -55,8 +55,8 @@ Jeder andere Text an den Bot ist eine Frage an Claude: Im Thema eines gescheiter
 
 - **Eine Nachricht pro Sache,** die sich an Ort und Stelle ändert, wenn sich die Sache ändert, etwa *Wird gemergt … → Gemergt → ✅ Veröffentlicht*. Was in einem Repository scheitert, steht gebündelt in einer Nachricht.
 - **Ein Thema pro Sache,** sobald die Threads von Telegram für den Bot an sind: Ihre Nachricht, ihre Entwürfe und deine Fragen bleiben zusammen. Ein erledigtes Thema geht mit 🗑 **Thema löschen**, oder von selbst nach den Stunden, die du einstellst.
-- **Wenige Benachrichtigungen:** Nur Neues benachrichtigt, und mehrere schnelle Kommentare oder Fehlschläge benachrichtigen einmal. Jede andere Änderung bearbeitet die Nachricht leise.
-- **Nichts geht verloren:** Ein Ereignis, das scheitert, etwa bei einem Ausfall von Telegram, kommt noch einmal, und eine Prüfung von außen sagt dir einmal am Tag, wenn der Pager selbst kaputt ist.
+- **Wenige Benachrichtigungen:** Nur Neues benachrichtigt, und mehrere schnelle Kommentare oder Fehlschläge benachrichtigen einmal. Jede andere Änderung bearbeitet die Nachricht leise. In deinen [Ruhezeiten][quiet hours] kommt alles still, und was danach noch wartet, kommt als eine Nachricht.
+- **Nichts geht verloren:** Ein Ereignis, das scheitert, etwa bei einem Ausfall von Telegram, kommt noch einmal, und eine Prüfung von außen sagt dir einmal am Tag, wenn der Pager selbst kaputt ist. Ist eine Einstellung falsch oder fehlt deiner GitHub-App etwas, das eine neue Version liest, sagt der Chat, was.
 - **Claude schlägt nur vor:** Es läuft in einem privaten Repository von dir, mit deinem eigenen Abo, und nichts handelt auf GitHub ohne deinen Druck.
 - **Deutsch oder Englisch,** wie du es einstellst, die Versionshinweise jedes Release eingeschlossen.
 - **Auch deine Agenten fragen dich:** Die Frage eines Agenten auf deinem PC kommt mit ihren Optionen als Knöpfen, und der Agent liest deine Antwort mit `gh`.
@@ -139,6 +139,7 @@ AGPL-3.0-or-later; siehe [LICENSE](LICENSE). Jede Datei nennt ihre Lizenz in der
 
 [what counts]: docs/how-it-works.de.md#was-zählt
 [how it works]: docs/how-it-works.de.md
+[quiet hours]: docs/how-it-works.de.md#ruhezeiten
 [organization]: docs/setup.de.md#repositorys-einer-organisation
 [costs]: docs/costs.de.md
 [watched repository]: docs/setup.de.md#was-ein-beobachtetes-repository-braucht

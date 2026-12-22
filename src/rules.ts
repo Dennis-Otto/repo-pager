@@ -93,6 +93,8 @@ export interface Payload {
     user?: Account;
     labels?: { name?: string }[];
     pull_request?: unknown;
+    /** When the issue was opened. */
+    created_at?: string;
     /** When the issue last changed, such as by the reopen of its event. */
     updated_at?: string;
     /** When the issue was closed, or null while it is open. */
@@ -105,6 +107,8 @@ export interface Payload {
     html_url?: string;
     user?: Account;
     merged?: boolean;
+    /** When the pull request was opened. */
+    created_at?: string;
     /** When the pull request last changed, such as by the push or the reopen of its event. */
     updated_at?: string;
     /** When the pull request was closed or merged, or null while it is open. */
@@ -275,7 +279,8 @@ export type Signal = Where &
         title: string;
         url: string;
         author: string;
-      } & Said)
+      } & Said &
+        Dated)
     | ({
         type: "discussion";
         number: number;
@@ -383,6 +388,8 @@ export type Signal = Where &
         branch: string;
         /** What the issue becomes when its run can't be read: an entry of the alarm, as before. */
         fallback: { type: "failing" | "still-failing" } & Failure;
+        /** The issue and when it was opened, for the event that says so. */
+        opened?: { number: number; time: number };
       }
     | {
         type: "suite";
@@ -762,6 +769,7 @@ function issues(payload: Payload, at: Where, maintainer: string): Outcome {
       type = "still-failing";
     }
     if (type !== null) {
+      const time = timeOf(issue?.created_at);
       return {
         signal: {
           ...at,
@@ -769,6 +777,9 @@ function issues(payload: Payload, at: Where, maintainer: string): Outcome {
           ...withRun(run),
           branch: payload.repository?.default_branch ?? "",
           fallback: { type, ...failure },
+          ...(payload.action === "opened" && time !== null
+            ? { opened: { number, time } }
+            : {}),
         },
       };
     }
@@ -924,6 +935,7 @@ function contribution(
       url: thing?.html_url ?? "",
       author: author?.login ?? "",
       ...said(thing?.body),
+      ...dated(thing?.created_at),
     },
   };
 }

@@ -31,6 +31,7 @@ import {
   CHAT,
   DELIVERIES,
   FAILURES,
+  INSTALLATIONS,
   json,
   RATE_LIMIT,
   START,
@@ -229,6 +230,8 @@ describe("GITHUB_USER_TOKEN", () => {
       RATE_LIMIT,
       FAILURES,
       DELIVERIES,
+      "https://api.github.com/app",
+      INSTALLATIONS,
     ]);
     w.net.on("GET", "/rate_limit", limits());
     await runSchedule(w.context);

@@ -176,6 +176,43 @@ describe("contributions from outside", () => {
     });
   });
 
+  it("says when an issue or a pull request was opened, which tells a late event", () => {
+    const created = { created_at: "2026-11-04T08:00:00Z" };
+    const time = Date.parse(created.created_at);
+    expect(
+      classify(
+        "issues",
+        event({ action: "opened", issue: { ...issue, ...created } }),
+        ME,
+      ),
+    ).toMatchObject({ signal: { type: "contribution", time } });
+    expect(
+      classify(
+        "pull_request",
+        event({ action: "opened", pull_request: { ...issue, ...created } }),
+        ME,
+      ),
+    ).toMatchObject({ signal: { type: "contribution", time } });
+    // The issue of the bot-health bot says so too, but only when it opens.
+    const failure = {
+      ...issue,
+      ...created,
+      user: bot,
+      labels: [{ name: "bot-failure" }],
+    };
+    expect(
+      classify("issues", event({ action: "opened", issue: failure }), ME),
+    ).toMatchObject({
+      signal: { type: "health", opened: { number: 12, time } },
+    });
+    const again = classify(
+      "issues",
+      event({ action: "reopened", issue: failure }),
+      ME,
+    );
+    expect("signal" in again && again.signal).not.toHaveProperty("opened");
+  });
+
   it("pages for a pull request that someone else opened", () => {
     const pull = { ...issue, head: { ref: "fix" } };
     const outcome = classify(

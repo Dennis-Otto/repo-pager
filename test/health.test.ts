@@ -12,9 +12,7 @@ import { type Health, health, MAX_ERROR, RAN } from "../src/health.ts";
 import { runSchedule } from "../src/schedule.ts";
 import { TOKENS, type Tokens } from "../src/tokens.ts";
 import { VERSION } from "../src/version.ts";
-import { appKey, json, START, type World, world } from "./helpers.ts";
-
-const APP = { slug: "repo-pager", owner: { login: "Dennis-Otto" } };
+import { APP, appKey, json, START, type World, world } from "./helpers.ts";
 
 async function ask(
   w: World,

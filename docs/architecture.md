@@ -37,7 +37,7 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `routes.ts`, `body.ts`: The check of the origin of each request in the Worker itself, with the limit and the deadline of its body, and which module serves it; `screen()` reads an event of GitHub there, and `admit()` lets the requests of Telegram and of the control repository through.
 - `limits.ts`, `due.ts`: The daily limits of the free plan of Cloudflare, the message when one is used up, and the note of when the schedule next has something to do, so that a quiet run reads nothing of Workers KV ([Costs](costs.md)).
 - `context.ts`: The settings, the state, the APIs and the texts of a request or a run of the schedule, which the tests make with a simulated network and clock, and the count of its calls to the network.
-- `settings.ts`: The variables of `wrangler.jsonc` and the secrets, and which of them are missing.
+- `settings.ts`, `wrong-settings.ts`: The variables of `wrangler.jsonc` and the secrets, which of them are missing or wrong, and the message that says so while the pager serves nothing.
 - `updates.ts`: A pressed button or a text of the maintainer; only the chat of `TELEGRAM_CHAT_ID` and its user are served.
 - `rules.ts`: What counts: the one place that decides which event of GitHub needs the maintainer, and as what. [How it works](how-it-works.md) lists the same rules in words.
 - `content.ts`: What a thing says: the start of an issue, a pull request, a discussion or a comment for its quote, and the notes of a release, read as plain text.
@@ -45,6 +45,7 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `schedule.ts`: The run every 15 minutes: what ⏰ Later put aside, a job or a text whose answer didn't come in time, the reminder of a vulnerability report that still waits in triage, and the topics of done things whose hours are over.
 - `workflows.ts`: The part of the schedule for a workflow that fails on `main`: whether the rerun of its first attempt helped, and its message when it didn't.
 - `tokens.ts`: The days on which the three tokens of the maintainer expire, and their reminders.
+- `app.ts`: What the GitHub App and its installations lack of `github-app.json`, for `/status`, the health and a reminder.
 - `sweep.ts`: The one sweep of the topics that were done before `DONE_TOPIC_HOURS` came.
 - `advisories.ts`: The reminder of a private vulnerability report on the day before its acknowledgement is due, which reads only the state of the advisory.
 - `deliveries.ts`: The events of GitHub that failed, which the schedule has GitHub deliver again, three attempts in all, within the 50 calls of a request; an event whose attempts all failed is an entry of the alarm of the control repository.
@@ -56,7 +57,8 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `translations.ts`: The notes of a release in the language of the pager: its headings from the catalog, its items from the control repository, each line checked.
 - `health.ts`, `status.ts`: The health of the pager, which the control repository asks for once a day, and the same in words for `/status`.
 - `version.ts`: The version that runs, and the release of the pager that didn't go live yet.
-- `open.ts`: The answer to `/open`: each thing that still waits for the maintainer.
+- `open.ts`: The answer to `/open`: each thing that still waits for the maintainer; and, after the quiet hours, those that came in them.
+- `quiet-hours.ts`: The hours of `QUIET_HOURS`, in which every message comes silently, and the note of what came in them.
 - `usage.ts`: The line under an answer of Claude that names the models, the effort and the tokens of its run.
 - `render.ts`, `texts.ts`: The text of each message in the HTML of Telegram, with everything from GitHub escaped, and the catalog of every text in English and German.
 - `telegram.ts`: The Bot API of Telegram, whose address holds the token of the bot, so no error and no log names it.

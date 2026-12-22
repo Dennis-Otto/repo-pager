@@ -11,6 +11,7 @@
  */
 import { describe } from "./context.ts";
 import { limitOf, limitText, tellsNow } from "./limits.ts";
+import { isQuiet } from "./quiet-hours.ts";
 import {
   admit,
   type Delivered,
@@ -18,9 +19,16 @@ import {
   type Route,
   screen,
 } from "./routes.ts";
-import { type PagerEnv, readSettings, type Settings } from "./settings.ts";
+import {
+  inWords,
+  type PagerEnv,
+  readSettings,
+  type Settings,
+  type Wrong,
+} from "./settings.ts";
 import { Telegram } from "./telegram.ts";
 import { texts } from "./texts.ts";
+import { answerWrong, reachOf } from "./wrong-settings.ts";
 
 export { Serial } from "./serial.ts";
 
@@ -30,13 +38,21 @@ const ROUTES: ReadonlySet<string> = new Set<Route>([
   "/control",
 ]);
 
-function configured(env: PagerEnv): Settings | null {
+/** The words of the log, which stays in English. */
+const ENGLISH = texts("en");
+
+/** The settings, or what is wrong with them, which the log names. */
+function configured(
+  env: PagerEnv,
+): { settings: Settings } | { wrong: Wrong[] } {
   const read = readSettings(env);
-  if ("missing" in read) {
-    console.error("The pager misses settings:", read.missing.join(", "));
-    return null;
+  if ("wrong" in read) {
+    console.error(
+      "The pager misses settings:",
+      inWords(read.wrong, ENGLISH).join(", "),
+    );
   }
-  return read.settings;
+  return read;
 }
 
 /** The one Durable Object of the pager. */
@@ -64,7 +80,13 @@ async function failed(
     try {
       await new Telegram(settings.telegramToken, settings.chatId, (...call) =>
         fetch(...call),
-      ).say(limitText(texts(settings.language, settings.timeZone), limit));
+      ).send(
+        limitText(texts(settings.language, settings.timeZone), limit),
+        [],
+        null,
+        null,
+        isQuiet(settings.quietHours, Date.now(), settings.timeZone),
+      );
     } catch (untold) {
       console.error(
         `The pager couldn't tell of the limit ${limit}:`,
@@ -129,25 +151,33 @@ export default {
         headers: { allow: "POST" },
       });
     }
-    const settings = configured(env);
-    if (settings === null) {
-      return new Response("Service Unavailable", { status: 503 });
-    }
     const route = url.pathname as Route;
+    const read = configured(env);
+    if ("wrong" in read) {
+      return route === "/telegram"
+        ? answerWrong(env, read.wrong, request, (...call) => fetch(...call))
+        : new Response("Service Unavailable", { status: 503 });
+    }
+    const { settings } = read;
     return route === "/github"
       ? github(env, settings, request)
       : handled(env, settings, route, request);
   },
 
   async scheduled(_controller, env, executionContext) {
-    const settings = configured(env);
-    if (settings !== null) {
+    const read = configured(env);
+    const reach = reachOf(env);
+    let run: Promise<void> | null = null;
+    if ("settings" in read) {
+      run = serial(env).schedule(read.settings);
+    } else if (reach !== null) {
+      run = serial(env).tellWrong(reach, read.wrong);
+    }
+    if (run !== null) {
       executionContext.waitUntil(
-        serial(env)
-          .schedule(settings)
-          .catch((error: unknown) => {
-            console.error("The schedule failed:", describe(error));
-          }),
+        run.catch((error: unknown) => {
+          console.error("The schedule failed:", describe(error));
+        }),
       );
     }
   },

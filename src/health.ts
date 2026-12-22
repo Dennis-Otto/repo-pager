@@ -4,11 +4,12 @@
  * its maintainer, so a quiet day looks the same whether all is well or the pager
  * is dead. The answer says when the schedule last ran to its end and what last
  * failed in it, whether Telegram takes the token of the bot and delivers the
- * updates of its webhook, whether GitHub takes the key of the app, when the tokens
- * of the maintainer expire, the last daily limit of Cloudflare that it used up, and
+ * updates of its webhook, whether GitHub takes the key of the app and what the app
+ * lacks of github-app.json (src/app.ts), when the tokens of the maintainer expire, the last daily limit of Cloudflare that it used up, and
  * which version runs and which release of the pager it waits for. It names no
  * secret and nothing that an issue says, and changes nothing.
  */
+import { type Missing, missingOf } from "./app.ts";
 import { describe } from "./context.ts";
 import { LIMIT_HIT, type LimitHit } from "./limits.ts";
 import type { Context } from "./pager.ts";
@@ -80,7 +81,13 @@ export interface Health {
         lastError?: { at: string; message: string };
       }
     | { ok: false; error: string };
-  github: { ok: true } | { ok: false; error: string };
+  github:
+    | {
+        ok: true;
+        /** What the app or an installation of it lacks of github-app.json; none for nothing. */
+        missing?: Missing;
+      }
+    | { ok: false; error: string };
   /** What the pager knows of each token that expires. */
   tokens: Partial<Record<Token, TokenState>>;
 }
@@ -121,8 +128,9 @@ async function telegram(context: Context): Promise<Health["telegram"]> {
 async function github(context: Context): Promise<Health["github"]> {
   try {
     // GET /app with the JWT of the app: it proves the key and the id of the app.
-    await context.github.appSettings();
-    return { ok: true };
+    const app = await context.github.app();
+    const missing = await missingOf(context, app);
+    return { ok: true, ...(missing === null ? {} : { missing }) };
   } catch (error) {
     return { ok: false, error: errorOf(error) };
   }

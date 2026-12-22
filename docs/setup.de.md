@@ -43,6 +43,7 @@ Leg eine Kopie dieses Repositorys an: einen Fork oder ein eigenes Repository. `w
 - **`LANGUAGE`:** `de` für Deutsch, `en` oder leer für Englisch
 - **`CLAUDE_TOKEN_EXPIRES`:** Der Tag, an dem dein Token von Claude abläuft, oder leer
 - **`TIME_ZONE`:** Deine Zeitzone, ein Name der [IANA](https://de.wikipedia.org/wiki/Zeitzonen-Datenbank) wie `Europe/Berlin` oder `America/New_York`, in der der Pager jeden Zeitpunkt einer Nachricht schreibt, etwa wann ein Workflow scheiterte; leer für UTC
+- **`QUIET_HOURS`:** Zwei Uhrzeiten in dieser Zeitzone, zwischen denen keine Nachricht benachrichtigt, etwa `22:00-07:00`: Jede kommt still, und was danach noch wartet, kommt als eine Nachricht ([Ruhezeiten](how-it-works.de.md#ruhezeiten)); leer, wie es ist, um zu jeder Stunde zu benachrichtigen
 - **`PICTURES`:** Wie viele Bilder das Album einer [sichtbaren Änderung](how-it-works.de.md#die-bilder-einer-sichtbaren-änderung) höchstens zeigt, die größten Änderungen, die das Auge sieht: `3` oder leer für drei, weniger für weniger, `0` für kein Album, nur die Nachricht
 - **`DONE_TOPIC_HOURS`:** Wie viele Stunden das [Thema einer erledigten Sache](how-it-works.de.md#ein-thema-pro-sache) bleibt, mit ✅ und seinem Knopf 🗑 Thema löschen, bevor der Pager es mit jeder Nachricht löscht: `24` für einen Tag, `0` mit dem nächsten Lauf des Zeitplans, leer, um jedes erledigte Thema zu behalten, bis du es löschst
 
@@ -314,7 +315,7 @@ Dann `git push`: Der Push auf `main` geht von selbst live, wenn Workers Builds d
 
 ### Eine App aus einem älteren Manifest
 
-Ein Release kann ein Recht oder ein Ereignis bringen, das die GitHub-App deiner Instanz noch nicht hat. Du ergänzt es in den Einstellungen der App, unter *Permissions & events*:
+Ein Release kann ein Recht oder ein Ereignis bringen, das die GitHub-App deiner Instanz noch nicht hat. Der Pager sagt es dir von selbst, im Thema *🔔 GitHub-App des Pagers* und in `/status`, mit dem, was fehlt, und der Seite, die es ergänzt ([So arbeitet er](how-it-works.de.md#was-der-github-app-fehlt)). Du ergänzt es in den Einstellungen der App, unter *Permissions & events*; wofür jedes da ist:
 
 - **Check run und Workflow run abwählen:** Eine solche App hat die Ereignisse *Check run* und *Workflow run*, die an einem vollen Tag einer Flotte von Repositorys den kostenlosen Plan von Cloudflare aufgebraucht haben: Am 2026-11-16 liefen in zehn Repositorys 11.746 Läufe von GitHub Actions, die als etwa 160.000 Zustellungen kamen.
     - Nimm beide in den Einstellungen der App heraus, unter *Permissions & events*, am Ende der Seite unter *Subscribe to events*: Entferne den Haken bei **Check run** und **Workflow run**, lass **Check suite** angehakt und speichere mit dem Knopf unten.

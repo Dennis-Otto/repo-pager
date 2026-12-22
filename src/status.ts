@@ -8,7 +8,9 @@
  * decision 0013 turned down: the check from outside stays what catches a dead
  * pager. Like the health, it names no secret and changes nothing.
  */
+import { missingWords } from "./app.ts";
 import { errorOf, type Failure, type Health, health } from "./health.ts";
+import { NAMES as LIMIT_NAMES, type LimitHit } from "./limits.ts";
 import type { Context } from "./pager.ts";
 import { html } from "./render.ts";
 import type { Key } from "./texts.ts";
@@ -110,10 +112,35 @@ function telegram(context: Context, state: Health["telegram"]): string[] {
   return lines;
 }
 
-function github(context: Context, state: Health["github"]): string {
-  return state.ok
-    ? context.t("status.github")
-    : context.t("status.githubRefused", { error: html(state.error) });
+/**
+ * Whether GitHub takes the key of the app, and one line for each thing that the app
+ * or an installation of it lacks, since GitHub sends no event of it.
+ */
+function github(context: Context, state: Health["github"]): string[] {
+  const { t } = context;
+  if (!state.ok) {
+    return [t("status.githubRefused", { error: html(state.error) })];
+  }
+  return state.missing === undefined
+    ? [t("status.github")]
+    : missingWords(t, state.missing).map((each) => `⚠️ ${html(each, 1000)}`);
+}
+
+/** How long /status names a daily limit that the pager used up. */
+const LIMIT_WITHIN = 7 * DAY;
+
+/** The last daily limit that the pager used up, for a week: events may be missing since then. */
+function limit(context: Context, hit: LimitHit | null): string[] {
+  const { t } = context;
+  if (hit === null || Date.parse(hit.at) < context.now() - LIMIT_WITHIN) {
+    return [];
+  }
+  return [
+    t("status.limit", {
+      limit: t.phrase(LIMIT_NAMES[hit.limit]),
+      time: t.time(Date.parse(hit.at)),
+    }),
+  ];
 }
 
 /** Whether the app is installed on the control repository, as free text needs. */
@@ -200,8 +227,9 @@ export async function status(context: Context): Promise<string> {
     version(context, now),
     schedule(context, now.schedule),
     ...failure(context, now.failure, now.schedule),
+    ...limit(context, now.limit),
     ...telegram(context, now.telegram),
-    github(context, now.github),
+    ...github(context, now.github),
     await control(context),
     ...tokens(context, now.tokens),
   ].join("\n");

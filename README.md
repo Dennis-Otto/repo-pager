@@ -55,8 +55,8 @@ Any other text to the bot is a question to Claude: *why?* in the topic of a fail
 
 - **One message per thing,** edited in place as the thing changes, such as *Merging… → Merged → ✅ Published*. What fails in one repository is bundled into one message.
 - **A topic per thing,** once Telegram's threads are on for the bot: its message, its drafts and your questions stay together. A topic that is done goes with 🗑 **Delete topic**, or by itself after the hours that you set.
-- **Few notifications:** only news notifies, and a few quick comments or failures notify once. Every other change edits the message quietly.
-- **Nothing gets lost:** an event that fails, such as in an outage of Telegram, comes again, and a check from outside tells you once a day when the pager itself is broken.
+- **Few notifications:** only news notifies, and a few quick comments or failures notify once. Every other change edits the message quietly. In your [quiet hours][quiet hours], everything comes silently, and what still waits comes as one message after them.
+- **Nothing gets lost:** an event that fails, such as in an outage of Telegram, comes again, and a check from outside tells you once a day when the pager itself is broken. When a setting is wrong or your GitHub App lacks something that a new version reads, the chat says what.
 - **Claude only proposes:** it runs in a private repository of yours with your own subscription, and nothing acts on GitHub without your press.
 - **English or German,** as you set it, the notes of each release included.
 - **Your agents ask you too:** a question of an agent on your PC comes with its options as buttons, and the agent reads your answer with `gh`.
@@ -139,6 +139,7 @@ AGPL-3.0-or-later; see [LICENSE](LICENSE). Every file names its license in the m
 
 [what counts]: docs/how-it-works.md#what-counts
 [how it works]: docs/how-it-works.md
+[quiet hours]: docs/how-it-works.md#quiet-hours
 [organization]: docs/setup.md#repositories-of-an-organization
 [costs]: docs/costs.md
 [watched repository]: docs/setup.md#what-a-watched-repository-needs

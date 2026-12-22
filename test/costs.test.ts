@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import pageDe from "../docs/costs.de.md?raw";
 import page from "../docs/costs.md?raw";
 import text from "../github-app.json?raw";
+import { checkApp } from "../src/app.ts";
 import { Memory, makeContext } from "../src/context.ts";
 import { hmacHex } from "../src/crypto.ts";
 import { MAX_ATTEMPTS } from "../src/deliveries.ts";
@@ -52,6 +53,7 @@ import wrangler from "../wrangler.jsonc?raw";
 import {
   appKey,
   CHAT,
+  directly,
   json,
   Net,
   START,
@@ -136,7 +138,13 @@ async function counted(): Promise<PagerEnv> {
       };
     },
   });
-  const counting: PagerEnv = { ...(env as PagerEnv), PAGER: kv };
+  // A message in the quiet hours of the instance costs a row more, whose note the
+  // budget counts apart (test/quiet-hours.test.ts).
+  const counting: PagerEnv = {
+    ...(env as PagerEnv),
+    PAGER: kv,
+    QUIET_HOURS: "",
+  } as PagerEnv;
   const storage = {
     get: <T>(key: string) => local.get<T>(key),
     put: <T>(key: string, value: T) => {
@@ -1180,15 +1188,15 @@ describe("a busy day of a fleet", () => {
         local,
       );
     const { store } = uncounted();
-    // The first run of a UTC day checks GITHUB_USER_TOKEN, with a row of its own,
-    // which a day counts once, sweep or not. Before each of the two runs that are compared, the
-    // step of the tokens has its turn at the time of that run, uncounted, so that
-    // neither carries the row of the day, wherever 00:00 UTC falls.
-    const tokensOfTheDay = () =>
-      remindTokens(uncounted(), async (_thing, work) => {
-        await work();
-        return true;
-      });
+    // The first run of a UTC day checks GITHUB_USER_TOKEN and the GitHub App, each
+    // with a row of its own, which a day counts once, sweep or not. Before each of
+    // the two runs that are compared, both steps have their turn at the time of that
+    // run, uncounted, so that neither carries the rows of the day, wherever 00:00 UTC
+    // falls.
+    const checksOfTheDay = async () => {
+      await remindTokens(uncounted(), directly);
+      await checkApp(uncounted());
+    };
     // A link that was done a day before the first run, and lives 29 days more.
     const expiration = Math.floor((first - DAY_MS + LINK_LIFE) / 1000);
     const thing = (thread: number, state: string): Item =>
@@ -1227,7 +1235,7 @@ describe("a busy day of a fleet", () => {
     clock.now = first + hours * 60 * 60_000 - 15 * 60_000;
     await scheduled();
     clock.now += 15 * 60_000;
-    await tokensOfTheDay();
+    await checksOfTheDay();
     const run = await scheduled();
     expect(
       net.calls.filter((call) => call.url.endsWith("/deleteForumTopic")),
@@ -1239,7 +1247,7 @@ describe("a busy day of a fleet", () => {
       ended: clock.now,
     });
     clock.now += 15 * 60_000;
-    await tokensOfTheDay();
+    await checksOfTheDay();
     const after = await scheduled();
     expect(after).toEqual({
       ...nothing(),
