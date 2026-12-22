@@ -13,6 +13,88 @@ const manifest = JSON.parse(text) as {
   default_events: string[];
 };
 
+/**
+ * The events of a webhook that GitHub sends to an app, from its page "Webhook events
+ * and payloads", in the order of the alphabet, as the manifest lists its own.
+ */
+const EVENTS = [
+  "branch_protection_configuration",
+  "branch_protection_rule",
+  "check_run",
+  "check_suite",
+  "code_scanning_alert",
+  "commit_comment",
+  "create",
+  "custom_property",
+  "custom_property_values",
+  "delete",
+  "dependabot_alert",
+  "deploy_key",
+  "deployment",
+  "deployment_protection_rule",
+  "deployment_review",
+  "deployment_status",
+  "discussion",
+  "discussion_comment",
+  "fork",
+  "github_app_authorization",
+  "gollum",
+  "installation",
+  "installation_repositories",
+  "installation_target",
+  "issue_comment",
+  "issue_dependencies",
+  "issues",
+  "label",
+  "marketplace_purchase",
+  "member",
+  "membership",
+  "merge_group",
+  "meta",
+  "milestone",
+  "org_block",
+  "organization",
+  "package",
+  "page_build",
+  "personal_access_token_request",
+  "ping",
+  "project",
+  "project_card",
+  "project_column",
+  "projects_v2",
+  "projects_v2_item",
+  "projects_v2_status_update",
+  "public",
+  "pull_request",
+  "pull_request_review",
+  "pull_request_review_comment",
+  "pull_request_review_thread",
+  "push",
+  "registry_package",
+  "release",
+  "repository",
+  "repository_advisory",
+  "repository_dispatch",
+  "repository_import",
+  "repository_ruleset",
+  "repository_vulnerability_alert",
+  "secret_scanning_alert",
+  "secret_scanning_alert_location",
+  "secret_scanning_scan",
+  "security_advisory",
+  "security_and_analysis",
+  "sponsorship",
+  "star",
+  "status",
+  "sub_issues",
+  "team",
+  "team_add",
+  "watch",
+  "workflow_dispatch",
+  "workflow_job",
+  "workflow_run",
+] as const;
+
 describe("the manifest of the GitHub App", () => {
   it("names the product, which each user registers as an app of their own", () => {
     // GitHub shows the name on the page of the manifest, where the user changes it
@@ -54,16 +136,25 @@ describe("the manifest of the GitHub App", () => {
   });
 
   it("subscribes to exactly the events that the rules read", () => {
-    const repository = { full_name: "a/b", owner: { login: "a" } };
-    for (const event of manifest.default_events) {
+    const read = EVENTS.filter((event) => {
       const outcome = classify(
         event,
-        { repository, installation: { id: 1 } },
+        {
+          repository: { full_name: "a/b", owner: { login: "a" } },
+          installation: { id: 1 },
+        },
         "a",
       );
-      expect(outcome).not.toEqual({ ignored: `the event ${event}` });
-    }
-    expect(manifest.default_events).toHaveLength(12);
+      return !(
+        "ignored" in outcome && outcome.ignored === `the event ${event}`
+      );
+    });
+    // An event that the rules read and the app doesn't send would leave the pager
+    // silent in every new instance. Check run is the one that they read only for an
+    // app whose owner ticked it by hand, as docs/setup.md says.
+    expect(read.filter((event) => event !== "check_run")).toEqual(
+      manifest.default_events,
+    );
   });
 
   it("leaves out the events that come many times per run of GitHub Actions", () => {

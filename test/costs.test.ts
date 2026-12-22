@@ -9,6 +9,8 @@
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import pageDe from "../docs/costs.de.md?raw";
+import page from "../docs/costs.md?raw";
 import text from "../github-app.json?raw";
 import { Memory, makeContext } from "../src/context.ts";
 import { hmacHex } from "../src/crypto.ts";
@@ -461,6 +463,16 @@ const MEASURED: Record<string, () => Promise<Cost>> = {
         head: { ref: "renovate/x", repo: { full_name: HERE } },
       },
     }),
+  "pull_request: of the maintainer or of a bot, closed": () =>
+    price("pull_request", {
+      action: "closed",
+      pull_request: {
+        number: 7,
+        merged: true,
+        user: { login: "renovate[bot]", type: "Bot" },
+        head: { ref: "renovate/x", repo: { full_name: HERE } },
+      },
+    }),
   "issue_comment: of the maintainer or of a bot": () =>
     price("issue_comment", {
       action: "edited",
@@ -498,6 +510,8 @@ const EXPECTED: Record<keyof typeof MEASURED, Cost> = {
     objects: 1,
   },
   "pull_request: of the maintainer or of a bot": ANSWERED,
+  // Its end ends its pictures, if the chat shows them.
+  "pull_request: of the maintainer or of a bot, closed": ONE_READ,
   "issue_comment: of the maintainer or of a bot": ANSWERED,
   "workflow_run: any, where the app still sends it": ANSWERED,
   "check_run: a job of GitHub Actions, where the app still sends it": ANSWERED,
@@ -509,6 +523,23 @@ describe("the cost of each kind of delivery", () => {
       expect(await measure()).toEqual(EXPECTED[kind]);
     });
   }
+
+  it("is what the table of docs/costs.md says, in each language", () => {
+    // Its rows stand in the order of the kinds, with the requests of the Worker and
+    // of the Durable Object and the reads and writes of Workers KV.
+    const costs = Object.values(EXPECTED).map((each) => [
+      each.requests,
+      each.objects,
+      each.kvReads,
+      each.kvWrites,
+    ]);
+    for (const markdown of [page, pageDe]) {
+      const rows = [
+        ...markdown.matchAll(/^\|.*[^|]\| (\d) \| (\d) \| (\d) \| (\d) \|$/gm),
+      ].map((row) => row.slice(1).map(Number));
+      expect(rows).toEqual(costs);
+    }
+  });
 
   it("a failure on main that shows after its rerun didn't help", async () => {
     // The run of the schedule after WAIT reads the run, which failed again.
@@ -1014,7 +1045,7 @@ describe("the note of what is due", () => {
  * Actions ran 11,746 runs that day, and each is one check suite, here by its
  * kind, from a sample of 3,957 of those runs. The other events are estimates from
  * the 99 pull requests and 6 issues opened that day, each pull request with ten
- * events of its own and four comments.
+ * events of its own, its end among them, and four comments.
  */
 const DAY = {
   suites: {
@@ -1027,7 +1058,8 @@ const DAY = {
     "check_suite: a run of a release that isn't ready to merge": 430,
   },
   others: {
-    "pull_request: of the maintainer or of a bot": 990,
+    "pull_request: of the maintainer or of a bot": 891,
+    "pull_request: of the maintainer or of a bot, closed": 99,
     "issue_comment: of the maintainer or of a bot": 400,
   },
   /** The runs of the schedule, every 15 minutes. */
@@ -1077,8 +1109,8 @@ describe("a busy day of a fleet", () => {
     // The numbers of docs/costs.md.
     expect(total).toEqual({
       requests: 13_242,
-      objects: 7_913,
-      kvReads: 6_815,
+      objects: 8_012,
+      kvReads: 6_914,
       kvWrites: 28,
       kvDeletes: 10,
       kvLists: 24,
@@ -1373,7 +1405,7 @@ describe("Workers Logs", () => {
 
   it("stays below a third of its allowances on the busy day, should every delivery that means something fail", async () => {
     const events = await failingDay(1);
-    expect(events).toBe(23_613);
+    expect(events).toBe(23_910);
     expect(events).toBeLessThan(FREE.logs / 3);
     expect(events * EVENT_BYTES).toBeLessThan(FREE.ingested / 3);
   });

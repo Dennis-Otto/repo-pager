@@ -29,11 +29,17 @@ The larger pieces of work of the releases so far; the [changelog](https://github
 
 - **One message per thing, with buttons** (0.1.0): a contribution from outside, a check or a release that fails on `main`, a code-scanning alert, a green release pull request and the token of Claude before it expires, each acted on with a button of the allowlist.
 - **Drafts, fixes and free text in the private control repository** (0.1.0), with Claude Code and the maintainer's own subscription, and the line under each answer that names its model, its effort and its tokens (0.2.0).
-- **A topic per thing** (0.3.0), once Threaded Mode is on for the bot, kept with ✅ when the thing is done.
+- **A topic per thing** (0.3.0), once Threaded Mode is on for the bot, with ✅ when the thing is done, which goes with 🗑 **Delete topic** or by itself (0.11.0).
 - **🔁 Rerun** (0.4.0) for a run that failed on `main`, which 🛠 **Start fix** also proposes when the logs show an outage of GitHub (0.5.0).
 - **Discussions** (0.5.0), with a draft of a reply at once, posted as the app.
 - **The pictures of a visual change** (0.5.0), before and after, as one album in the topic of the pull request.
 - **Decisions of your agents as buttons** (0.5.0), and the report of a run.
+- **A contribution followed to its end** (0.7.0): each comment, and since 0.10.0 each review, push and reopen, edits its message and notifies once.
+- **Every workflow that fails on `main`** (0.7.0), once a rerun didn't help, so that the mails of GitHub Actions can go off.
+- **Vulnerability reports and leaked secrets** (0.7.0), without a word of what a report says.
+- **A pager that tells when it breaks** (0.7.0): failed events come again, tokens remind before they expire, and the control repository checks its health once a day.
+- **Repo Pager for everyone** (0.8.0): an instance of one's own, with a public template of the control repository, and for the repositories of an organization (0.10.0).
+- **`/status` and `/open`** (0.10.0), and ↩️ **Bring back** for what you ignored.
 
 ## Not planned
 

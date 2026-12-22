@@ -5,13 +5,13 @@ config:
 ---
 flowchart TB
     accTitle: Wenn der Pager kaputtgeht
-    accDescr: Einmal am Tag schickt der Workflow Health des privaten Steuer-Repositorys dem Pager den signierten Body health. Der Pager antwortet, wann sein Zeitplan zuletzt lief, ob Telegram das Token des Bots annimmt und an seinen Webhook zustellt, ob GitHub den Schlüssel der App annimmt und wann die Tokens ablaufen, ohne ein Geheimnis. Ist alles gut, besteht der Lauf, und niemand hört etwas. Ist etwas falsch oder antwortet der Pager nicht, scheitert der Lauf mit einem Fehler, der es nennt, und GitHub benachrichtigt den Maintainer von sich aus über den gescheiterten Lauf, auch wenn Telegram oder der Worker kaputt ist. Außerdem liest der Zeitplan einmal am Tag den Tag von GITHUB_USER_TOKEN bei GitHub, und drei Wochen bevor ein Token abläuft, kommt eine Erinnerung in einem eigenen Thema, mit dem Weg, es zu erneuern.
+    accDescr: Einmal am Tag schickt der Workflow Health des privaten Steuer-Repositorys dem Pager den signierten Body health. Der Pager antwortet, wann sein Zeitplan zuletzt lief, ob Telegram das Token des Bots annimmt und an seinen Webhook zustellt, ob GitHub den Schlüssel der App annimmt und wann die Tokens ablaufen, ohne ein Geheimnis. Ist alles gut, besteht der Lauf, und niemand hört etwas. Ist etwas falsch oder antwortet der Pager nicht, scheitert der Lauf mit einem Fehler, der es nennt, und eröffnet im Steuer-Repository ein Issue, das den Maintainer erwähnt, auch wenn Telegram oder der Worker kaputt ist; der nächste Lauf, der besteht, schließt es. Außerdem liest der Zeitplan einmal am Tag den Tag von GITHUB_USER_TOKEN bei GitHub, und drei Wochen bevor ein Token abläuft, kommt eine Erinnerung in einem eigenen Thema, mit dem Weg, es zu erneuern.
 
     health["`**🩺** Einmal am Tag schickt der Workflow Health des Steuer-Repositorys den signierten Body health`"]
     answer["Der Pager antwortet: der letzte Lauf des Zeitplans, Telegram und sein Webhook, die App auf GitHub, die Tage der Tokens; kein Geheimnis"]
     passed["`**✅** Alles ist gut: Der Lauf besteht, und niemand hört etwas`"]
     failed["`**❌** Der Lauf scheitert mit einem Fehler, der nennt, was falsch ist, oder dass der Pager nicht antwortete`"]
-    notify["GitHub benachrichtigt den Maintainer von sich aus über den gescheiterten Lauf, auch wenn Telegram oder der Worker kaputt ist"]
+    notify["Ein Issue im Steuer-Repository erwähnt den Maintainer, auch wenn Telegram oder der Worker kaputt ist"]
     schedule["Einmal am Tag liest der Zeitplan den Tag von GITHUB_USER_TOKEN bei GitHub"]
     reminder["`**🔔** Drei Wochen bevor ein Token abläuft: eine Erinnerung in einem eigenen Thema, mit dem Weg, es zu erneuern`"]
     renew["Der Maintainer erneuert das Token"]
