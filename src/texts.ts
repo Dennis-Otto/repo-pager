@@ -181,6 +181,10 @@ const en = {
   "blocker.base": "it doesn't go into {branch}",
   "blocker.title": "its title names no release",
   "blocker.draft": "it is a draft",
+  "blocker.behind": "it isn't up to date with {branch}",
+  "blocker.conflict": "it conflicts with {branch}",
+  "blocker.unknown":
+    "GitHub still works out whether it can merge, so try again in a minute",
   "blocker.checks": "its checks aren't all green ({state})",
 
   "answer.notInstalled":
@@ -620,6 +624,10 @@ const de: Catalog = {
   "blocker.base": "er geht nicht in {branch}",
   "blocker.title": "sein Titel nennt kein Release",
   "blocker.draft": "er ist ein Entwurf",
+  "blocker.behind": "er ist nicht auf dem Stand von {branch}",
+  "blocker.conflict": "er hat einen Konflikt mit {branch}",
+  "blocker.unknown":
+    "GitHub prüft noch, ob er sich mergen lässt, also versuch es in einer Minute noch einmal",
   "blocker.checks": "seine Checks sind nicht alle grün ({state})",
 
   "answer.notInstalled":

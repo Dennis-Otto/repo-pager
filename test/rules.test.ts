@@ -1751,8 +1751,17 @@ describe("releases", () => {
     expect(why({ ...ready, mergeable_state: "blocked" }, "main")).toBe(
       "its checks aren't all green (blocked)",
     );
+    // States that say nothing of a check have words of their own.
+    expect(why({ ...ready, mergeable_state: "behind" }, "main")).toBe(
+      "it isn't up to date with main",
+    );
+    expect(why({ ...ready, mergeable_state: "dirty" }, "main")).toBe(
+      "it conflicts with main",
+    );
     const { mergeable_state: _state, ...unknown } = ready;
-    expect(why(unknown, "main")).toBe("its checks aren't all green (unknown)");
+    expect(why(unknown, "main")).toBe(
+      "GitHub still works out whether it can merge, so try again in a minute",
+    );
   });
 });
 

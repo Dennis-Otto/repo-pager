@@ -531,7 +531,8 @@ export function picturesBlocker(
  * Why a release pull request may not merge yet, or null when it may: it is open,
  * from a branch of release-please of the repository itself into the default branch,
  * not a draft, and GitHub calls it clean, so every required check passed and the
- * branch is up to date. A fork may name its branch like release-please, but what it
+ * branch is up to date; the states that say something else than a check have words
+ * of their own. A fork may name its branch like release-please, but what it
  * holds is someone else's code, never a release.
  */
 export function releaseBlocker(
@@ -556,13 +557,19 @@ export function releaseBlocker(
   if (pull.draft === true) {
     return { key: "blocker.draft" };
   }
-  if (pull.mergeable_state !== "clean") {
-    return {
-      key: "blocker.checks",
-      values: { state: pull.mergeable_state ?? "unknown" },
-    };
+  const state = pull.mergeable_state ?? "unknown";
+  switch (state) {
+    case "clean":
+      return null;
+    case "behind":
+      return { key: "blocker.behind", values: { branch: defaultBranch } };
+    case "dirty":
+      return { key: "blocker.conflict", values: { branch: defaultBranch } };
+    case "unknown":
+      return { key: "blocker.unknown" };
+    default:
+      return { key: "blocker.checks", values: { state } };
   }
-  return null;
 }
 
 /**

@@ -145,14 +145,15 @@ function isVersion(heading: string, version: string): boolean {
  * The text of a line of Markdown as the message shows it: a link to a commit,
  * which release-please adds to each item, goes, a link to a pull request or an
  * issue becomes its number, which the message links again, any other link its
- * text, and the marks of bold and code go.
+ * text, and the marks of bold and code go. What stands in code stays as it is,
+ * such as `__init__.py`.
  */
 function plain(markdown: string): string {
   return markdown
     .replace(/ ?\(\[[0-9a-f]{7,40}\]\([^()\s]*\)\)/g, "")
     .replace(/\(\[#(\d+)\]\([^()\s]*\)\)/g, "#$1")
     .replace(/\[([^[\]]*)\]\([^()\s]*\)/g, "$1")
-    .replace(/\*\*|__|`/g, "")
+    .replace(/`([^`]+)`|\*\*|__|`/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
 }

@@ -4,9 +4,9 @@
  * when ⏰ Later brings it back. The topics of the chat keep done and ignored things
  * beside the open ones (decision 0005) until 🗑 Delete topic or the hours of
  * DONE_TOPIC_HOURS take them, so the list answers on demand what they show only to
- * a reader who tells ✅ from open by eye. It reads the records and
- * nothing else, acts on nothing and sends nothing to the control repository: an
- * answer to a question, not a message that all is well.
+ * a reader who tells ✅ from open by eye. It reads the records and nothing else,
+ * acts on nothing and sends nothing to the control repository: an answer to a
+ * question, not a message that all is well.
  */
 import { allowed } from "./buttons.ts";
 import type { Context } from "./pager.ts";
@@ -64,7 +64,12 @@ async function waiting(context: Context): Promise<Waiting[]> {
     .sort(
       (a, b) =>
         a.repo.localeCompare(b.repo) ||
-        topicName(a, context.t).localeCompare(topicName(b, context.t)),
+        // By number, so that #2 comes before #12.
+        topicName(a, context.t).localeCompare(
+          topicName(b, context.t),
+          context.t.language,
+          { numeric: true },
+        ),
     );
 }
 

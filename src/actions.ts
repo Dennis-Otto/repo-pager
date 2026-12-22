@@ -12,7 +12,13 @@ import {
   NoUserToken,
   UserTokenRefused,
 } from "./github.ts";
-import { askForDraft, type Context, show, toControl } from "./pager.ts";
+import {
+  askForDraft,
+  type Context,
+  settledPull,
+  show,
+  toControl,
+} from "./pager.ts";
 import { PASSED, releaseBlocker } from "./rules.ts";
 import {
   type Alarm,
@@ -73,7 +79,8 @@ async function merge(
   if (head !== null && head !== headTag(item.sha)) {
     return refused(context.t("answer.releaseMoved"));
   }
-  const pull = await context.github.pullRequest(
+  const pull = await settledPull(
+    context,
     item.installation,
     item.repo,
     item.number,

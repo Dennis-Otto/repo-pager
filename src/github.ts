@@ -177,7 +177,11 @@ export interface PullRequest {
  * attempt has an id of its own, and all attempts of an event share its guid.
  */
 export interface Delivery {
-  id: number;
+  /**
+   * Its digits: GitHub numbers the deliveries with 64 bits, which a number of
+   * JavaScript rounds, and a rounded id names no delivery (deliveriesOf()).
+   */
+  id: string;
   guid: string;
   delivered_at: string;
   /** Whether it was asked for again, on the app's Advanced page or by the pager. */
@@ -194,6 +198,22 @@ export interface Delivery {
 export interface Deliveries {
   deliveries: Delivery[];
   cursor: string | null;
+}
+
+/**
+ * Keeps the id of a delivery as the digits that GitHub sent, which JSON.parse()
+ * hands a reviver as the source of a number; the types of TypeScript don't know
+ * that third argument yet.
+ */
+const withDigits = ((key: string, value: unknown, from: { source: string }) =>
+  key === "id" && typeof value === "number" ? from.source : value) as (
+  key: string,
+  value: unknown,
+) => unknown;
+
+/** The deliveries of a page, from its JSON, each with the exact digits of its id. */
+export function deliveriesOf(page: string): Delivery[] {
+  return JSON.parse(page, withDigits) as Delivery[];
 }
 
 /** The cursor of the next page of the deliveries, from the Link header of GitHub. */
@@ -338,14 +358,19 @@ export class GitHub {
     return answered(this.fetch(`${API}${path}`, init));
   }
 
-  private async json<T>(response: Response): Promise<T> {
+  /** The text of an answer, unless GitHub refused the call. */
+  private async text(response: Response): Promise<string> {
     if (!response.ok) {
       throw new GitHubError(
         response.status,
         await answered(detailOf(response)),
       );
     }
-    return answered(response.json<T>());
+    return answered(response.text());
+  }
+
+  private async json<T>(response: Response): Promise<T> {
+    return JSON.parse(await this.text(response)) as T;
   }
 
   /**
@@ -445,13 +470,13 @@ export class GitHub {
     );
     const link = response.headers.get("link");
     return {
-      deliveries: await this.json<Delivery[]>(response),
+      deliveries: deliveriesOf(await this.text(response)),
       cursor: nextCursor(link),
     };
   }
 
   /** Have GitHub deliver an event again, as Redeliver on the app's Advanced page does. */
-  async redeliver(delivery: number): Promise<void> {
+  async redeliver(delivery: string): Promise<void> {
     const response = await this.call(
       await this.jwt(),
       "POST",
@@ -861,7 +886,7 @@ export class GitHub {
     }
     const response = await this.call(this.userToken, method, path, body);
     if (response.status === 401) {
-      throw new UserTokenRefused(await detailOf(response));
+      throw new UserTokenRefused(await answered(detailOf(response)));
     }
     return response;
   }

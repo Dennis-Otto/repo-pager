@@ -3,3 +3,8 @@ declare module "*?raw" {
   const text: string;
   export default text;
 }
+
+/** The modules that a pattern names, by their paths from the file, as Vite lists them. */
+interface ImportMeta {
+  glob(pattern: string | string[]): Record<string, () => Promise<unknown>>;
+}

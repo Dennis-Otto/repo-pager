@@ -148,6 +148,19 @@ describe("/open", () => {
     });
   });
 
+  it("sorts the things of a repository by their numbers", async () => {
+    const w = await world();
+    for (const [place, number] of [112, 2, 12].entries()) {
+      await w.context.store.put(
+        contribution(`i00000000000000${place}`, number),
+      );
+    }
+    const { text } = await asked(w);
+    expect(
+      [...text.matchAll(/demo#(\d+)/g)].map(([, number]) => number),
+    ).toEqual(["2", "12", "112"]);
+  });
+
   it("fits in one message and counts what has no room", async () => {
     const w = await world();
     const title = "A long title ".repeat(8);

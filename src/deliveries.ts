@@ -88,7 +88,7 @@ export const SEEN = "deliveries";
 /** What a run keeps of the deliveries for the next. */
 export interface Seen {
   /** The id of the newest delivery of every outcome that a run read, or null before any. */
-  newest: number | null;
+  newest: string | null;
   /**
    * The deliveries of the last LOOK_BACK that the list of the failures leaves out
    * and the next runs need: an answer that didn't come in time, an attempt asked
@@ -131,6 +131,15 @@ interface Event {
   first: Delivery | null;
   /** Whether one of its attempts passed. */
   passed: boolean;
+}
+
+/**
+ * The order of two deliveries by their ids, which grow with time: below 0 when the
+ * first is the older one, and 0 for the same. An id has more digits than a number
+ * holds exactly, so only their difference becomes one.
+ */
+function order(one: string, other: string): number {
+  return Number(BigInt(one) - BigInt(other));
 }
 
 /** Whether the pager handled an attempt: a 2xx or 3xx. */
@@ -259,12 +268,22 @@ function keep(deliveries: Delivery[]): Delivery[] {
     ) {
       const kind = `${delivery.event} ${delivery.repository_id}`;
       const known = newest.get(kind);
-      if (known === undefined || known.id < delivery.id) {
+      if (known === undefined || order(known.id, delivery.id) < 0) {
         newest.set(kind, delivery);
       }
     }
   }
   return [...kept, ...newest.values()];
+}
+
+/**
+ * What the run before kept, or undefined without one. A pager up to 0.13.0 kept
+ * the ids as numbers, which rounded them: what it kept names no delivery, so this
+ * run reads the last LOOK_BACK anew.
+ */
+async function lastSeen(context: Context): Promise<Seen | undefined> {
+  const kept = await context.local.get<Seen>(SEEN);
+  return typeof (kept?.newest as unknown) === "number" ? undefined : kept;
 }
 
 /**
@@ -280,7 +299,7 @@ async function recent(
 ): Promise<{ found: Delivery[]; complete: boolean }> {
   const since = context.now() - LOOK_BACK;
   const old = (delivery: Delivery) => Date.parse(delivery.delivered_at) < since;
-  const before = await context.local.get<Seen>(SEEN);
+  const before = await lastSeen(context);
   const newest = before?.newest ?? null;
   const failures = await read(context, "failure", FAILURE_PAGES, 0, old);
   gap(
@@ -294,7 +313,8 @@ async function recent(
     null,
     MAX_PAGES,
     RESERVE,
-    (oldest) => old(oldest) || (newest !== null && oldest.id <= newest),
+    (oldest) =>
+      old(oldest) || (newest !== null && order(oldest.id, newest) <= 0),
   );
   gap(
     all,
@@ -302,7 +322,7 @@ async function recent(
     newest === null ? "three hours" : `delivery ${newest} of the run before`,
     "an answer that didn't come in time before then is missed, and so is an attempt that passed",
   );
-  const byId = new Map<number, Delivery>();
+  const byId = new Map<string, Delivery>();
   for (const delivery of [
     ...(before?.kept ?? []),
     ...failures.deliveries,
@@ -311,9 +331,9 @@ async function recent(
     byId.set(delivery.id, compact(delivery));
   }
   const found = [...byId.values()].filter((delivery) => !old(delivery));
-  const ids = all.deliveries.map((delivery) => delivery.id);
+  const ids = all.deliveries.map((delivery) => delivery.id).sort(order);
   await context.local.put<Seen>(SEEN, {
-    newest: ids.length === 0 ? newest : Math.max(...ids),
+    newest: ids.at(-1) ?? newest,
     kept: keep(found),
   });
   return { found, complete: all.reached || ids.length > 0 };
@@ -326,7 +346,7 @@ function events(deliveries: Delivery[]): Event[] {
     const known = found.get(delivery.guid);
     found.set(delivery.guid, {
       newest:
-        known !== undefined && known.newest.id > delivery.id
+        known !== undefined && order(known.newest.id, delivery.id) > 0
           ? known.newest
           : delivery,
       attempts: (known?.attempts ?? 0) + 1,
@@ -351,7 +371,7 @@ function overtaken(event: Event, all: Event[]): boolean {
       (other) =>
         other.passed &&
         other.first !== null &&
-        other.first.id > first.id &&
+        order(other.first.id, first.id) > 0 &&
         other.first.event === first.event &&
         other.first.repository_id === first.repository_id,
     )
@@ -365,7 +385,7 @@ function overtaken(event: Event, all: Event[]): boolean {
  */
 async function redeliver(context: Context, again: Delivery[]): Promise<void> {
   const plan = again
-    .sort((one, other) => one.id - other.id)
+    .sort((one, other) => order(one.id, other.id))
     .slice(0, Math.min(MAX_REDELIVERIES, left(context)));
   for (const delivery of plan) {
     try {
@@ -418,7 +438,7 @@ async function alarm(
     changed = true;
   }
   let at: { installation: number; url: string } | null = null;
-  for (const delivery of into.sort((one, other) => one.id - other.id)) {
+  for (const delivery of into.sort((one, other) => order(one.id, other.id))) {
     if (left(context) < ALARM_CHANGE) {
       break;
     }

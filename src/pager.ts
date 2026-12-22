@@ -13,6 +13,7 @@ import {
   type GitHub,
   GitHubError,
   NoAnswer,
+  type PullRequest,
   type RunJob,
   type WorkflowRun,
 } from "./github.ts";
@@ -336,6 +337,18 @@ function sameEntry(one: Entry, other: Entry): boolean {
 }
 
 /**
+ * What fails anew in a bundle whose fix answered already, such as with its pull
+ * request: that fix isn't under way any more and didn't reach this failure, so the
+ * bundle is open again, with 🛠 Start fix and 🔁 Rerun. The note of the fix stays,
+ * since its pull request may still wait to be merged.
+ */
+function reopen(known: Alarm | Alert): void {
+  if (known.state === "fixing" && known.jobStarted === undefined) {
+    known.state = "open";
+  }
+}
+
+/**
  * Add an entry to the bundle of a repository, or change the one with its key; a
  * closed bundle opens anew. With only, only an entry of an open bundle changes,
  * and nothing opens. An entry that shows the same writes nothing. A changed entry,
@@ -381,6 +394,7 @@ async function addEntry(
       return `${kind} unchanged`;
     }
     known.entries[index] = entry;
+    reopen(known);
     await show(context, known);
     return `${kind} updated`;
   }
@@ -388,6 +402,7 @@ async function addEntry(
     return `not part of the ${kind}`;
   }
   known.entries.push(entry);
+  reopen(known);
   // The new entry needs the maintainer now, not once "Later" brings the bundle back.
   known.snoozedUntil = null;
   // A burst, such as the alerts of a new query of code scanning or a push that
@@ -1432,6 +1447,32 @@ async function askForTranslation(
   await context.store.put(item);
 }
 
+/**
+ * A pull request once GitHub worked out whether it can merge. GitHub does so only
+ * when it is asked, and answers "unknown" until then, so the pager asks again a
+ * moment later, as GitHub's docs advise. One that is closed stays "unknown".
+ */
+export async function settledPull(
+  context: Context,
+  installation: number,
+  repo: string,
+  number: number,
+): Promise<PullRequest> {
+  const read = () => context.github.pullRequest(installation, repo, number);
+  let pull = await read();
+  for (
+    let tries = 1;
+    pull.state === "open" &&
+    (pull.mergeable_state ?? "unknown") === "unknown" &&
+    tries < MERGEABLE_TRIES;
+    tries += 1
+  ) {
+    await context.sleep(2000 * tries);
+    pull = await read();
+  }
+  return pull;
+}
+
 /** Look at each release pull request whose checks finished: is it ready to merge? */
 async function releaseCheck(
   context: Context,
@@ -1439,26 +1480,12 @@ async function releaseCheck(
 ): Promise<string> {
   const outcomes: string[] = [];
   for (const number of signal.numbers) {
-    let pull = await context.github.pullRequest(
+    const pull = await settledPull(
+      context,
       signal.installation,
       signal.repo,
       number,
     );
-    // GitHub works out whether a pull request can merge only when it is asked, and
-    // answers "unknown" until then: ask again a moment later, as its docs advise.
-    for (
-      let tries = 1;
-      (pull.mergeable_state ?? "unknown") === "unknown" &&
-      tries < MERGEABLE_TRIES;
-      tries += 1
-    ) {
-      await context.sleep(2000 * tries);
-      pull = await context.github.pullRequest(
-        signal.installation,
-        signal.repo,
-        number,
-      );
-    }
     const blocker = releaseBlocker(
       pull,
       pull.base?.repo?.default_branch ?? "main",

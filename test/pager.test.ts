@@ -1824,6 +1824,54 @@ describe("the alarm of a repository", () => {
     });
   });
 
+  it("brings the buttons back when something fails anew after the fix answered", async () => {
+    const w = await world();
+    const entry = {
+      key: "workflow:release",
+      label: "release fails",
+      url: `https://github.com/${REPO}/actions/runs/40`,
+      run: 40,
+    };
+    const answered = {
+      id: await itemId(keys.alarm(REPO)),
+      ...at,
+      kind: "alarm" as const,
+      state: "fixing" as const,
+      messageId: 7,
+      note: "🛠 The pull request: #3",
+      snoozedUntil: null,
+      entries: [entry],
+    };
+    const labels = () =>
+      w.net
+        .telegram("editMessageText")
+        .at(-1)
+        ?.body.reply_markup.inline_keyboard.flat()
+        .map((button: { text: string }) => button.text);
+    const back = ["🔁 Rerun", "🛠 Start fix", "⏰ Later", "✖ Ignore"];
+    // The entry fails in another run, and an entry that the fix didn't know comes.
+    for (const signal of [
+      failing("workflow:release", "release", 41),
+      failing("issue:5", "CI fails on main", 50),
+    ]) {
+      await w.context.store.put(answered);
+      await apply(w.context, signal);
+      expect(await stored(w, keys.alarm(REPO))).toMatchObject({
+        state: "open",
+        note: "🛠 The pull request: #3",
+      });
+      expect(labels()).toEqual(back);
+    }
+    // While its job still runs, the fix may reach the failure: the alarm waits.
+    await w.context.store.put({ ...answered, jobStarted: START });
+    await apply(w.context, failing("workflow:release", "release", 42));
+    expect(await stored(w, keys.alarm(REPO))).toMatchObject({
+      state: "fixing",
+      jobStarted: START,
+    });
+    expect(labels()).toEqual(["⏰ Later", "✖ Ignore"]);
+  });
+
   it("counts only the checks that the rules of the branch require", async () => {
     const w = await world();
     w.net.on("GET", "/repos/Dennis-Otto/demo/rules/branches/main", () =>
@@ -2282,9 +2330,18 @@ describe("a release", () => {
       json({ ...pull, mergeable_state: "unknown" }),
     );
     expect(await apply(never.context, check)).toBe(
-      "#30 not ready: its checks aren't all green (unknown)",
+      "#30 not ready: GitHub still works out whether it can merge, so try again in a minute",
     );
     expect(never.sleeps).toHaveLength(2);
+    // GitHub calls a merged pull request "unknown" for good: nothing to wait for.
+    const merged = await world();
+    merged.net.on("GET", "/repos/Dennis-Otto/demo/pulls/30", () =>
+      json({ ...pull, state: "closed", mergeable_state: "unknown" }),
+    );
+    expect(await apply(merged.context, check)).toBe(
+      "#30 not ready: it isn't open",
+    );
+    expect(merged.sleeps).toEqual([]);
   });
 
   it("reads a pull request without its fields as not ready", async () => {

@@ -1,7 +1,8 @@
 // The health of the pager, which the control repository asks for once a day: when
-// the schedule last ran to its end and what last failed in it, whether Telegram and GitHub take its secrets,
-// whether the webhook of Telegram delivers, and the days of the tokens; signed, as
-// every body of the control repository, and without a secret in the answer.
+// the schedule last ran to its end and what last failed in it, whether Telegram and
+// GitHub take its secrets, whether the webhook of Telegram delivers, and the days
+// of the tokens; signed, as every body of the control repository, and without a
+// secret in the answer.
 import { describe, expect, it, vi } from "vitest";
 
 import { Memory } from "../src/context.ts";

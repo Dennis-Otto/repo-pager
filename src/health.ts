@@ -3,11 +3,11 @@
  * the signed body {"type": "health"}: the pager writes only when something needs
  * its maintainer, so a quiet day looks the same whether all is well or the pager
  * is dead. The answer says when the schedule last ran to its end and what last
- * failed in it, whether Telegram takes the token of the bot and delivers the updates of its webhook, whether
- * GitHub takes the key of the app, when the tokens of the maintainer expire, the
- * last daily limit of Cloudflare that it used up, and
- * which version runs and which release of the pager it waits for.
- * It names no secret and nothing that an issue says, and changes nothing.
+ * failed in it, whether Telegram takes the token of the bot and delivers the
+ * updates of its webhook, whether GitHub takes the key of the app, when the tokens
+ * of the maintainer expire, the last daily limit of Cloudflare that it used up, and
+ * which version runs and which release of the pager it waits for. It names no
+ * secret and nothing that an issue says, and changes nothing.
  */
 import { describe } from "./context.ts";
 import { LIMIT_HIT, type LimitHit } from "./limits.ts";
