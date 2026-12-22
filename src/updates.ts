@@ -8,14 +8,21 @@
  * (src/open.ts). A text in the topic of an open question of
  * an agent is its answer, in the maintainer's own words.
  */
-import { answerDecision, press } from "./actions.ts";
-import { parsePress } from "./buttons.ts";
+import { answerDecision, offers, press } from "./actions.ts";
+import { callbackData, type Press, parsePress } from "./buttons.ts";
+import { cut } from "./content.ts";
 import { GitHubError, NoAnswer } from "./github.ts";
 import { open } from "./open.ts";
 import { type Context, show } from "./pager.ts";
 import { html } from "./render.ts";
 import { status } from "./status.ts";
-import { answering, type Decision, type Item, MAX_ANSWER } from "./store.ts";
+import {
+  answering,
+  type Decision,
+  type Item,
+  MAX_ANSWER,
+  type PendingEdit,
+} from "./store.ts";
 import { REACTIONS, threadOf } from "./telegram.ts";
 import { about } from "./topics.ts";
 
@@ -41,7 +48,15 @@ const UNREAD = [
   "dice",
   "story",
   "paid_media",
+  "checklist",
 ] as const;
+
+/**
+ * The key of the album of the maintainer that the pager dealt with last, in the
+ * storage of the Durable Object: Telegram sends each photo or file of an album as a
+ * message of its own, with the words of the album below one of them alone.
+ */
+export const ALBUM = "album";
 
 interface Message extends Partial<Record<(typeof UNREAD)[number], unknown>> {
   message_id: number;
@@ -50,7 +65,11 @@ interface Message extends Partial<Record<(typeof UNREAD)[number], unknown>> {
   text?: string;
   /** The words below a photo, a file or a voice message, which has no text. */
   caption?: string;
+  /** The album that a photo or a file belongs to, whose parts come one by one. */
+  media_group_id?: string;
   reply_to_message?: { message_id?: number; text?: string; caption?: string };
+  /** The words of the message above that the maintainer picked for his reply. */
+  quote?: { text?: string; is_manual?: boolean };
   /** The thread that the message came from, in Threaded Mode. */
   message_thread_id?: number;
   /** Set as well in a thread; the id alone decides, as threadOf() says. */
@@ -138,17 +157,33 @@ async function act(
   const reply = await press(context, item, parsed);
   await answer(reply.text, reply.alert);
   // A button of another message than the thing's own is that of a proposal of the
-  // control repository: it acts once, so it goes. A topic that 🗑 Delete topic
-  // deleted took the message of its button with it.
+  // control repository: it acts once, so it goes, unless the press was refused and
+  // can be repeated. A topic that 🗑 Delete topic deleted took the message of its
+  // button with it.
   const shownIn = query.message?.message_id;
   if (
     shownIn !== undefined &&
     shownIn !== item.messageId &&
-    item.cleared !== true
+    item.cleared !== true &&
+    !(reply.alert && repeatable(item, parsed, query.data))
   ) {
     await context.telegram.clear(shownIn);
   }
   return `${parsed.action}: ${reply.text}`;
+}
+
+/**
+ * Whether a button that was refused can still act with the next press: its thing
+ * offers exactly what the button says. So it does when GitHub refused the press or
+ * gave no answer in time, whose answer asks for another press, but not when the
+ * thing moved on, such as a release to another head.
+ */
+function repeatable(
+  item: Item,
+  { action }: Press,
+  data: string | undefined,
+): boolean {
+  return offers(item, action) && callbackData(action, item) === data;
 }
 
 /**
@@ -164,25 +199,34 @@ async function quietly(call: Promise<void>): Promise<void> {
   }
 }
 
+/**
+ * The new text of a draft, in reply to a prompt of ✏️ Edit. The prompt goes once the
+ * message of the draft shows the text: when Telegram fails before that, the prompt
+ * still waits, so that the text, written again in reply to it as chat.failed asks,
+ * is the draft and no free text for Claude.
+ */
 async function edited(
   context: Context,
   message: Message,
   text: string,
-  itemId: string,
-  prompt: number,
+  { item: itemId, prompt }: PendingEdit,
 ): Promise<string> {
   const thread = threadOf(message);
+  const over = async () => {
+    await context.store.clearPendingEdit(prompt);
+    await context.telegram.remove(prompt);
+  };
   const item = await context.store.get(itemId);
-  await context.store.clearPendingEdit(prompt);
-  await context.telegram.remove(prompt);
   if (
     item?.kind !== "contribution" ||
     !["draft", "drafting"].includes(item.state)
   ) {
+    await over();
     await context.telegram.say(context.t("edit.gone"), thread);
     return "an edit of a draft that is gone";
   }
   if (text.length > MAX_DRAFT) {
+    await over();
     await context.telegram.say(
       context.t("edit.tooLong", { length: text.length, max: MAX_DRAFT }),
       thread,
@@ -200,6 +244,7 @@ async function edited(
   delete item.jobStarted;
   delete answering(item)?.redraft;
   await show(context, item, true);
+  await over();
   await context.telegram.remove(message.message_id);
   return "draft edited";
 }
@@ -255,6 +300,65 @@ interface Progress {
   sent: boolean;
 }
 
+/**
+ * What a free text answers, if anything, as much of it as the control repository
+ * takes: the message that it replies to, or its caption, since a picture of the
+ * visual check has no text. The words that the maintainer picked in it come first,
+ * quoted, since they may be far below what is sent of a long message.
+ */
+function answeredBy(message: Message): string {
+  const replied = message.reply_to_message;
+  const whole = (replied?.text ?? replied?.caption)?.trim() ?? "";
+  const picked =
+    message.quote?.is_manual === true ? (message.quote.text?.trim() ?? "") : "";
+  const quoted = picked === "" ? "" : `> ${picked.replace(/\n/g, "\n> ")}`;
+  return cut(
+    [quoted, whole].filter((part) => part !== "").join("\n\n"),
+    MAX_REPLY,
+  );
+}
+
+/**
+ * Send a free text to the workflow of the control repository. Returns whether it
+ * went, "uncertain" when GitHub gave no answer in time, whose run may have started
+ * all the same, or "nowhere" when the app isn't installed there; any refusal of
+ * GitHub throws.
+ */
+async function toRun(
+  context: Context,
+  message: Message,
+  text: string,
+  item: Item | null,
+): Promise<"went" | "uncertain" | "nowhere"> {
+  const repo = context.settings.controlRepository;
+  const installation = await context.github.installation(repo);
+  if (installation === null) {
+    return "nowhere";
+  }
+  // The message that the text answers, if any, says what "it" is, and so does
+  // the thing whose topic the text came from: the control repository reads both
+  // as data, as everything else. A topic that the maintainer opened, and
+  // General, have no thing: the text starts a conversation of its own.
+  const answered = answeredBy(message);
+  try {
+    await context.github.dispatch(installation, repo, "pager-text", {
+      text,
+      message: message.message_id,
+      ...(answered === "" ? {} : { reply: answered }),
+      ...(item === null
+        ? {}
+        : { thing: about(item, context.now(), context.t) }),
+      language: context.t.language,
+    });
+  } catch (error) {
+    if (error instanceof NoAnswer) {
+      return "uncertain";
+    }
+    throw error;
+  }
+  return "went";
+}
+
 async function freeText(
   context: Context,
   message: Message,
@@ -273,33 +377,9 @@ async function freeText(
     );
     return "free text that is too long";
   }
-  const repo = context.settings.controlRepository;
+  let sent: "went" | "uncertain" | "nowhere";
   try {
-    const installation = await context.github.installation(repo);
-    if (installation === null) {
-      await context.telegram.say(
-        context.t("chat.noControl", { repo: html(repo) }),
-        thread,
-      );
-      return "free text without a control repository";
-    }
-    // The message that the text answers, if any, says what "it" is, and so does
-    // the thing whose topic the text came from: the control repository reads both
-    // as data, as everything else. A topic that the maintainer opened, and
-    // General, have no thing: the text starts a conversation of its own.
-    // A picture of the visual check, which the pager sends with a caption, has no
-    // text, so its caption says what the reply is about.
-    const replied = message.reply_to_message;
-    const answered = (replied?.text ?? replied?.caption)?.trim() ?? "";
-    await context.github.dispatch(installation, repo, "pager-text", {
-      text,
-      message: message.message_id,
-      ...(answered === "" ? {} : { reply: answered.slice(0, MAX_REPLY) }),
-      ...(item === null
-        ? {}
-        : { thing: about(item, context.now(), context.t) }),
-      language: context.t.language,
-    });
+    sent = await toRun(context, message, text, item);
   } catch (error) {
     if (!(error instanceof GitHubError)) {
       throw error;
@@ -313,12 +393,33 @@ async function freeText(
     await context.telegram.react(message.message_id, REACTIONS.failed);
     return "free text that GitHub refused";
   }
+  if (sent === "nowhere") {
+    const repo = html(context.settings.controlRepository);
+    await context.telegram.say(context.t("chat.noControl", { repo }), thread);
+    return "free text without a control repository";
+  }
   progress.sent = true;
   await context.telegram.react(message.message_id, REACTIONS.taken);
   // Its answer turns the 👀 into 👍, or the schedule into 😢 when none comes; the
   // answer goes into the thread that the text came from, which the store keeps.
   await context.store.ask(message.message_id, context.now(), thread);
+  if (sent === "uncertain") {
+    // The text waits for its answer as any other, rather than being written again
+    // at once, which could start a second run of Claude.
+    await context.telegram.say(context.t("chat.noAnswer"), thread);
+    return "free text that may have been sent";
+  }
   return "free text sent";
+}
+
+/** Remember the album that a message belongs to, if any, so that its other parts stay quiet. */
+async function noteAlbum(
+  context: Context,
+  album: string | undefined,
+): Promise<void> {
+  if (album !== undefined) {
+    await context.local.put(ALBUM, album);
+  }
 }
 
 /** Handle one update of Telegram; returns what happened, for the log of the test. */
@@ -348,17 +449,27 @@ export async function handleUpdate(
   // Telegram puts the words of a photo or a file into its caption, never into
   // its text: they go on as a text does.
   const text = (message.text ?? message.caption)?.trim() ?? "";
+  const album = message.media_group_id;
   if (text === "") {
-    if (UNREAD.some((field) => message[field] !== undefined)) {
-      // A photo, a file or a voice message without words would get no reaction
-      // at all and look like a dead pager: the answer says what it reads.
-      await context.telegram.say(context.t("chat.textOnly"), threadOf(message));
-      return "a message without words";
+    if (UNREAD.every((field) => message[field] === undefined)) {
+      return "a message without text";
     }
-    return "a message without text";
+    if (
+      album !== undefined &&
+      (await context.local.get<string>(ALBUM)) === album
+    ) {
+      // The words of its album went on already, or the answer for it came.
+      return "a further part of an album";
+    }
+    // A photo, a file or a voice message without words would get no reaction
+    // at all and look like a dead pager: the answer says what it reads.
+    await context.telegram.say(context.t("chat.textOnly"), threadOf(message));
+    await noteAlbum(context, album);
+    return "a message without words";
   }
   const progress: Progress = { sent: false };
   try {
+    await noteAlbum(context, album);
     return await written(context, message, text, progress);
   } catch (error) {
     if (progress.sent) {
@@ -421,7 +532,7 @@ async function written(
   const pending =
     replyTo === undefined ? null : await context.store.pendingEdit(replyTo);
   if (pending !== null) {
-    return edited(context, message, text, pending.item, pending.prompt);
+    return edited(context, message, text, pending);
   }
   const thread = threadOf(message);
   const item = thread === null ? null : await context.store.byTopic(thread);
