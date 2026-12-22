@@ -200,11 +200,11 @@ describe("the webhook of GitHub", () => {
       "x-hub-signature-256": `sha256=${await hmacHex("github-secret", "{")}`,
     });
     expect((await call(broken)).status).toBe(400);
-    const edited = { ...opened, action: "edited" };
-    expect(await (await call(await fromGitHub("issues", edited))).text()).toBe(
-      "ignored: an issue edited",
+    const labeled = { ...opened, action: "labeled" };
+    expect(await (await call(await fromGitHub("issues", labeled))).text()).toBe(
+      "ignored: an issue labeled",
     );
-    const nameless = await fromGitHub("issues", edited);
+    const nameless = await fromGitHub("issues", labeled);
     nameless.headers.delete("x-github-event");
     expect(await (await call(nameless)).text()).toBe("ignored: the event ");
   });

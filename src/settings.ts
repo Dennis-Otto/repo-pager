@@ -73,6 +73,17 @@ export const REQUIRED = [
   "GITHUB_APP_PRIVATE_KEY",
 ] as const;
 
+/**
+ * The login of the maintainer from MAINTAINER_LOGIN, or null when it can't be one,
+ * such as an @ or an address in front of it: the pager would then serve none of his
+ * repositories, without a word. It allows more than isLogin(), since some old
+ * accounts and those of an enterprise have logins that GitHub gives nobody today.
+ */
+function maintainerOf(value: string | undefined): string | null {
+  const login = optional(value);
+  return login !== null && /^[a-z\d_-]+$/i.test(login) ? login : null;
+}
+
 function optional(value: string | undefined): string | null {
   const trimmed = value?.trim() ?? "";
   return trimmed === "" ? null : trimmed;
@@ -171,6 +182,10 @@ export function readSettings(
   if (language === null) {
     missing.push(`LANGUAGE (${LANGUAGES.join(" or ")})`);
   }
+  const maintainer = maintainerOf(env.MAINTAINER_LOGIN);
+  if (maintainer === null) {
+    missing.push("MAINTAINER_LOGIN (your account on GitHub, such as octocat)");
+  }
   const owners = ownersOf(env.OWNERS);
   if (owners === null) {
     missing.push("OWNERS (accounts of GitHub, separated by commas)");
@@ -193,6 +208,7 @@ export function readSettings(
     missing.length > 0 ||
     doneTopicHours === undefined ||
     language === null ||
+    maintainer === null ||
     owners === null ||
     timeZone === null ||
     pictures === null
@@ -209,9 +225,9 @@ export function readSettings(
       appKey: String(env.GITHUB_APP_PRIVATE_KEY),
       controlSecret: optional(env.CONTROL_SECRET),
       userToken: optional(env.GITHUB_USER_TOKEN),
-      maintainer: env.MAINTAINER_LOGIN,
+      maintainer,
       owners,
-      controlRepository: env.CONTROL_REPOSITORY,
+      controlRepository: optional(env.CONTROL_REPOSITORY) ?? "",
       laterHours,
       tokenExpires: expires,
       language,
