@@ -19,6 +19,7 @@ import {
   show,
   toControl,
 } from "./pager.ts";
+import { stateOf } from "./render.ts";
 import { PASSED, releaseBlocker } from "./rules.ts";
 import {
   type Alarm,
@@ -26,17 +27,22 @@ import {
   type Contribution,
   type Decision,
   type Item,
+  isDone,
+  isTopicDone,
   type Release,
   type Reminder,
   SECRET_ENTRY,
   unignored,
   type Workflow,
 } from "./store.ts";
-import { clearTopic } from "./topics.ts";
+import type { Thread } from "./telegram.ts";
+import { clearLeftTopic, clearTopic } from "./topics.ts";
 
 export interface Reply {
   text: string;
   alert: boolean;
+  /** The button can act with the next press, such as once Telegram takes it, so it stays. */
+  again?: true;
 }
 
 /**
@@ -210,6 +216,15 @@ async function rerunWorkflow(context: Context, item: Workflow): Promise<Reply> {
     return refused(context.t("answer.rerunRunning"));
   }
   if (PASSED.has(run.conclusion ?? "")) {
+    if (run.conclusion === "success") {
+      // The event of that pass didn't come, or not yet: the message says it now.
+      item.state = "recovered";
+      if (Number.isSafeInteger(run.run_attempt)) {
+        item.attempt = run.run_attempt as number;
+      }
+      item.note = null;
+      await show(context, item);
+    }
     return refused(context.t("answer.rerunPassed"));
   }
   await context.github.rerunFailedJobs(item.installation, item.repo, item.run);
@@ -361,14 +376,67 @@ export function offers(item: Item, action: Press["action"]): boolean {
   return action === "show" ? offersShow(item) : allowed(item).includes(action);
 }
 
-/** Run the action of a pressed button on its thing, if the thing still offers it. */
+/**
+ * Why a button of a thing does nothing any more, by how the thing is now: a second
+ * press of a button that acted, or one of a message that the thing moved on from.
+ */
+function movedOn(context: Context, item: Item): string {
+  const state = stateOf(item, context.t);
+  if (state !== null) {
+    return context.t("answer.movedOn", { state });
+  }
+  return context.t(isDone(item) ? "answer.doneAlready" : "answer.outdated");
+}
+
+/** Where a button was pressed: the message that has it, and the topic of that message. */
+export interface Place {
+  message: number | undefined;
+  thread: Thread;
+}
+
+/**
+ * 🗑 Delete topic: delete the topic in which it was pressed, with every message of
+ * it, whatever became of its thing since, which may be gone (null). Only the topic
+ * that the thing has now asks the thing: it stays while the thing is open again. A
+ * press where Telegram names no topic, as in the main view or for a message that it
+ * no longer hands to the bot, is one in the topic of the thing when it is on the
+ * thing's own message, and deletes nothing otherwise, rather than the wrong topic.
+ */
+export async function deleteTopic(
+  context: Context,
+  item: Item | null,
+  place: Place,
+): Promise<Reply> {
+  const own = item?.topic?.thread;
+  const thread =
+    place.thread ?? (place.message === item?.messageId ? own : undefined);
+  if (thread === undefined) {
+    return refused(context.t("answer.topicUnknown"));
+  }
+  if (item !== null && thread === own) {
+    if (!isTopicDone(item)) {
+      return refused(context.t("answer.topicOpen"));
+    }
+    if (await clearTopic(context, item)) {
+      return done(context.t("answer.deleted"));
+    }
+  } else if (await clearLeftTopic(context, item, thread)) {
+    return done(context.t("answer.deleted"));
+  }
+  return { ...refused(context.t("answer.notDeleted")), again: true };
+}
+
+/**
+ * Run the action of a pressed button on its thing, if the thing still offers it:
+ * every action but 🗑 Delete topic, which acts on a topic (deleteTopic()).
+ */
 export async function press(
   context: Context,
   item: Item,
-  pressed: Press,
+  pressed: Press & { action: Exclude<Press["action"], "delete"> },
 ): Promise<Reply> {
   if (!offers(item, pressed.action)) {
-    return refused(context.t("answer.outdated"));
+    return refused(movedOn(context, item));
   }
   try {
     switch (pressed.action) {
@@ -398,11 +466,6 @@ export async function press(
         item.snoozedUntil = null;
         await show(context, item);
         return done(context.t("answer.done"));
-      case "delete":
-        // One call to Telegram, which takes the topic with every message of it.
-        return (await clearTopic(context, item))
-          ? done(context.t("answer.deleted"))
-          : refused(context.t("answer.notDeleted"));
       case "merge":
         return await merge(context, item as Release, pressed.version);
       case "fix":

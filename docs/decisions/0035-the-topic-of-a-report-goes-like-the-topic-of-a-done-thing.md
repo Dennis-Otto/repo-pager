@@ -1,6 +1,6 @@
 # The topic of a report goes like the topic of a done thing
 
-- Status: accepted, amends [0031](0031-a-done-topic-goes-with-a-button-and-after-the-hours-of-the-instance.md) and [0033](0033-the-topics-done-before-a-version-go-once-by-their-links.md)
+- Status: accepted, amends [0031](0031-a-done-topic-goes-with-a-button-and-after-the-hours-of-the-instance.md) and [0033](0033-the-topics-done-before-a-version-go-once-by-their-links.md), amended by [0355](0355-the-button-of-a-topic-deletes-that-topic.md)
 - Date: 2026-11-18
 
 ## Context

@@ -235,7 +235,9 @@ const en = {
     "This draft is out of date: send the one that the message shows now.",
   "answer.sent": "Sent.",
   "answer.edit": "Write the new text in reply.",
-  "answer.outdated": "This button is out of date.",
+  "answer.outdated": "Nothing done: this moved on, as its message shows now.",
+  "answer.movedOn": "Nothing done, since this moved on: {state}",
+  "answer.doneAlready": "Nothing done: this is done already.",
   "answer.later": "Back in {hours} h.",
   "answer.ignored": "Ignored.",
   "answer.restored": "Brought back.",
@@ -243,6 +245,10 @@ const en = {
   "answer.deleted": "Topic deleted.",
   "answer.shown": "⬇️ Sent anew.",
   "answer.notDeleted": "😢 Telegram didn't delete the topic. Try again later.",
+  "answer.topicOpen":
+    "This is open again, so its topic stays: 🗑 comes back once it is done.",
+  "answer.topicUnknown":
+    "Nothing deleted: Telegram names no topic for this button. Delete it by hand if it is still there: hold its name in the list of topics.",
   "answer.chosen": "Saved for your agent: {option}",
   "answer.refused": "GitHub refused: {detail}",
   "answer.noAnswer":
@@ -252,7 +258,8 @@ const en = {
   "answer.userTokenRefused":
     'GitHub refuses GITHUB_USER_TOKEN: it expired or was revoked. Make a new one and set it with "npx wrangler secret put GITHUB_USER_TOKEN", as docs/setup.md says.',
   "answer.unknown": "This button is unknown.",
-  "answer.gone": "This thing is gone.",
+  "answer.gone":
+    "Nothing done: the pager forgets a thing 30 days after it is done, and this one is older.",
   "answer.failed":
     "😢 The pager failed on this press, and whether it acted is uncertain: look at the thing on GitHub, then press again.",
 
@@ -732,7 +739,11 @@ const de: Catalog = {
     "Der Entwurf ist veraltet: Schick den, den die Nachricht jetzt zeigt.",
   "answer.sent": "Gesendet.",
   "answer.edit": "Schreib den neuen Text als Antwort.",
-  "answer.outdated": "Der Knopf ist veraltet.",
+  "answer.outdated":
+    "Nichts getan: Die Sache ist inzwischen weiter, wie ihre Nachricht jetzt zeigt.",
+  "answer.movedOn":
+    "Nichts getan, denn die Sache ist inzwischen weiter: {state}",
+  "answer.doneAlready": "Nichts getan: Die Sache ist schon erledigt.",
   "answer.later": "Zurück in {hours} Std.",
   "answer.ignored": "Ignoriert.",
   "answer.restored": "Zurückgeholt.",
@@ -741,6 +752,10 @@ const de: Catalog = {
   "answer.shown": "⬇️ Neu gesendet.",
   "answer.notDeleted":
     "😢 Telegram hat das Thema nicht gelöscht. Versuch es später noch einmal.",
+  "answer.topicOpen":
+    "Die Sache ist wieder offen, also bleibt ihr Thema: 🗑 kommt zurück, sobald sie erledigt ist.",
+  "answer.topicUnknown":
+    "Nichts gelöscht: Telegram nennt zu diesem Knopf kein Thema. Lösch es von Hand, falls es noch da ist: Halt seinen Namen in der Liste der Themen gedrückt.",
   "answer.chosen": "Für deinen Agenten gespeichert: {option}",
   "answer.refused": "GitHub lehnt ab: {detail}",
   "answer.noAnswer":
@@ -750,7 +765,8 @@ const de: Catalog = {
   "answer.userTokenRefused":
     "GitHub lehnt GITHUB_USER_TOKEN ab: Das Token ist abgelaufen oder wurde widerrufen. Erstell ein neues und setz es mit „npx wrangler secret put GITHUB_USER_TOKEN“, wie docs/setup.md es beschreibt.",
   "answer.unknown": "Diesen Knopf kenne ich nicht.",
-  "answer.gone": "Die Sache gibt es nicht mehr.",
+  "answer.gone":
+    "Nichts getan: 30 Tage, nachdem eine Sache erledigt ist, vergisst der Pager sie, und diese ist älter.",
   "answer.failed":
     "😢 Der Pager ist an diesem Druck gescheitert, und ob er gehandelt hat, ist unklar: Sieh dir die Sache auf GitHub an, dann drück noch einmal.",
 

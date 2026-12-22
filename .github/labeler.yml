@@ -16,7 +16,7 @@
   - changed-files:
       - any-glob-to-any-file:
           - "src/{telegram,topics,sweep,updates,open,quiet-hours,status}.ts"
-          - "test/{topics,done-topics,notices,updates,open,quiet-hours,status}.test.ts"
+          - "test/{topics,done-topics,delete-topic,notices,updates,open,quiet-hours,status}.test.ts"
 "area: buttons":
   - changed-files:
       - any-glob-to-any-file:

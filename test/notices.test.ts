@@ -339,7 +339,10 @@ describe("⬇️ Show", () => {
   });
 
   it("is refused on a done or an ignored thing, and loses its button there, sending and writing nothing", async () => {
-    for (const state of ["recovered", "ignored"] as const) {
+    for (const [state, now] of [
+      ["recovered", "✅ Green again."],
+      ["ignored", "✖ Ignored."],
+    ] as const) {
       const w = await noticed();
       await w.context.store.put({ ...(await alarmOf(w)), state });
       const messages = sent(w).length;
@@ -350,7 +353,7 @@ describe("⬇️ Show", () => {
         101,
       );
       expect(answer).toMatchObject({
-        text: "This button is out of date.",
+        text: `Nothing done, since this moved on: ${now}`,
         show_alert: true,
       });
       expect(sent(w)).toHaveLength(messages);
@@ -369,7 +372,7 @@ describe("⬇️ Show", () => {
       cleared: true,
     });
     const { answer } = await pressing(w, `show:${(await alarmOf(w)).id}`, 101);
-    expect(answer?.text).toBe("This button is out of date.");
+    expect(answer?.text).toContain("✅ Green again.");
     expect(w.net.telegram("editMessageReplyMarkup")).toHaveLength(0);
   });
 

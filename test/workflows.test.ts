@@ -459,7 +459,7 @@ describe("the buttons of a workflow", () => {
     expect(w.net.calls.slice(calls)).toEqual([]);
   });
 
-  it("start nothing while the run still runs, or once it passed", async () => {
+  it("start nothing while the run still runs, or once it passed, which the message then says", async () => {
     const w = await world();
     await apply(w.context, ran(60, 2));
     runIs(w, 60, { status: "in_progress", conclusion: null, run_attempt: 3 });
@@ -472,10 +472,31 @@ describe("the buttons of a workflow", () => {
       conclusion: "success",
       run_attempt: 3,
     });
-    expect(await pressing(w, await thing(w), "rerun")).toEqual({
+    const failing = await thing(w);
+    expect(await pressing(w, { ...failing }, "rerun")).toEqual({
       text: "It passed already on a retry: nothing was started.",
       alert: true,
     });
+    // The event of that pass may have been lost: the press is how the pager knows.
+    expect(await thing(w)).toMatchObject({ state: "recovered", attempt: 3 });
+    expect(w.net.telegram("editMessageText").at(-1)?.body.text).toContain(
+      "✅ Green again.",
+    );
+    // A run whose every job was skipped passes without a word on the failure.
+    await w.context.store.put(failing);
+    runIs(w, 60, { status: "completed", conclusion: "skipped" });
+    expect(await pressing(w, { ...failing }, "rerun")).toMatchObject({
+      alert: true,
+    });
+    expect(await thing(w)).toMatchObject({ state: "failing" });
+    // GitHub names no attempt: the thing keeps the one that it knows.
+    runIs(w, 60, { status: "completed", conclusion: "success" });
+    await pressing(w, { ...failing }, "rerun");
+    expect(await thing(w)).toMatchObject({
+      state: "recovered",
+      attempt: failing.attempt,
+    });
+    await w.context.store.put(failing);
     runIs(w, 60, { status: "completed" });
     expect(await pressing(w, await thing(w), "rerun")).toMatchObject({
       alert: true,

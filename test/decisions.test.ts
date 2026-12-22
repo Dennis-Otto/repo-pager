@@ -73,14 +73,17 @@ async function stored(w: World): Promise<Decision> {
   return (await w.context.store.get(await idOf())) as Decision;
 }
 
-/** Press a button of the message of the question, as the maintainer. */
-function press(w: World, data: string) {
+/** Press a button of the message of the question, as the maintainer, in its topic if any. */
+function press(w: World, data: string, thread?: number) {
   return handleUpdate(w.context, {
     callback_query: {
       id: "q1",
       from: { id: CHAT },
       data,
-      message: { message_id: 100 },
+      message: {
+        message_id: 100,
+        ...(thread === undefined ? {} : { message_thread_id: thread }),
+      },
     },
   });
 }
@@ -328,7 +331,7 @@ describe("a question of an agent", () => {
     await press(w, `choose:${id}:1`);
     expect(answered(w)).toEqual([
       { text: "Saved for your agent: The blueprint", alert: false },
-      { text: "This button is out of date.", alert: true },
+      { text: "Nothing done: this is done already.", alert: true },
     ]);
     expect(
       w.net.github(FILE).filter((call) => call.method === "PUT"),
@@ -349,7 +352,7 @@ describe("a question of an agent", () => {
       { text: "This button is unknown.", alert: true },
       { text: "This button is unknown.", alert: true },
       { text: "Saved for your agent: The blueprint", alert: false },
-      { text: "This button is out of date.", alert: true },
+      { text: "Nothing done: this is done already.", alert: true },
     ]);
     expect(
       w.net.github(FILE).filter((call) => call.method === "PUT"),
@@ -450,7 +453,7 @@ describe("an answer in the maintainer's own words", () => {
       ownAnswer: "Neither: wait for <the release> of Paperless.",
     });
     expect(await press(w, `choose:${await idOf()}:0`)).toBe(
-      "choose: This button is out of date.",
+      "choose: Nothing done: this is done already.",
     );
   });
 
@@ -589,7 +592,7 @@ describe("a question that its agent takes back", () => {
     // Nothing is saved for the agent: it no longer reads an answer.
     expect(w.net.github(FILE)).toHaveLength(0);
     expect(await press(w, `choose:${await idOf()}:0`)).toBe(
-      "choose: This button is out of date.",
+      "choose: Nothing done: this is done already.",
     );
   });
 
@@ -814,19 +817,20 @@ describe("the report of a run", () => {
     withTopics(w.net);
     await send(w, { type: "report", title: "Night", text: "Done." });
     const data = button(w);
-    await press(w, data);
+    await press(w, data, 900);
     expect(w.net.telegram("deleteForumTopic").map((call) => call.body)).toEqual(
       [{ chat_id: CHAT, message_thread_id: 900 }],
     );
     expect(await records()).toEqual([]);
     // The message of the button went with its topic: nothing to clear.
     expect(w.net.telegram("editMessageReplyMarkup")).toEqual([]);
-    await press(w, data);
+    await press(w, data, 900);
     expect(answered(w)).toEqual([
       { text: "Topic deleted.", alert: false },
-      { text: "This thing is gone.", alert: true },
+      { text: "Topic deleted.", alert: false },
     ]);
-    expect(w.net.telegram("deleteForumTopic")).toHaveLength(1);
+    // Telegram answers the second that it finds no such topic, which is gone.
+    expect(w.net.telegram("deleteForumTopic")).toHaveLength(2);
   });
 
   it("keeps its record when Telegram refuses to delete its topic, and says so", async () => {
@@ -848,10 +852,13 @@ describe("the report of a run", () => {
     warn.mockRestore();
   });
 
-  it("answers that a report is gone whose record is missing", async () => {
+  it("deletes the topic of a report whose record is missing", async () => {
     const w = await world();
-    await press(w, `delete:${await itemId(keys.report("lost"))}`);
-    expect(answered(w)).toEqual([{ text: "This thing is gone.", alert: true }]);
+    await press(w, `delete:${await itemId(keys.report("lost"))}`, 900);
+    expect(answered(w)).toEqual([{ text: "Topic deleted.", alert: false }]);
+    expect(w.net.telegram("deleteForumTopic")[0]?.body).toMatchObject({
+      message_thread_id: 900,
+    });
   });
 
   it("takes a text and a short title, and nothing else", async () => {

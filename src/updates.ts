@@ -8,12 +8,12 @@
  * (src/open.ts). A text in the topic of an open question of
  * an agent is its answer, in the maintainer's own words.
  */
-import { answerDecision, offers, press } from "./actions.ts";
+import { answerDecision, deleteTopic, offers, press } from "./actions.ts";
 import { callbackData, type Press, parsePress } from "./buttons.ts";
 import { cut } from "./content.ts";
 import { GitHubError, NoAnswer } from "./github.ts";
 import { open } from "./open.ts";
-import { type Context, show } from "./pager.ts";
+import { type Context, refresh, show } from "./pager.ts";
 import { html } from "./render.ts";
 import { status } from "./status.ts";
 import {
@@ -23,7 +23,7 @@ import {
   MAX_ANSWER,
   type PendingEdit,
 } from "./store.ts";
-import { REACTIONS, threadOf } from "./telegram.ts";
+import { type Keyboard, REACTIONS, threadOf } from "./telegram.ts";
 import { about } from "./topics.ts";
 
 /**
@@ -78,16 +78,28 @@ interface Message extends Partial<Record<(typeof UNREAD)[number], unknown>> {
   forum_topic_created?: object;
 }
 
+/**
+ * The message whose button was pressed, with its topic and its buttons; of one that
+ * Telegram no longer hands to the bot, such as a very old one, only its id.
+ */
+interface Pressed {
+  message_id?: number;
+  message_thread_id?: number;
+  reply_markup?: { inline_keyboard?: Keyboard };
+}
+
+/** A press of a button of the pager. */
+interface Query {
+  id: string;
+  from?: { id?: number };
+  data?: string;
+  message?: Pressed;
+}
+
 export interface Update {
   update_id?: number;
   message?: Message;
-  callback_query?: {
-    id: string;
-    from?: { id?: number };
-    data?: string;
-    /** The message whose button was pressed. */
-    message?: { message_id?: number };
-  };
+  callback_query?: Query;
 }
 
 /** The longest draft that a message shows whole, so "Send" posts what it showed. */
@@ -116,10 +128,7 @@ type Answer = (text: string, alert: boolean) => Promise<void>;
  * Telegram refuses or a write of Workers KV, gets an alert that says so, and its
  * error goes on to the log of the route.
  */
-async function pressed(
-  context: Context,
-  query: NonNullable<Update["callback_query"]>,
-): Promise<string> {
+async function pressed(context: Context, query: Query): Promise<string> {
   let answered = false;
   const answer: Answer = async (text, alert) => {
     await context.telegram.answer(query.id, text, alert);
@@ -137,7 +146,7 @@ async function pressed(
 
 async function act(
   context: Context,
-  query: NonNullable<Update["callback_query"]>,
+  query: Query,
   answer: Answer,
 ): Promise<string> {
   const parsed = parsePress(query.data ?? "");
@@ -146,44 +155,87 @@ async function act(
     return "an unknown button";
   }
   const item = await context.store.get(parsed.id);
+  const { action } = parsed;
+  const message = query.message ?? {};
+  if (action === "delete") {
+    const reply = await deleteTopic(context, item, {
+      message: message.message_id,
+      thread: threadOf(message),
+    });
+    await answer(reply.text, reply.alert);
+    // A topic that went took the message of the button with it.
+    if (reply.alert && reply.again !== true) {
+      await takeOff(context, item, message, true, []);
+    }
+    return `${action}: ${reply.text}`;
+  }
+  // 🗑 Delete topic stays below a message whose other buttons are over: it deletes
+  // the topic of the message, whatever became of the thing.
+  const kept = (message.reply_markup?.inline_keyboard ?? [])
+    .map((row) =>
+      row.filter(
+        (button) => parsePress(button.callback_data)?.action === "delete",
+      ),
+    )
+    .filter((row) => row.length > 0);
   if (item === null) {
     await answer(context.t("answer.gone"), true);
-    // Its own message went with it, so this is a proposal's: its button goes too.
-    if (query.message?.message_id !== undefined) {
-      await context.telegram.clear(query.message.message_id);
-    }
+    await takeOff(context, item, message, true, kept);
     return "a button of a thing that is gone";
   }
-  const reply = await press(context, item, parsed);
+  const reply = await press(context, item, { ...parsed, action });
   await answer(reply.text, reply.alert);
-  // A button of another message than the thing's own is that of a proposal of the
-  // control repository: it acts once, so it goes, unless the press was refused and
-  // can be repeated. A topic that 🗑 Delete topic deleted took the message of its
-  // button with it.
-  const shownIn = query.message?.message_id;
+  // The message of a thing whose topic went by 🗑 Delete topic went with it.
   if (
-    shownIn !== undefined &&
-    shownIn !== item.messageId &&
     item.cleared !== true &&
     !(reply.alert && repeatable(item, parsed, query.data))
   ) {
-    await context.telegram.clear(shownIn);
+    await takeOff(context, item, message, reply.alert, kept);
   }
-  return `${parsed.action}: ${reply.text}`;
+  return `${action}: ${reply.text}`;
+}
+
+/**
+ * Take the buttons that act no more off the message of a press. A button of another
+ * message than the thing's own, such as that of a proposal of the control
+ * repository, a notice or a message that the thing moved on from, acts once, so the
+ * buttons of that message go, all but those of keep. The thing's own message, which
+ * a press that acted changed already, shows the thing as it is now after one that
+ * was refused.
+ */
+async function takeOff(
+  context: Context,
+  item: Item | null,
+  { message_id: message }: Pressed,
+  refused: boolean,
+  keep: Keyboard,
+): Promise<void> {
+  if (message === undefined) {
+    return;
+  }
+  if (message !== item?.messageId) {
+    await context.telegram.clear(message, keep);
+  } else if (refused) {
+    await refresh(context, item, message);
+  }
 }
 
 /**
  * Whether a button that was refused can still act with the next press: its thing
  * offers exactly what the button says. So it does when GitHub refused the press or
  * gave no answer in time, whose answer asks for another press, but not when the
- * thing moved on, such as a release to another head.
+ * thing moved on, such as a release to another head. Each option of an open question
+ * acts, whichever its button names.
  */
 function repeatable(
   item: Item,
   { action }: Press,
   data: string | undefined,
 ): boolean {
-  return offers(item, action) && callbackData(action, item) === data;
+  return (
+    offers(item, action) &&
+    (action === "choose" || callbackData(action, item) === data)
+  );
 }
 
 /**

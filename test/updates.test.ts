@@ -208,7 +208,7 @@ describe("buttons", () => {
     expect(await w.context.store.unclosed()).toEqual([ID]);
     // A second press of the old button does nothing.
     expect((await pressAgain(w, `restore:${ID}`)).answer).toMatchObject({
-      text: "This button is out of date.",
+      text: "Nothing done: this moved on, as its message shows now.",
       show_alert: true,
     });
   });
@@ -280,10 +280,10 @@ describe("buttons", () => {
       `fix:${ID}`,
     );
     expect(answer).toMatchObject({
-      text: "This button is out of date.",
+      text: "Nothing done, since this moved on: ✅ Green again.",
       show_alert: true,
     });
-    expect(outcome).toBe("fix: This button is out of date.");
+    expect(outcome).toBe(`fix: ${answer.text}`);
   });
 
   it("refuse an unknown button and a thing that is gone", async () => {
@@ -710,7 +710,7 @@ describe("buttons", () => {
     it("refuses an alarm whose entries name no run", async () => {
       const w = await world();
       const plain = await pressing(w, alarm, `rerun:${ID}`);
-      expect(plain.answer.text).toBe("This button is out of date.");
+      expect(plain.answer.text).toBe(texts("en")("answer.outdated"));
       expect(w.net.github("/rerun-failed-jobs")).toHaveLength(0);
     });
   });
@@ -781,7 +781,9 @@ describe("buttons", () => {
       expect(await press()).toBe("Merging.");
       expect(cleared()).toBe(1);
       // A press that the thing doesn't offer any more, or for another head, goes.
-      expect(await press()).toBe("This button is out of date.");
+      expect(await press()).toBe(
+        "Nothing done, since this moved on: 🔀 Merging…",
+      );
       expect(cleared()).toBe(2);
       await w.context.store.put({ ...release, sha: "def" });
       expect(await press()).toContain("changed since this message");
@@ -1248,7 +1250,11 @@ describe("an action that went through on GitHub", () => {
     return w.net.telegram("answerCallbackQuery").at(-1)?.body;
   }
 
-  const outdated = { text: t("answer.outdated"), show_alert: true };
+  /** The refusal of a second press, which names the state that the first led to. */
+  const already = (state: "sent" | "fixing" | "drafting" | "merging") => ({
+    text: t("answer.movedOn", { state: t(`state.${state}`) }),
+    show_alert: true,
+  });
 
   it("posts a reply in a discussion once, though Telegram refused to show it", async () => {
     const w = await world({ userToken: null });
@@ -1271,7 +1277,7 @@ describe("an action that went through on GitHub", () => {
       note: "Posted in the discussion as the app of the pager.",
       messageId: 7,
     });
-    expect(await again(w, `send:${ID}:2`)).toMatchObject(outdated);
+    expect(await again(w, `send:${ID}:2`)).toMatchObject(already("sent"));
     expect(w.net.github("/graphql")).toHaveLength(1);
   });
 
@@ -1289,7 +1295,7 @@ describe("an action that went through on GitHub", () => {
     const sent = await pressing(w, drafted, `send:${ID}:2`);
     expect(sent.answer.text).toBe("Sent.");
     expect(sent.item).toMatchObject({ state: "sent" });
-    expect(await again(w, `send:${ID}:2`)).toMatchObject(outdated);
+    expect(await again(w, `send:${ID}:2`)).toMatchObject(already("sent"));
     expect(w.net.github("/comments")).toHaveLength(1);
   });
 
@@ -1307,11 +1313,11 @@ describe("an action that went through on GitHub", () => {
       show_alert: false,
     });
     expect(fixing.item).toMatchObject({ state: "fixing", jobStarted: START });
-    expect(await again(w, `fix:${ID}`)).toMatchObject(outdated);
+    expect(await again(w, `fix:${ID}`)).toMatchObject(already("fixing"));
     const drafting = await pressing(w, contribution(), `draft:${ID}`);
     expect(drafting.answer.text).toBe(t("answer.drafting"));
     expect(drafting.item).toMatchObject({ state: "drafting" });
-    expect(await again(w, `draft:${ID}`)).toMatchObject(outdated);
+    expect(await again(w, `draft:${ID}`)).toMatchObject(already("drafting"));
     expect(
       w.net.github("/dispatches").map((call) => call.body.event_type),
     ).toEqual(["pager-fix", "pager-draft"]);
@@ -1338,7 +1344,7 @@ describe("an action that went through on GitHub", () => {
     const merging = await pressing(w, release, data);
     expect(merging.answer.text).toBe("Merging.");
     expect(merging.item).toMatchObject({ state: "merging" });
-    expect(await again(w, data)).toMatchObject(outdated);
+    expect(await again(w, data)).toMatchObject(already("merging"));
     expect(w.net.github("/pulls/30/merge")).toHaveLength(1);
   });
 

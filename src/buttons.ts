@@ -2,7 +2,8 @@
  * The allowlist of the buttons: which actions each kind of thing offers in each of
  * its states. The message shows exactly these buttons, and a press runs an action
  * only when the thing, in its state at the time of the press, still offers it, so
- * an old button of a changed message does nothing.
+ * an old button of a changed message does nothing; 🗑 Delete topic alone acts on the
+ * topic that it is in, whatever became of the thing (deleteTopic() of actions.ts).
  */
 import {
   type Alarm,
@@ -102,13 +103,17 @@ function bundle(item: Alarm | Alert): Action[] {
 /**
  * The actions that a thing offers in its current state, in the order of its
  * buttons. A thing that is done in a topic of its own offers 🗑 Delete topic, which
- * deletes that topic with every message of it.
+ * deletes that topic with every message of it; inTopic says whether the message
+ * goes into one, for a message that changes where the thing is.
  */
-export function allowed(item: Item): Action[] {
+export function allowed(item: Item, inTopic = hasTopic(item)): Action[] {
   const offered = actionsOf(item);
-  return isDone(item) && (item.topic ?? null) !== null
-    ? [...offered, "delete"]
-    : offered;
+  return isDone(item) && inTopic ? [...offered, "delete"] : offered;
+}
+
+/** Whether a thing has a topic of its own now. */
+function hasTopic(item: Item): boolean {
+  return (item.topic ?? null) !== null;
 }
 
 /** The actions of a thing in its current state, other than 🗑 Delete topic. */
@@ -233,12 +238,19 @@ export function noticeKeyboard(item: Item, t: Texts): Keyboard {
   ];
 }
 
-/** The keyboard of a thing: its allowed actions, two buttons a row. */
-export function keyboard(item: Item, t: Texts): Keyboard {
-  if (item.kind === "decision" && allowed(item).includes("choose")) {
+/**
+ * The keyboard of a thing: its allowed actions, two buttons a row, for a message in
+ * a topic of the thing or, without inTopic, in the main view.
+ */
+export function keyboard(
+  item: Item,
+  t: Texts,
+  inTopic = hasTopic(item),
+): Keyboard {
+  if (item.kind === "decision" && allowed(item, inTopic).includes("choose")) {
     return options(item);
   }
-  const labeled = allowed(item).filter(
+  const labeled = allowed(item, inTopic).filter(
     (action): action is Labeled => action !== "choose",
   );
   const buttons = labeled.map((action) => ({
