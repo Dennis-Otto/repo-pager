@@ -90,12 +90,15 @@ export async function noteRelease(
     return false;
   }
   const released = tag.replace(/^v/, "");
+  if (!isBehind(VERSION, released)) {
+    return false;
+  }
   // An event that GitHub delivers again keeps the time of the first, and the
-  // message that the maintainer had.
-  if (
-    !isBehind(VERSION, released) ||
-    (await noted(context))?.version === released
-  ) {
+  // message that the maintainer had. GitHub promises no order of its deliveries,
+  // so one of an older release that comes after a newer one changes nothing: the
+  // Worker waits for the newest, which the maintainer may have heard of already.
+  const known = await noted(context);
+  if (known !== null && !isBehind(known.version, released)) {
     return false;
   }
   await context.local.put<Released>(RELEASED, {

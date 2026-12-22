@@ -219,7 +219,7 @@ The workflow of the maintainer's private control repository, which `CONTROL_REPO
 | `pager-draft` | ✍️ Draft a reply, and a discussion or a comment on one as it comes | `item`, `repo`, `number`, `pull`, `language`; for a discussion also `discussion`: `true` and `comment`, the GraphQL id of the comment that the reply answers, if any; for an issue or a pull request that a comment opened or changed, `issueComment`, the id of that comment in the REST API, or `review` or `reviewComment`, the id of a review or of a comment in the code of a pull request in the REST API, which a control repository from before them ignores |
 | `pager-fix` | 🛠 Start fix | `item`, `repo`, `kind` (`alarm` or `alert`), `entries` with `label` and `url`, without a secret, without the upload of the social preview and without an entry whose `url` is not in `repo`, such as an event of GitHub on the app's *Advanced* page, each `label` cut to 300 characters, `language`; with no such entry, the button answers so and sends nothing. The `url` of a release run that failed names its attempt, such as `…/actions/runs/3/attempts/2`, so that the fix reads the jobs of that attempt and not those of a rerun that still runs |
 | `pager-translate` | The message of a release in a pager that doesn't speak English, once per notes ([above](#the-notes-of-a-release-in-your-language)) | `item`, `repo`, `number`, `version`, `of` (the key of the notes, which the answer names), `lines` (the words of each item, without its scope, at most 15), `language` |
-| `pager-text` | A text that answers no prompt and no [open question of an agent](#questions-and-reports-of-your-agents) | `text`, the words below a photo or a file as well, 4000 characters at most: a longer text, such as a pasted log, gets an answer in its thread that says so, and goes nowhere; `message` (its id in the chat), `reply`: the first 1000 characters of the message that the text answers, or of the caption of a picture, if any, and `thing`: the thing whose topic the text came from, if any; `language` |
+| `pager-text` | A text that answers no prompt and no [open question of an agent](#questions-and-reports-of-your-agents) | `text`, the words below a photo or a file as well, 4000 characters at most: a longer text, such as a pasted log, gets an answer in its thread that says so, and goes nowhere; `message` (its id in the chat), `reply`: the first 1000 characters of the message that the text answers, or of the caption of a picture, if any, after the words of it that the maintainer picked with *Quote*, each line marked with `>`, and `thing`: the thing whose topic the text came from, if any; `language` |
 
 `language` is `LANGUAGE` of the Worker, `en` or `de`: the control repository answers the maintainer in it, the note of a fix and the reason of a job that failed included, while a draft of a reply keeps the language of its issue or pull request.
 
@@ -279,7 +279,9 @@ A proposal names its thing as the control repository knows it, and the pager loo
 
 A failing workflow has no ⏰ Later, so a proposal of it names no workflow. Its 🔁 Rerun shows its button only while it fails, not while a rerun runs, as its own message does.
 
-✅ Confirm carries the data of the thing's own button, so a press runs the action only while the thing still offers it, as any press does, and then the button goes. A thing that the pager doesn't show, or that doesn't offer the action now, gets the answer without a button. The `action` of a failed fix names no `target`: it is the thing of the job. ✅ Send and ✏️ Edit can't be proposed: they stay with the message of the draft, which shows the text that they post.
+✅ Confirm carries the data of the thing's own button, so a press runs the action only while the thing still offers it, as any press does, and then the button goes.
+
+A press that was refused, such as by GitHub or since a check isn't green yet, leaves the button while the thing still offers the same, so that the maintainer can press it again. A thing that the pager doesn't show, or that doesn't offer the action now, gets the answer without a button. The `action` of a failed fix names no `target`: it is the thing of the job. ✅ Send and ✏️ Edit can't be proposed: they stay with the message of the draft, which shows the text that they post.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-answer-en.dark.png">
@@ -362,7 +364,11 @@ The script `scripts/ask.mjs` of the control repository does all of it, as its RE
 
 ## The reaction on a text
 
-A text to the bot shows where it is with one reaction, which the pager changes as the job goes on: a bot may set one reaction per message, from the fixed list of `ReactionTypeEmoji` in Telegram's Bot API. That list has no ✅, so 👍 stands for an answer, the closest to it, and 😢 for none. A text that never reached a job gets its 😢 at once, with a message in its thread that says why: one that GitHub refused, such as when the app may no longer dispatch to the control repository, names GitHub's reason, and one whose handling failed otherwise, such as on a broken network, says that the pager failed on it. Neither waits for an answer. A text that did reach its job gets no such message for a failure after that, such as of its 👀: its answer can still come, and writing it again would start a second run of Claude.
+A text to the bot shows where it is with one reaction, which the pager changes as the job goes on: a bot may set one reaction per message, from the fixed list of `ReactionTypeEmoji` in Telegram's Bot API. That list has no ✅, so 👍 stands for an answer, the closest to it, and 😢 for none.
+
+A text that never reached a job gets its 😢 at once, with a message in its thread that says why: one that GitHub refused, such as when the app may no longer dispatch to the control repository, names GitHub's reason, and one whose handling failed otherwise, such as on a broken network, says that the pager failed on it. Neither waits for an answer.
+
+A text for which GitHub gave no answer in time may have reached its job all the same: it keeps its 👀 and waits for an answer as any other, and a message in its thread says so. A text that did reach its job gets no such message for a failure after that, such as of its 👀: its answer can still come, and writing it again would start a second run of Claude.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/diagrams/the-reaction-on-a-text.dark.svg">
@@ -371,7 +377,11 @@ A text to the bot shows where it is with one reaction, which the pager changes a
 
 The jobs of the control repository take 40 minutes at most, so the pager waits an hour for the answer: the schedule, every 15 minutes, gives the 😢 to a text that still waits after that, between 60 and 75 minutes after it went. An answer that comes later still turns it into 👍, in the thread of its text.
 
-The pager reads text only. The words below a photo, a file or a voice message, which Telegram sends as its caption, are its text, with the same reaction, while the picture, the file or the voice itself stays in Telegram: a screenshot with *is this the bug they mean?* reaches the control repository as those words. One that has no words gets no reaction, but an answer in its thread at once, *The pager reads text only: write it as a message, or put your words below the photo or the file.*, and `/help` says the same, so that nothing the maintainer sends goes without a sign. The service message of a topic, such as one that the maintainer opened or renamed, stays without an answer.
+The pager reads text only. The words below a photo, a file or a voice message, which Telegram sends as its caption, are its text, with the same reaction, while the picture, the file or the voice itself stays in Telegram: a screenshot with *is this the bug they mean?* reaches the control repository as those words. One that has no words gets no reaction, but an answer in its thread at once, *The pager reads text only: write it as a message, or put your words below the photo or the file.*, and `/help` says the same, so that nothing the maintainer sends goes without a sign.
+
+Telegram sends each photo of an album as a message of its own, with the words below one of them alone, so an album gets one answer, or none when its words went on.
+
+The service message of a topic, such as one that the maintainer opened or renamed, stays without an answer.
 
 ## A topic per thing
 
