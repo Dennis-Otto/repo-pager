@@ -22,8 +22,11 @@ function named(): string[] {
 /** The files of src/ and the tests, by their paths; Vite leaves this file out of its own list. */
 const files = [
   "test/labeler.test.ts",
-  ...Object.keys(import.meta.glob(["../src/*.ts", "./*.test.ts"])).map((path) =>
-    path.replace("../", "").replace("./", "test/"),
+  ...Object.keys(import.meta.glob("../src/*.ts")).map((path) =>
+    path.slice("../".length),
+  ),
+  ...Object.keys(import.meta.glob("./*.test.ts")).map(
+    (path) => `test/${path.slice("./".length)}`,
   ),
 ];
 
