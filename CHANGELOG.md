@@ -7,6 +7,48 @@ requests when there is none.
 
 ## Unreleased
 
+## [0.14.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.13.0...v0.14.0) (2026-12-22)
+
+### Features
+
+- The reminder of a token that expires closes by itself once you renewed the token: the next run of the schedule that sees the new day marks it ✅ in place, without a message, also while ⏰ **Later** has it put aside. Before, it stayed open, with a countdown to a day that no longer applied, until you pressed ✅ **Renewed**. When GitHub refuses the token in the meantime, the reminder of that takes the place of the one of its day, so there is one open reminder per token.
+- **Edited issues:** when someone changes the title or the text of an issue, a pull request or a discussion, its message and the name of its topic follow, without a notification.
+- **Later:** a thing that ⏰ Later put aside says when it comes back, such as *Back on 2026-11-04 at 12:00 UTC*, in place of the hours counted from the press.
+
+### Changes
+
+- **License:** from this release on, Repo Pager is licensed under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later) instead of MIT. Earlier releases stay under the MIT license that they came with.
+- The READMEs and the home page say in half a minute what the pager is, whom it is for and what you need, instead of a table of fourteen rows and seven long paragraphs; the details are on the page *How it works*.
+- The set-up lists what you need, and that Claude is optional. The step that makes your control repository stands under a heading of its own, no longer below that of the organizations, and step 7 says what to do when your account has no egress-firewall runner of GitHub, without which every draft and answer ended in 😢 after an hour.
+- The pages say how a failure of the daily health check reaches you today: by an issue in your control repository that mentions you, also when the mails of GitHub Actions are off.
+- *How it works*, *Set up* and *Costs* read well on a phone: lists in place of tables with paragraphs in their cells, shorter paragraphs, and links to each part at the top. The German pages link German pages on GitHub too.
+
+### Bug fixes
+
+- **An event that failed comes again:** when the pager can't handle an event of GitHub, such as in an outage of Telegram, it has GitHub deliver the event again, three attempts in all, and then tells you with the alarm of your control repository. This did nothing for a while: GitHub numbers its deliveries with more digits than the pager kept, so each attempt asked for a delivery that doesn't exist, and the event was lost without a word. The first run after the update also asks again for the events that failed in its last three hours.
+- **An ignored thing stays ignored:** ✖ Ignore on an issue, a pull request or a discussion whose draft was still being written, after a newer comment came, no longer brings the thing back with a second run of Claude.
+- **An answer comes once:** an answer to your text no longer comes three times when only its 👍 fails, such as when the daily writes of Workers KV are used up.
+- **🔀 Merge waits for GitHub:** while GitHub still works out whether a release can merge, the press waits a few seconds instead of refusing at once, and a refusal says what is wrong: a check that isn't green, a branch that isn't up to date, or a conflict.
+- **An alarm gets its buttons back when its fix didn't help:** what fails anew after 🛠 Start fix answered brings 🛠 Start fix and 🔁 Rerun back.
+- `/open` lists #2 before #12, the notes of a release show names in code as they are, such as `__init__.py` or `**/*.ts`, and `scripts/register-app.mjs` prints no warning of Node on Windows.
+- **A request is checked before it takes its turn:** the Worker now checks by itself where each request comes from, its headers before it reads the body and its signature before the request joins the changes of the pager. A body may have 25 MiB from GitHub and 1 MiB from Telegram or the control repository, far more than any of them sends, and has ten seconds to arrive. Nothing changes for your GitHub App, your bot or your control repository.
+- When an answer of the control repository hits a daily limit of the free plan of Cloudflare, the pager tells you once that day, as it does for an event of GitHub.
+- **Deleted and moved issues:** an issue that is deleted, such as spam, or moved to another repository no longer stays open in the chat; the same goes for a discussion that moves.
+- **Releases:** a release whose pull request was closed without a merge is done, and no longer offers 🔀 Merge.
+- **Pictures of a release:** the pictures of a release pull request whose visual check passed before the release was ready no longer stay open for good, and a newer head no longer sends them a second time below the release.
+- **Late events:** your reply on GitHub whose event comes late no longer closes a thing that someone answered since, and an older comment on a discussion no longer takes the place of the newest one.
+- **Later and the schedule:** a thing that ended or that you put aside again in the minute before its time no longer comes back as a new message.
+- **Pictures:** a push that takes a branch back to an earlier head no longer sends its album twice.
+- **Set-up:** spaces around `MAINTAINER_LOGIN` and `CONTROL_REPOSITORY` no longer matter, and a `MAINTAINER_LOGIN` that can't be an account of GitHub, such as `@octocat`, is named in the log in place of a pager that stays silent.
+- The script that registers your GitHub App names the right command when the Worker isn't deployed yet: `npx wrangler deploy`. Before, it told you to run `npm run deploy`, which refuses on your machine.
+- A text to the bot that GitHub didn't answer in time is no longer called *Not sent*, with the advice to write it again, though Claude may have started on it already: it keeps its 👀, waits for its answer in its thread as any other text, and a message says that whether it arrived is uncertain.
+- A new text for a draft that Telegram failed to show keeps its prompt, so that you can write it again in reply to it. Before, the prompt was gone, and the text written again went to Claude as a question.
+- The ✅ **Confirm** button of a proposal stays after a press that was refused, such as by GitHub for a moment or because a check isn't green yet, as long as its thing still offers the same action. Before, the answer said *press again*, but the button was gone.
+- When you reply to a message and pick words in it with *Quote*, Claude gets these words first. Before, it got only the first 1000 characters of the message, so a question about the end of a long report was about words that it never saw.
+- An album of photos with words below it gets no *The pager reads text only* for each further photo any more, and one without words gets that answer once.
+- The event of an older release of the pager that arrives after a newer one no longer makes the pager wait for the older one and tell you a second time that Workers Builds didn't deploy.
+- A topic that you deleted opens anew also when Telegram answers a new message with *TOPIC_DELETED*, and a long answer to a button ends with … instead of in the middle of a sentence or an emoji.
+
 ## [0.13.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.12.0...v0.13.0) (2026-11-19)
 
 ### Features
