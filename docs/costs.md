@@ -53,6 +53,8 @@ The topic of a thing that is done goes in such a run, once the hours of `DONE_TO
 
 A press of 🗑 Delete topic is a request of the Worker and of the Durable Object, like any press, with the same read and write; in a topic that is no longer that of its thing, it writes only for a release that kept the topic for the schedule.
 
+`/clear` costs one list of Workers KV for its question, and its button another, with a read and a write of each thing and one call of Telegram per topic, 20 topics at most.
+
 A report of a run in its topic comes with 🗑 Delete topic and a small record ([decision 0035](decisions/0035-the-topic-of-a-report-goes-like-the-topic-of-a-done-thing.md)):
 
 - **Its post** is a request of the Worker and of the Durable Object, with the read of the pause of new topics, one write of its record and the calls of Telegram `getMe`, `createForumTopic` and `sendMessage`. Where `DONE_TOPIC_HOURS` is set, it writes one row of the storage of the Durable Object, for the note of what is due.

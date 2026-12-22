@@ -28,7 +28,7 @@ Es fragt, auf Englisch, nacheinander nach dem Wenigen, was nur du weißt: nach d
 
 - schreibt es deine Werte in `wrangler.jsonc` und legt dein privates Steuer-Repository aus seiner Vorlage an;
 - stellt es den Worker bereit, wofür Wrangler dich im Browser bei Cloudflare anmelden lässt;
-- findet es deine Chat-ID selbst, sobald du im Chat mit deinem Bot auf **Start** drückst, und setzt den Webhook und die Befehle des Bots;
+- findet es deine Chat-ID selbst, sobald du im Chat mit deinem Bot auf **Start** drückst, und setzt den Webhook des Bots;
 - erzeugt es die zufälligen Geheimnisse und legt jedes Geheimnis in Cloudflare und im Steuer-Repository ab, nie in einer Datei, in der Historie deiner Shell oder auf dem Bildschirm;
 - registriert es die GitHub-App, die du auf einer Seite von GitHub bestätigst und dann installierst;
 - bietet es das Freiwillige an, dein Token für ✅ **Senden** und die Tokens für Claude, jedes mit der Seite von GitHub, auf der seine Berechtigungen schon ausgefüllt sind;
@@ -64,7 +64,7 @@ Leg eine Kopie dieses Repositorys an: einen Fork oder ein eigenes Repository. `w
 - **`MAINTAINER_LOGIN`:** Dein Konto auf GitHub, nur der Name, etwa `octocat`: Mit einem `@` oder einer Adresse beantwortet der Pager keine Anfrage, und sein Protokoll sagt es
 - **`OWNERS`:** Leer, oder die Organisationen, deren Repositorys der Pager auch beobachtet, durch Kommas getrennt, etwa `octo-org`: Lies zuerst [Repositorys einer Organisation](#repositorys-einer-organisation)
 - **`CONTROL_REPOSITORY`:** Dein privates Steuer-Repository, das du unten anlegst und in Schritt 7 einrichtest, etwa `octocat/repo-pager-control`
-- **`LATER_HOURS`:** Wie viele Stunden ⏰ Später eine Sache beiseitelegt, von 1 bis 336; `4`, wie es ist
+- **`LATER_HOURS`:** Wie viele Stunden ⏰ Später eine Sache beiseitelegt, von 1 bis 336; `4`, wie es ist. Nach dem Druck bietet es auch den nächsten Morgen und eine Woche an
 - **`LANGUAGE`:** `de` für Deutsch, `en` oder leer für Englisch
 - **`CLAUDE_TOKEN_EXPIRES`:** Der Tag, an dem dein Token von Claude abläuft, oder leer
 - **`TIME_ZONE`:** Deine Zeitzone, ein Name der [IANA](https://de.wikipedia.org/wiki/Zeitzonen-Datenbank) wie `Europe/Berlin` oder `America/New_York`, in der der Pager jeden Zeitpunkt einer Nachricht schreibt, etwa wann ein Workflow scheiterte; leer für UTC
@@ -263,13 +263,7 @@ curl -s "https://api.telegram.org/bot$TOKEN/getWebhookInfo"
 
 `max_connections=1` lässt Telegram ein Update nach dem anderen schicken, damit ein zweimal gedrückter Knopf nur einmal wirkt. `getWebhookInfo` nennt die Adresse und, nach einer gescheiterten Zustellung, den Fehler.
 
-Damit das Menü von Telegram die Befehle des Pagers anbietet, registrier sie einmal; die Worte sind die Beschreibungen im Menü, in jeder Sprache:
-
-```sh
-curl -s "https://api.telegram.org/bot${TOKEN:?lies das Token des Bots ein wie in Schritt 1}/setMyCommands" \
-  -H 'Content-Type: application/json' \
-  -d '{"commands":[{"command":"open","description":"Was noch auf mich wartet"},{"command":"status","description":"Wie es dem Pager geht"},{"command":"help","description":"Was der Pager tut"}]}'
-```
+Das Menü von Telegram bekommt die Befehle des Pagers, etwa `/open`, von selbst, mit dem ersten Lauf seines Zeitplans.
 
 ## 6. Ausprobieren
 

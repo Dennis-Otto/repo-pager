@@ -158,6 +158,62 @@ window.CHAT = {
         }
       ]
     },
+    "later": {
+      "title": "🙋 paperless-sync#316 Sync stops when a tag has a slash",
+      "subtitle": "Repo Pager",
+      "messages": [
+        {
+          "text": "🙋 <b>New issue</b> in <a>Dennis-Otto/paperless-sync</a> by <b>sam-lee</b>\n<a>#316 Sync stops when a tag has a slash</a>\n<blockquote expandable>Since 1.6.2 the sync stops at the first document with a tag like Tax/2026. The log says: invalid path.</blockquote>",
+          "buttons": [
+            [
+              "✍️ Draft a reply",
+              "🤖 Assistant again"
+            ],
+            [
+              "⏰ Later",
+              "✖ Ignore"
+            ]
+          ],
+          "time": "08:31"
+        },
+        {
+          "service": "The same message after ⏰ Later"
+        },
+        {
+          "text": "🙋 <b>New issue</b> in <a>Dennis-Otto/paperless-sync</a> by <b>sam-lee</b>\n<a>#316 Sync stops when a tag has a slash</a>\n<blockquote expandable>Since 1.6.2 the sync stops at the first document with a tag like Tax/2026. The log says: invalid path.</blockquote>\n⏰ Back on 2026-11-04 at 12:32 UTC.",
+          "buttons": [
+            [
+              "✍️ Draft a reply",
+              "🤖 Assistant again"
+            ],
+            [
+              "⏰ Later",
+              "✖ Ignore"
+            ],
+            [
+              "⏰ In the morning",
+              "⏰ In a week"
+            ]
+          ],
+          "time": "edited 08:31"
+        }
+      ]
+    },
+    "clear": {
+      "title": "Repo Pager",
+      "subtitle": "bot",
+      "messages": [
+        {
+          "text": "🧹 <b>Done things that still have a topic: 9</b>\nDelete their topics, with every message in them? Those of ignored things go too. What still waits for you stays.",
+          "buttons": [
+            [
+              "🗑 Delete them"
+            ]
+          ],
+          "time": "18:04"
+        }
+      ]
+    },
     "night": {
       "title": "Repo Pager",
       "subtitle": "bot",
@@ -377,6 +433,62 @@ window.CHAT = {
             ]
           ],
           "time": "07:58"
+        }
+      ]
+    },
+    "later": {
+      "title": "🙋 paperless-sync#316 Sync bricht bei einem Tag mit Schrägstrich ab",
+      "subtitle": "Repo Pager",
+      "messages": [
+        {
+          "text": "🙋 <b>Neues Issue</b> in <a>Dennis-Otto/paperless-sync</a> von <b>sam-lee</b>\n<a>#316 Sync bricht bei einem Tag mit Schrägstrich ab</a>\n<blockquote expandable>Seit 1.6.2 bricht der Sync beim ersten Dokument mit einem Tag wie Steuer/2026 ab. Im Log steht: invalid path.</blockquote>",
+          "buttons": [
+            [
+              "✍️ Antwort entwerfen",
+              "🤖 Assistent nochmal"
+            ],
+            [
+              "⏰ Später",
+              "✖ Ignorieren"
+            ]
+          ],
+          "time": "08:31"
+        },
+        {
+          "service": "Dieselbe Nachricht nach ⏰ Später"
+        },
+        {
+          "text": "🙋 <b>Neues Issue</b> in <a>Dennis-Otto/paperless-sync</a> von <b>sam-lee</b>\n<a>#316 Sync bricht bei einem Tag mit Schrägstrich ab</a>\n<blockquote expandable>Seit 1.6.2 bricht der Sync beim ersten Dokument mit einem Tag wie Steuer/2026 ab. Im Log steht: invalid path.</blockquote>\n⏰ Zurück am 04.11.2026 um 12:32 UTC.",
+          "buttons": [
+            [
+              "✍️ Antwort entwerfen",
+              "🤖 Assistent nochmal"
+            ],
+            [
+              "⏰ Später",
+              "✖ Ignorieren"
+            ],
+            [
+              "⏰ Morgen früh",
+              "⏰ In einer Woche"
+            ]
+          ],
+          "time": "bearbeitet 08:31"
+        }
+      ]
+    },
+    "clear": {
+      "title": "Repo Pager",
+      "subtitle": "Bot",
+      "messages": [
+        {
+          "text": "🧹 <b>Erledigte Sachen, die noch ein Thema haben: 9</b>\nIhre Themen löschen, mit jeder Nachricht darin? Die ignorierter Sachen gehen mit. Was noch auf dich wartet, bleibt.",
+          "buttons": [
+            [
+              "🗑 Löschen"
+            ]
+          ],
+          "time": "18:04"
         }
       ]
     },

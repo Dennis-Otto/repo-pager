@@ -12,6 +12,7 @@ import {
   NoUserToken,
   UserTokenRefused,
 } from "./github.ts";
+import { backAt } from "./later.ts";
 import {
   askForDraft,
   type Context,
@@ -446,11 +447,17 @@ export async function press(
         // "Later" too, and its old message goes.
         await show(context, item, true, true);
         return done(context.t("answer.shown"));
-      case "later": {
-        const hours = context.settings.laterHours;
-        item.snoozedUntil = context.now() + hours * 3600000;
+      case "later":
+      case "morning":
+      case "week": {
+        const until = backAt(pressed.action, context.now(), context.settings);
+        item.snoozedUntil = until;
         await show(context, item);
-        return done(context.t("answer.later", { hours }));
+        return done(
+          pressed.action === "later"
+            ? context.t("answer.later", { hours: context.settings.laterHours })
+            : context.t("message.back", { time: context.t.time(until) }),
+        );
       }
       case "ignore":
         // ↩️ Bring back gives the thing this state again.

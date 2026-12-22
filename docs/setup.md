@@ -28,7 +28,7 @@ It asks for the few things that only you know, one after the other: the name of 
 
 - writes your values into `wrangler.jsonc`, and makes your private control repository from its template;
 - deploys the Worker, for which Wrangler has you sign in to Cloudflare in the browser;
-- finds your chat id by itself, once you press **Start** in the chat with your bot, and sets the webhook and the commands of the bot;
+- finds your chat id by itself, once you press **Start** in the chat with your bot, and sets the webhook of the bot;
 - makes the random secrets and stores each secret in Cloudflare and in the control repository, never in a file, in the history of your shell or on the screen;
 - registers the GitHub App, which you confirm on a page of GitHub and then install;
 - offers what is optional, your token for ✅ **Send** and the tokens for Claude, each with the page of GitHub that has its permissions filled in;
@@ -62,7 +62,7 @@ Make a copy of this repository: a fork, or a repository of your own. `wrangler.j
 - **`MAINTAINER_LOGIN`:** Your account on GitHub, the name alone, such as `octocat`: with an `@` or an address, the pager answers no request and its log says so
 - **`OWNERS`:** Empty, or the organizations whose repositories the pager watches as well, separated by commas, such as `octo-org`: read [Repositories of an organization](#repositories-of-an-organization) first
 - **`CONTROL_REPOSITORY`:** Your private control repository, which you create below and set up in step 7, such as `octocat/repo-pager-control`
-- **`LATER_HOURS`:** How many hours ⏰ Later puts a thing aside, from 1 to 336; `4` as it is
+- **`LATER_HOURS`:** How many hours ⏰ Later puts a thing aside, from 1 to 336; `4` as it is. Once pressed, it offers the next morning and a week as well
 - **`LANGUAGE`:** `de` for German, `en` or empty for English
 - **`CLAUDE_TOKEN_EXPIRES`:** The day on which your token of Claude expires, or empty
 - **`TIME_ZONE`:** Your time zone, a name of the [IANA](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) such as `Europe/Berlin` or `America/New_York`, in which the pager writes each moment of a message, such as when a workflow failed; empty for UTC
@@ -263,13 +263,7 @@ curl -s "https://api.telegram.org/bot$TOKEN/getWebhookInfo"
 
 `max_connections=1` makes Telegram send one update at a time, so that a button pressed twice acts once. `getWebhookInfo` names the address and, after a failed delivery, the error.
 
-So that the menu of Telegram offers the commands of the pager, register them once; the words are the descriptions in the menu, in any language:
-
-```sh
-curl -s "https://api.telegram.org/bot${TOKEN:?read the token of the bot as in step 1}/setMyCommands" \
-  -H 'Content-Type: application/json' \
-  -d '{"commands":[{"command":"open","description":"What still waits for me"},{"command":"status","description":"How the pager is"},{"command":"help","description":"What the pager does"}]}'
-```
+The menu of Telegram gets the commands of the pager, such as `/open`, by itself, with the first run of its schedule.
 
 ## 6. Try it
 

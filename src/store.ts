@@ -304,12 +304,12 @@ export interface Release extends Base {
    */
   album?: string;
   /**
-   * The topics of the versions before it that were done and still wait for the
-   * hours of DONE_TOPIC_HOURS, such as that of 1.2.0, published, when the release
-   * pull request of 1.3.0 came within them: the record of the repository is the
-   * only one that knows them, so it hands them over to the schedule, which deletes
-   * each once its hours are over (clearTopics() of src/schedule.ts). None on an
-   * instance that keeps its done topics, and none in a record from before it.
+   * The topics of the versions before it that were done, such as that of 1.2.0,
+   * published, when the release pull request of 1.3.0 came: the record of the
+   * repository is the only one that knows them, so it hands them over to the
+   * schedule, which deletes each once the hours of DONE_TOPIC_HOURS are over
+   * (clearTopics() of src/schedule.ts), and to /clear (src/clear.ts). None in a
+   * record from before it.
    */
   formers?: Former[];
 }
@@ -847,49 +847,39 @@ export class Store {
       pending.next =
         pending.next === null ? time : Math.min(pending.next, time);
     };
-    let cursor: string | null = null;
-    do {
-      const listed: KVNamespaceListResult<Marks> = await this.kv.list({
-        prefix: "item:",
-        limit,
-        ...(cursor === null ? {} : { cursor }),
-      });
-      for (const key of listed.keys) {
-        const id = key.name.slice("item:".length);
-        const { until, job, remind, rename, done } = key.metadata ?? {};
-        if (until !== undefined) {
-          at(until);
-          if (until <= now) {
-            pending.due.push(id);
-          }
-        }
-        if (job !== undefined) {
-          // A job is due once it went before jobsBefore, as long before now.
-          at(job + now - jobsBefore);
-          if (job < jobsBefore) {
-            pending.waiting.push(id);
-          }
-        }
-        if (remind !== undefined) {
-          at(remind);
-          if (remind <= now) {
-            pending.remind.push(id);
-          }
-        }
-        if (rename !== undefined) {
-          at(now);
-          pending.rename.push(id);
-        }
-        // Without DONE_TOPIC_HOURS, the topic of a done thing stays for good.
-        if (done !== undefined && this.clearAfter !== null) {
-          at(done + this.clearAfter);
-          if (done + this.clearAfter <= now) {
-            pending.clear.push(id);
-          }
+    for await (const { id, marks } of this.records(limit)) {
+      const { until, job, remind, rename, done } = marks;
+      if (until !== undefined) {
+        at(until);
+        if (until <= now) {
+          pending.due.push(id);
         }
       }
-      cursor = listed.list_complete ? null : listed.cursor;
-    } while (cursor !== null);
+      if (job !== undefined) {
+        // A job is due once it went before jobsBefore, as long before now.
+        at(job + now - jobsBefore);
+        if (job < jobsBefore) {
+          pending.waiting.push(id);
+        }
+      }
+      if (remind !== undefined) {
+        at(remind);
+        if (remind <= now) {
+          pending.remind.push(id);
+        }
+      }
+      if (rename !== undefined) {
+        at(now);
+        pending.rename.push(id);
+      }
+      // Without DONE_TOPIC_HOURS, the topic of a done thing stays for good.
+      if (done !== undefined && this.clearAfter !== null) {
+        at(done + this.clearAfter);
+        if (done + this.clearAfter <= now) {
+          pending.clear.push(id);
+        }
+      }
+    }
     return pending;
   }
 
@@ -901,6 +891,36 @@ export class Store {
    */
   async unclosed(limit = 1000): Promise<string[]> {
     const ids: string[] = [];
+    for await (const { id, expires } of this.records(limit)) {
+      if (!expires) {
+        ids.push(id);
+      }
+    }
+    return ids;
+  }
+
+  /**
+   * The ids of the things that were done in a topic that they still have, or of
+   * releases whose earlier versions were, the longest ago first, with one list and
+   * no read. Only the record says whether that still holds.
+   */
+  async done(): Promise<string[]> {
+    const done: { id: string; since: number }[] = [];
+    for await (const { id, marks } of this.records()) {
+      if (marks.done !== undefined) {
+        done.push({ id, since: marks.done });
+      }
+    }
+    return done.sort((a, b) => a.since - b.since).map(({ id }) => id);
+  }
+
+  /**
+   * Each record of a thing as the list of Workers KV names it, without a read of it,
+   * page by page of limit records.
+   */
+  private async *records(
+    limit = 1000,
+  ): AsyncGenerator<{ id: string; marks: Marks; expires: boolean }> {
     let cursor: string | null = null;
     do {
       const listed: KVNamespaceListResult<Marks> = await this.kv.list({
@@ -909,13 +929,14 @@ export class Store {
         ...(cursor === null ? {} : { cursor }),
       });
       for (const key of listed.keys) {
-        if (key.expiration === undefined) {
-          ids.push(key.name.slice("item:".length));
-        }
+        yield {
+          id: key.name.slice("item:".length),
+          marks: key.metadata ?? {},
+          expires: key.expiration !== undefined,
+        };
       }
       cursor = listed.list_complete ? null : listed.cursor;
     } while (cursor !== null);
-    return ids;
   }
 
   /**

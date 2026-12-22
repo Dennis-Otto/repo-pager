@@ -15,13 +15,13 @@
 "area: telegram":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/{telegram,topics,sweep,updates,open,quiet-hours,status}.ts"
-          - "test/{topics,done-topics,delete-topic,notices,updates,open,quiet-hours,status}.test.ts"
+          - "src/{telegram,topics,sweep,clear,commands,updates,open,quiet-hours,status}.ts"
+          - "test/{topics,done-topics,delete-topic,clear,commands,notices,updates,open,quiet-hours,status}.test.ts"
 "area: buttons":
   - changed-files:
       - any-glob-to-any-file:
-          - src/buttons.ts
-          - src/actions.ts
+          - "src/{buttons,actions,later}.ts"
+          - test/later.test.ts
 "area: control":
   - changed-files:
       - any-glob-to-any-file:

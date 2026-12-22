@@ -42,14 +42,14 @@ Er schreibt nie, um zu sagen, dass alles gut ist. [Was zählt][what counts] hat 
 - 🔀 **Mergen** veröffentlicht ein grünes Release, und 🔁 **Neu starten** startet die gescheiterten Jobs noch einmal.
 - ✍️ **Antwort entwerfen** lässt Claude eine in deiner Stimme schreiben. ✅ **Senden** postet sie genau so, wie sie dasteht, und ✏️ **Bearbeiten** macht sie vorher zu deiner.
 - 🛠 **Fix starten** lässt Claude die Logs lesen und einen Pull Request mit dem Fix eröffnen.
-- ⏰ **Später** bringt die Nachricht nach vier Stunden zurück, ✖ **Ignorieren** schließt sie, und ↩️ **Zurückholen** öffnet sie wieder.
+- ⏰ **Später** bringt die Nachricht nach vier Stunden, morgen früh oder in einer Woche zurück, ✖ **Ignorieren** schließt sie, und ↩️ **Zurückholen** öffnet sie wieder.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/chat-contribution-de.dark.png">
   <img src="docs/images/screenshots/chat-contribution-de.png" alt="Ein neues Issue im Thema seines Beitrags: sam-lee meldet, dass der Sync von paperless-sync bei einem Tag mit Schrägstrich abbricht, zitiert in der Nachricht, mit den Knöpfen Antwort entwerfen, Assistent nochmal, Später und Ignorieren. Eine Minute nach Antwort entwerfen zeigt dieselbe Nachricht, bearbeitet, den Entwurf einer Antwort in der Stimme des Maintainers, mit den Knöpfen Senden, Bearbeiten, Später und Ignorieren">
 </picture>
 
-Jeder andere Text an den Bot ist eine Frage an Claude: Im Thema eines gescheiterten Workflows genügt *warum?*. Eine Antwort, die eine Aktion vorschlägt, kommt mit einem Knopf ✅ **Bestätigen**. `/open` listet, was noch auf dich wartet, und `/status` sagt, wie es dem Pager geht.
+Jeder andere Text an den Bot ist eine Frage an Claude: Im Thema eines gescheiterten Workflows genügt *warum?*. Eine Antwort, die eine Aktion vorschlägt, kommt mit einem Knopf ✅ **Bestätigen**. `/open` listet, was noch auf dich wartet, `/clear` löscht die Themen von Erledigtem, und `/status` sagt, wie es dem Pager geht.
 
 ## So arbeitet er
 

@@ -30,6 +30,8 @@ export const ACTIONS = [
   "ignore",
   "restore",
   "later",
+  "morning",
+  "week",
   "done",
   "delete",
   "choose",
@@ -104,11 +106,22 @@ function bundle(item: Alarm | Alert): Action[] {
  * The actions that a thing offers in its current state, in the order of its
  * buttons. A thing that is done in a topic of its own offers 🗑 Delete topic, which
  * deletes that topic with every message of it; inTopic says whether the message
- * goes into one, for a message that changes where the thing is.
+ * goes into one, for a message that changes where the thing is. A thing that ⏰ Later
+ * put aside offers other moments for its return, until it comes back.
  */
 export function allowed(item: Item, inTopic = hasTopic(item)): Action[] {
   const offered = actionsOf(item);
+  if (offered.includes("later") && item.snoozedUntil !== null) {
+    offered.push(...MOMENTS);
+  }
   return isDone(item) && inTopic ? [...offered, "delete"] : offered;
+}
+
+/** The other moments of ⏰ Later, which its press adds below the buttons (src/later.ts). */
+const MOMENTS = ["morning", "week"] as const satisfies readonly Action[];
+
+function isMoment(action: Action): boolean {
+  return (MOMENTS as readonly Action[]).includes(action);
 }
 
 /** Whether a thing has a topic of its own now. */
@@ -239,8 +252,9 @@ export function noticeKeyboard(item: Item, t: Texts): Keyboard {
 }
 
 /**
- * The keyboard of a thing: its allowed actions, two buttons a row, for a message in
- * a topic of the thing or, without inTopic, in the main view.
+ * The keyboard of a thing: its allowed actions, two buttons a row, and the other
+ * moments of ⏰ Later in a row of their own, for a message in a topic of the thing or,
+ * without inTopic, in the main view.
  */
 export function keyboard(
   item: Item,
@@ -253,17 +267,19 @@ export function keyboard(
   const labeled = allowed(item, inTopic).filter(
     (action): action is Labeled => action !== "choose",
   );
-  const buttons = labeled.map((action) => ({
+  const button = (action: Labeled) => ({
     // What the GitHub App lacks is added, and not renewed as a token is.
     text:
       item.kind === "reminder" && item.app === true && action === "done"
         ? t("button.doneApp")
         : label(t, action),
     callback_data: callbackData(action, item),
-  }));
+  });
+  const buttons = labeled.filter((action) => !isMoment(action)).map(button);
+  const moments = labeled.filter(isMoment).map(button);
   const rows: Keyboard = [];
   for (let index = 0; index < buttons.length; index += 2) {
     rows.push(buttons.slice(index, index + 2));
   }
-  return rows;
+  return moments.length === 0 ? rows : [...rows, moments];
 }

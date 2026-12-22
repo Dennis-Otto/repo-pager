@@ -274,7 +274,7 @@ describe("scripts/set-up.mjs", () => {
     );
     assert.deepEqual(
       [...new Set(telegram.map((call) => call.telegram))],
-      ["getMe", "deleteWebhook", "getUpdates", "setWebhook", "setMyCommands"],
+      ["getMe", "deleteWebhook", "getUpdates", "setWebhook"],
     );
     assert.deepEqual(
       telegram.find((call) => call.telegram === "setWebhook")?.parameters,
@@ -284,11 +284,6 @@ describe("scripts/set-up.mjs", () => {
         allowed_updates: ["message", "callback_query"],
         max_connections: 1,
       },
-    );
-    assert.equal(
-      telegram.find((call) => call.telegram === "setMyCommands")?.parameters
-        .commands[0].description,
-      "Was noch auf mich wartet",
     );
     // The update of Start is read, so that the Worker never gets it.
     assert.deepEqual(
