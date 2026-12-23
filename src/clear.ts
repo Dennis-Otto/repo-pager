@@ -9,8 +9,8 @@
  */
 import { SUBREQUESTS } from "./deliveries.ts";
 import type { Context } from "./pager.ts";
-import { type Former, type Item, isTopicDone } from "./store.ts";
 import type { Keyboard } from "./telegram.ts";
+import { type Former, type Item, isTopicDone } from "./things.ts";
 import { clearTopic, keepFormers } from "./topics.ts";
 
 /** The data of the button of /clear, which names no thing, unlike every other. */

@@ -5,7 +5,8 @@
  * thing, as if it came from its topic, so its answer brings the reply too.
  */
 import type { Context } from "./pager.ts";
-import { type Contribution, itemId, keys } from "./store.ts";
+import { itemId, keys } from "./store.ts";
+import type { Contribution } from "./things.ts";
 
 /** An issue, a pull request or a discussion by its repository, whose owner may be left out, and its number. */
 export interface Named {
@@ -19,6 +20,7 @@ const MAX_NAMED = 5;
 
 const PAGE =
   /https:\/\/github\.com\/([\w-]+)\/([\w.-]+)\/(?:issues|pull|discussions)\/(\d{1,9})(?!\d)/g;
+
 const SHORT = /(?<![\w./#-])(?:([\w-]+)\/)?([\w.-]+)#(\d{1,9})(?!\w)/g;
 
 /** The issues, pull requests and discussions that a text names, each once, in their order. */

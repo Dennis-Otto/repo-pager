@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import { MAX_LABEL } from "../src/actions.ts";
 import { allowed, callbackData, headTag, keyboard } from "../src/buttons.ts";
 import { cut } from "../src/content.ts";
+import { MAX_CALLBACK_ANSWER } from "../src/telegram.ts";
+import { texts } from "../src/texts.ts";
 import type {
   Alarm,
   Contribution,
@@ -12,9 +14,7 @@ import type {
   Release,
   Report,
   Workflow,
-} from "../src/store.ts";
-import { MAX_CALLBACK_ANSWER } from "../src/telegram.ts";
-import { texts } from "../src/texts.ts";
+} from "../src/things.ts";
 import { handleUpdate, MAX_REPLY, MAX_TEXT } from "../src/updates.ts";
 import {
   base,

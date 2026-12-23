@@ -6,21 +6,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { keyboard } from "../src/buttons.ts";
-import { apply, RELAPSE_WAIT, show } from "../src/pager.ts";
-import type { Signal } from "../src/rules.ts";
+import { apply, show } from "../src/pager.ts";
 import { runSchedule } from "../src/schedule.ts";
 import type { Settings } from "../src/settings.ts";
-import {
-  type Contribution,
-  type Item,
-  itemId,
-  keys,
-  type Release,
-  type Workflow,
-} from "../src/store.ts";
+import type { Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
 import type { Keyboard } from "../src/telegram.ts";
 import { LANGUAGES, texts } from "../src/texts.ts";
+import type { Contribution, Item, Release, Workflow } from "../src/things.ts";
 import { handleUpdate } from "../src/updates.ts";
+import { RELAPSE_WAIT } from "../src/workflows.ts";
 import {
   CHAT,
   DELETE_TOPIC,

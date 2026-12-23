@@ -7,7 +7,7 @@ import { APP as LOOK, LOOK_AGAIN, type Look } from "../src/app.ts";
 import { health } from "../src/health.ts";
 import { runSchedule } from "../src/schedule.ts";
 import type { Settings } from "../src/settings.ts";
-import type { Reminder } from "../src/store.ts";
+import type { Reminder } from "../src/things.ts";
 import { handleUpdate } from "../src/updates.ts";
 import { VERSION } from "../src/version.ts";
 import {

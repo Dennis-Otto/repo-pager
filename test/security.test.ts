@@ -16,12 +16,14 @@ import { SUBREQUESTS } from "../src/deliveries.ts";
 import { forget } from "../src/github.ts";
 import worker from "../src/index.ts";
 import { apply } from "../src/pager.ts";
-import { classify, type Payload, type Signal } from "../src/rules.ts";
+import { classify } from "../src/rules.ts";
 import { runSchedule } from "../src/schedule.ts";
 import type { PagerEnv } from "../src/settings.ts";
-import { type Advisory, type Alert, itemId, keys } from "../src/store.ts";
+import type { Payload, Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
 import { TOPIC_COLORS } from "../src/telegram.ts";
 import { texts } from "../src/texts.ts";
+import type { Advisory, Alert } from "../src/things.ts";
 import { about } from "../src/topics.ts";
 import {
   appKey,

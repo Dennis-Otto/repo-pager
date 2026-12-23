@@ -5,12 +5,13 @@
 // when its workflow was green a moment ago.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { apply, RELAPSE, RELAPSE_WAIT, WAIT } from "../src/pager.ts";
-import type { Signal } from "../src/rules.ts";
+import { apply } from "../src/pager.ts";
 import { runSchedule } from "../src/schedule.ts";
-import { type Item, itemId, keys, type Workflow } from "../src/store.ts";
+import type { Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
+import type { Item, Workflow } from "../src/things.ts";
 import { EXPLAINS_FOR } from "../src/together.ts";
-import { NEWER_FOR } from "../src/workflows.ts";
+import { NEWER_FOR, RELAPSE, RELAPSE_WAIT, WAIT } from "../src/workflows.ts";
 import { json, REPO, START, type World, withTopics, world } from "./helpers.ts";
 
 afterEach(() => {

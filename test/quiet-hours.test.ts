@@ -14,8 +14,8 @@ import {
   noteQuiet,
   quietHoursOf,
 } from "../src/quiet-hours.ts";
-import type { Signal } from "../src/rules.ts";
 import { runSchedule } from "../src/schedule.ts";
+import type { Signal } from "../src/signals.ts";
 import { handleUpdate } from "../src/updates.ts";
 import { CHAT, REPO, type World, withTopics, world } from "./helpers.ts";
 

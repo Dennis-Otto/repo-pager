@@ -7,9 +7,10 @@ import { NOTES_MARK, type ReleaseNotes } from "../src/content.ts";
 import { handleControl } from "../src/control.ts";
 import { hmacHex } from "../src/crypto.ts";
 import { apply } from "../src/pager.ts";
-import type { Signal } from "../src/rules.ts";
-import { type Item, itemId, keys, type Release } from "../src/store.ts";
+import type { Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
 import { texts } from "../src/texts.ts";
+import type { Item, Release } from "../src/things.ts";
 import {
   checked,
   heading,

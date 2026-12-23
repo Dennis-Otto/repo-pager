@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { show } from "../src/pager.ts";
 import { runSchedule } from "../src/schedule.ts";
 import { waitingDaysOf } from "../src/settings.ts";
-import type { Contribution, Item } from "../src/store.ts";
+import type { Contribution, Item } from "../src/things.ts";
 import { mondayAfter, WEEKLY } from "../src/weekly.ts";
 import { base, START, type World, world } from "./helpers.ts";
 

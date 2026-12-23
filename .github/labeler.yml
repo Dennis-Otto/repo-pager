@@ -7,7 +7,7 @@
 "area: rules":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/{advisories,app,body,content,context,crypto,deadlines,deliveries,due,github,health,index,limits,pager,pictures,releases,render,routes,rules,schedule,serial,settings,store,texts,tokens,translations,usage,version,wanted,workflows,patience,together,broken,wrong-settings,zip}.ts"
+          - "src/{advisories,app,app-key,body,bundles,content,contributions,context,crypto,deadlines,deliveries,due,github,github-answers,github-errors,health,index,limits,pager,pictures,release-ends,release-stops,releases,render,routes,rules,rules-contributions,rules-runs,schedule,serial,settings,signals,store,texts,texts-de,texts-en,things,tokens,translations,usage,version,visual,wanted,workflows,patience,together,broken,wrong-settings,zip}.ts"
           - "test/{apis,app,basics,content,costs,deadlines,deliveries,health,index,labeler,limits,pager,pictures,releases,routes,rules,security,store,texts,tokens,translations,usage,version,workflows,patience,together,broken,wrong-settings,zip}.test.ts"
           - test/helpers.ts
           - test/zips.ts
@@ -25,7 +25,7 @@
 "area: control":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/{control,waiting}.ts"
+          - "src/{control,control-body,waiting}.ts"
           - "test/{control,decisions,answering,waiting}.test.ts"
 "area: setup":
   - changed-files:

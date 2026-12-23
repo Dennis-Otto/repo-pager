@@ -13,25 +13,20 @@ import { answerDecision, deleteTopic, offers, press } from "./actions.ts";
 import { callbackData, type Press, parsePress } from "./buttons.ts";
 import { askToClear, CLEAR, clearDone } from "./clear.ts";
 import { cut } from "./content.ts";
-import { GitHubError, NoAnswer } from "./github.ts";
+import { GitHubError, NoAnswer } from "./github-errors.ts";
 import { named } from "./named.ts";
 import { open } from "./open.ts";
 import { type Context, refresh, show } from "./pager.ts";
 import { html } from "./render.ts";
 import { status } from "./status.ts";
-import {
-  answering,
-  type Decision,
-  type Item,
-  MAX_ANSWER,
-  type PendingEdit,
-} from "./store.ts";
+import type { PendingEdit } from "./store.ts";
 import {
   type Keyboard,
   REACTIONS,
   TelegramError,
   threadOf,
 } from "./telegram.ts";
+import { answering, type Decision, type Item, MAX_ANSWER } from "./things.ts";
 import { about } from "./topics.ts";
 import { noteJob } from "./waiting.ts";
 

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MAX_MESSAGE, visible } from "../src/render.ts";
-import type { Contribution, Item } from "../src/store.ts";
+import type { Contribution, Item } from "../src/things.ts";
 import { handleUpdate } from "../src/updates.ts";
 import { base, CHAT, REPO, START, type World, world } from "./helpers.ts";
 

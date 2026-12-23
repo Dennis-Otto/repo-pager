@@ -13,7 +13,7 @@ import { allowed } from "./buttons.ts";
 import type { Context } from "./pager.ts";
 import { cameIn, isQuiet, NIGHT, type Night } from "./quiet-hours.ts";
 import { html, link, MAX_MESSAGE, securityPage, visible } from "./render.ts";
-import { type Item, isDone, type Report } from "./store.ts";
+import { type Item, isDone, type Report } from "./things.ts";
 import { topicName } from "./topics.ts";
 
 /**

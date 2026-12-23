@@ -20,9 +20,11 @@
  * same kind and repository overtook doesn't come again: its signal could bring
  * back an older state.
  */
-import { type Deliveries, type Delivery, GitHubError } from "./github.ts";
+import type { Deliveries, Delivery } from "./github-answers.ts";
+import { GitHubError } from "./github-errors.ts";
 import { apply, type Context } from "./pager.ts";
-import { type Alarm, DELIVERY_ENTRY, isClosed, itemId, keys } from "./store.ts";
+import { DELIVERY_ENTRY, itemId, keys } from "./store.ts";
+import { type Alarm, isClosed } from "./things.ts";
 
 /** How far back the schedule reads the deliveries of the webhook, in milliseconds. */
 export const LOOK_BACK = 3 * 60 * 60 * 1000;
@@ -128,7 +130,7 @@ export const SUPERSEDED = new Set([
  * opening of an issue or a pull request. The newer ones of its repository are mostly
  * of others, or such as the label that a bot puts on it a minute later, and one that
  * stayed away would be someone who waits for an answer unheard. The pager asks
- * GitHub how it is now when it comes (opened() of src/pager.ts), so a late copy
+ * GitHub how it is now when it comes (opened() of src/contributions.ts), so a late copy
  * brings back nothing that is closed.
  */
 function isOpening({ event, action }: Delivery): boolean {

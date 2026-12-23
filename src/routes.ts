@@ -16,9 +16,10 @@ import { handleControl, noSecret, signed, stamped } from "./control.ts";
 import { digestOf, safeEqual, verifySignature } from "./crypto.ts";
 import { noteLimit } from "./limits.ts";
 import { apply, type Context } from "./pager.ts";
-import { classify, type Payload, type Signal } from "./rules.ts";
+import { classify } from "./rules.ts";
 import { runSchedule } from "./schedule.ts";
 import type { Settings } from "./settings.ts";
+import type { Payload, Signal } from "./signals.ts";
 import { handleUpdate, type Update } from "./updates.ts";
 import { lookAtJobs } from "./waiting.ts";
 

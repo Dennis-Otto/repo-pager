@@ -13,18 +13,13 @@ import { hmacHex } from "../src/crypto.ts";
 import { SUBREQUESTS } from "../src/deliveries.ts";
 import { DUE, type Due } from "../src/due.ts";
 import { open } from "../src/open.ts";
-import { apply, MAX_FORMERS, show } from "../src/pager.ts";
+import { apply, show } from "../src/pager.ts";
+import { MAX_FORMERS } from "../src/releases.ts";
 import { render } from "../src/render.ts";
-import type { Signal } from "../src/rules.ts";
 import { CLEAR_FOR, MAX_CLEARS, runSchedule } from "../src/schedule.ts";
 import type { Settings } from "../src/settings.ts";
-import {
-  type Alarm,
-  type Item,
-  itemId,
-  keys,
-  type Release,
-} from "../src/store.ts";
+import type { Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
 import {
   LINK_LIFE,
   SWEEP,
@@ -35,6 +30,7 @@ import {
 } from "../src/sweep.ts";
 import { Telegram } from "../src/telegram.ts";
 import { texts } from "../src/texts.ts";
+import type { Alarm, Item, Release } from "../src/things.ts";
 import { postBelow, retitle, topicName } from "../src/topics.ts";
 import { handleUpdate } from "../src/updates.ts";
 import {

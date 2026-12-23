@@ -13,13 +13,15 @@
 import { describe } from "./context.ts";
 import { sha256Hex } from "./crypto.ts";
 import { canShow, SUBREQUESTS } from "./deliveries.ts";
-import { GitHubError, UserTokenRefused } from "./github.ts";
+import { GitHubError, UserTokenRefused } from "./github-errors.ts";
 import { type Context, show } from "./pager.ts";
 import type { Apart } from "./schedule.ts";
-import { itemId, keys, type Reminder } from "./store.ts";
+import { itemId, keys } from "./store.ts";
 import type { Key } from "./texts.ts";
+import type { Reminder } from "./things.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
+
 /** How many days before a token expires the pager reminds. */
 export const REMIND_DAYS = 21;
 

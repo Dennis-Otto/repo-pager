@@ -37,8 +37,8 @@ import {
   picturesOf,
   readSettings,
 } from "../src/settings.ts";
-import type { Contribution, Item } from "../src/store.ts";
 import { texts } from "../src/texts.ts";
+import type { Contribution, Item } from "../src/things.ts";
 import { MAX_DRAFT } from "../src/updates.ts";
 import { base, START } from "./helpers.ts";
 

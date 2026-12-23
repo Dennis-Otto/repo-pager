@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { press } from "../src/actions.ts";
 import { allowed } from "../src/buttons.ts";
-import { GitHubError } from "../src/github.ts";
+import { GitHubError } from "../src/github-errors.ts";
 import { apply } from "../src/pager.ts";
 import {
   album,
@@ -18,15 +18,8 @@ import {
   seen,
 } from "../src/pictures.ts";
 import { picturesText } from "../src/render.ts";
-import type { Signal } from "../src/rules.ts";
-import {
-  type Changed,
-  type Item,
-  itemId,
-  keys,
-  type Pictures,
-  type Release,
-} from "../src/store.ts";
+import type { Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
 import {
   MAX_MEDIA,
   type Photo,
@@ -34,6 +27,7 @@ import {
   TelegramError,
 } from "../src/telegram.ts";
 import { type Texts, texts } from "../src/texts.ts";
+import type { Changed, Item, Pictures, Release } from "../src/things.ts";
 import { about, topicName } from "../src/topics.ts";
 import {
   type Call,

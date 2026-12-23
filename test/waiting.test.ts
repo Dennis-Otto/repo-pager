@@ -7,8 +7,9 @@ import { handleControl } from "../src/control.ts";
 import { hmacHex } from "../src/crypto.ts";
 import { apply } from "../src/pager.ts";
 import { lookAfterJobs } from "../src/routes.ts";
-import { type Contribution, itemId, keys } from "../src/store.ts";
+import { itemId, keys } from "../src/store.ts";
 import { texts } from "../src/texts.ts";
+import type { Contribution } from "../src/things.ts";
 import { handleUpdate } from "../src/updates.ts";
 import {
   LOOK_EVERY,

@@ -8,21 +8,23 @@ import release from "../.github/workflows/release.yml?raw";
 import verifyRelease from "../.github/workflows/verify-release.yml?raw";
 import { MAX_EXCERPT } from "../src/content.ts";
 import {
-  asksForUpload,
-  checkRunOf,
   classify,
-  finishedRun,
-  healthRun,
   isBot,
   isMaintainer,
   isRequired,
   isServed,
-  type Payload,
   picturesBlocker,
   RELEASE_WORKFLOWS,
   releaseBlocker,
   releaseVersion,
 } from "../src/rules.ts";
+import {
+  asksForUpload,
+  checkRunOf,
+  finishedRun,
+  healthRun,
+} from "../src/rules-runs.ts";
+import type { Payload } from "../src/signals.ts";
 import { texts } from "../src/texts.ts";
 
 const ME = "Dennis-Otto";

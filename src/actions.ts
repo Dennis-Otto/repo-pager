@@ -6,22 +6,20 @@
 import { allowed, headTag, offersShow, type Press } from "./buttons.ts";
 import { cut } from "./content.ts";
 import { describe } from "./context.ts";
+import { askForDraft } from "./contributions.ts";
 import {
   GitHubError,
   NoAnswer,
   NoUserToken,
   UserTokenRefused,
-} from "./github.ts";
+} from "./github-errors.ts";
 import { backAt } from "./later.ts";
-import {
-  askForDraft,
-  type Context,
-  settledPull,
-  show,
-  toControl,
-} from "./pager.ts";
+import { type Context, show, toControl } from "./pager.ts";
+import { settledPull } from "./releases.ts";
 import { stateOf } from "./render.ts";
 import { PASSED, releaseBlocker } from "./rules.ts";
+import { SECRET_ENTRY } from "./store.ts";
+import type { Thread } from "./telegram.ts";
 import {
   type Alarm,
   type Alert,
@@ -35,12 +33,10 @@ import {
   isTopicDone,
   type Release,
   type Reminder,
-  SECRET_ENTRY,
   type Stop,
   unignored,
   type Workflow,
-} from "./store.ts";
-import type { Thread } from "./telegram.ts";
+} from "./things.ts";
 import { clearLeftTopic, clearTopic } from "./topics.ts";
 import { noteJob } from "./waiting.ts";
 import { hold, overtaken, want } from "./wanted.ts";
@@ -60,6 +56,7 @@ export interface Reply {
 export const MAX_LABEL = 300;
 
 const done = (text: string): Reply => ({ text, alert: false });
+
 const refused = (text: string): Reply => ({ text, alert: true });
 
 /**

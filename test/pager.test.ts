@@ -6,17 +6,12 @@ import { describe, expect, it, vi } from "vitest";
 import { press } from "../src/actions.ts";
 import { allowed, headTag } from "../src/buttons.ts";
 import { MAX_EXCERPT, NOTES_MARK } from "../src/content.ts";
-import { apply, LATE, QUIET, show } from "../src/pager.ts";
-import type { Signal } from "../src/rules.ts";
+import { LATE } from "../src/contributions.ts";
+import { apply, QUIET, show } from "../src/pager.ts";
 import { runSchedule } from "../src/schedule.ts";
-import {
-  type Alarm,
-  type Contribution,
-  type Item,
-  itemId,
-  keys,
-  type Release,
-} from "../src/store.ts";
+import type { Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
+import type { Alarm, Contribution, Item, Release } from "../src/things.ts";
 import {
   base,
   DELETE_TOPIC,

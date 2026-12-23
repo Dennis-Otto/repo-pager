@@ -11,8 +11,8 @@
  * topics that would have notified, never what they say.
  */
 import type { Local } from "./context.ts";
-import type { Item } from "./store.ts";
 import type { Hush, Sent } from "./telegram.ts";
+import type { Item } from "./things.ts";
 
 /** The quiet hours, each end in minutes since midnight in the time zone of the pager. */
 export interface QuietHours {

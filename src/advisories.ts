@@ -9,10 +9,12 @@
  */
 import { describe } from "./context.ts";
 import { SUBREQUESTS } from "./deliveries.ts";
-import { type Context, show } from "./pager.ts";
+import { base, type Context, DAY, show } from "./pager.ts";
 import { ACKNOWLEDGE_DAYS, dayAfter } from "./render.ts";
 import type { Apart } from "./schedule.ts";
-import type { Advisory } from "./store.ts";
+import type { Signal } from "./signals.ts";
+import { itemId, keys } from "./store.ts";
+import type { Advisory } from "./things.ts";
 
 /**
  * The calls to the network that a reminder takes at most: a token of the app, the
@@ -108,4 +110,54 @@ export async function remindAdvisories(
     });
   }
   return shown;
+}
+
+/**
+ * A private vulnerability report: a thing of its own, once, which notifies. The
+ * schedule looks on the day before the acknowledgement is due whether it still
+ * waits in triage, unless it came too late for that.
+ */
+export async function advisory(
+  context: Context,
+  signal: Extract<Signal, { type: "advisory" }>,
+): Promise<string> {
+  const id = await itemId(keys.advisory(signal.repo, signal.ghsa));
+  if ((await context.store.get(id)) !== null) {
+    return "advisory shown already";
+  }
+  const reported = signal.reported ?? context.now();
+  const remindAt = reported + (ACKNOWLEDGE_DAYS - 1) * DAY;
+  const item: Advisory = {
+    ...base(id, signal.repo, signal.installation),
+    kind: "advisory",
+    state: "open",
+    ghsa: signal.ghsa,
+    url: signal.url,
+    severity: signal.severity,
+    reported,
+    ...(remindAt > context.now() ? { remindAt } : {}),
+  };
+  await show(context, item);
+  return "advisory shown";
+}
+
+/** A published advisory ticks the report that it came from, if the pager showed it. */
+export async function advisoryPublished(
+  context: Context,
+  signal: Extract<Signal, { type: "advisory-published" }>,
+): Promise<string> {
+  const id = await itemId(keys.advisory(signal.repo, signal.ghsa));
+  const known = (await context.store.get(id)) as Advisory | null;
+  if (known === null) {
+    return "an advisory that the pager never showed";
+  }
+  if (known.state === "published") {
+    return "advisory published already";
+  }
+  known.state = "published";
+  known.snoozedUntil = null;
+  known.note = null;
+  delete known.remindAt;
+  await show(context, known);
+  return "advisory published";
 }

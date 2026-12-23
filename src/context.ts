@@ -7,7 +7,8 @@
  */
 import { DEADLINES, type Deadlines } from "./deadlines.ts";
 import { noteSoon } from "./due.ts";
-import { GitHub, GitHubError } from "./github.ts";
+import { GitHub } from "./github.ts";
+import { GitHubError } from "./github-errors.ts";
 import { limitOf } from "./limits.ts";
 import type { Context } from "./pager.ts";
 import { hushOf, noteQuiet } from "./quiet-hours.ts";

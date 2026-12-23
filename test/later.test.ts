@@ -13,8 +13,8 @@ import {
   WEEK_AWAY,
 } from "../src/later.ts";
 import { runSchedule } from "../src/schedule.ts";
-import type { Contribution, Item, Release } from "../src/store.ts";
 import { LANGUAGES, texts } from "../src/texts.ts";
+import type { Contribution, Item, Release } from "../src/things.ts";
 import { handleUpdate } from "../src/updates.ts";
 import { base, CHAT, REPO, START, type World, world } from "./helpers.ts";
 

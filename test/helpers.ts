@@ -13,8 +13,8 @@ import { forget } from "../src/github.ts";
 import type { Context } from "../src/pager.ts";
 import type { Apart } from "../src/schedule.ts";
 import type { PagerEnv, Settings } from "../src/settings.ts";
-import type { Item } from "../src/store.ts";
 import type { Fetch } from "../src/telegram.ts";
+import type { Item } from "../src/things.ts";
 
 export const CHAT = 4242;
 

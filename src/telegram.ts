@@ -7,7 +7,6 @@
  * thing of the pager gets a topic of its own, which the pager opens, renames and
  * deletes: one that stays empty at once, and that of a done thing with its messages.
  */
-
 import { cut } from "./content.ts";
 import { inTime, NO_ANSWER, timedOut } from "./deadlines.ts";
 

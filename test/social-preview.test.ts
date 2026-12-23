@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
 import page from "../.github/social-preview.html?raw";
 import { keyboard } from "../src/buttons.ts";
 import { render } from "../src/render.ts";
-import type { Item } from "../src/store.ts";
 import { texts } from "../src/texts.ts";
+import type { Item } from "../src/things.ts";
 import { base, START } from "./helpers.ts";
 
 const en = texts("en");

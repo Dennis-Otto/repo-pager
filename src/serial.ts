@@ -8,8 +8,8 @@
  * before wrote. Its own storage keeps the pager's notes on itself, such as the
  * time of the schedule's last run.
  */
-import { DurableObject } from "cloudflare:workers";
 
+import { DurableObject } from "cloudflare:workers";
 import { makeContext } from "./context.ts";
 import {
   type Delivered,
