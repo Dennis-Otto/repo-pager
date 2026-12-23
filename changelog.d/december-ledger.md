@@ -14,6 +14,7 @@
 - **A new discussion whose event failed comes again,** also when another discussion was busy in the meantime, as a new issue and a new pull request do.
 - **An answered reminder stays answered:** ✅ Renewed on the reminder of Claude's token is the last word for that day. The same reminder came once more on the day itself, although the token was new, when `CLAUDE_TOKEN_EXPIRES` still had the old day. The message now says to write the new one.
 - **A failure no longer hides behind a rerun that waits,** such as for an approval that nobody knows of: it shows after six hours.
+- **The pictures of a visual change leave out what nobody sees** also where the report comes from the blueprint's own check, which says so in another word than the pager read.
 - **One draft per comment:** when Telegram refused the notice of a comment, the comment came again and asked Claude for a second draft, from your weekly limit.
 - **A topic that Telegram refuses to delete or to rename** no longer holds up the others for a day.
 - **A day in `CLAUDE_TOKEN_EXPIRES` that the calendar doesn't have,** such as `2027-02-30`, moved the reminder into the next month, too late. It now counts as the last day of its month, and `/status` says so.
