@@ -10,15 +10,12 @@ import { handleControl } from "../src/control.ts";
 import { hmacHex } from "../src/crypto.ts";
 import { apply, QUIET } from "../src/pager.ts";
 import { render } from "../src/render.ts";
-import { classify, finishedRun, type Signal } from "../src/rules.ts";
-import {
-  type Alarm,
-  type Entry,
-  itemId,
-  keys,
-  type Workflow,
-} from "../src/store.ts";
+import { classify } from "../src/rules.ts";
+import { finishedRun } from "../src/rules-runs.ts";
+import type { Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
 import { texts } from "../src/texts.ts";
+import type { Alarm, Entry, Workflow } from "../src/things.ts";
 import { about } from "../src/topics.ts";
 import {
   json,

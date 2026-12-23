@@ -13,6 +13,8 @@ import { keyboard } from "../src/buttons.ts";
 import { noted, proposalMessage } from "../src/control.ts";
 import { nightText } from "../src/open.ts";
 import { render } from "../src/render.ts";
+import { REACTIONS } from "../src/telegram.ts";
+import { LANGUAGES, type Language, type Texts, texts } from "../src/texts.ts";
 import type {
   Alarm,
   Contribution,
@@ -20,9 +22,7 @@ import type {
   Release,
   Reminder,
   Workflow,
-} from "../src/store.ts";
-import { REACTIONS } from "../src/telegram.ts";
-import { LANGUAGES, type Language, type Texts, texts } from "../src/texts.ts";
+} from "../src/things.ts";
 import { COLORS, topicName } from "../src/topics.ts";
 import { notesKey } from "../src/translations.ts";
 import type { Usage } from "../src/usage.ts";

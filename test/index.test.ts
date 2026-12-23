@@ -13,16 +13,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { describe as describeError, makeContext } from "../src/context.ts";
 import { hmacHex } from "../src/crypto.ts";
-import { forget, GitHubError } from "../src/github.ts";
+import { forget } from "../src/github.ts";
+import { GitHubError } from "../src/github-errors.ts";
 import worker from "../src/index.ts";
 import { forgetTold } from "../src/limits.ts";
 import { html } from "../src/render.ts";
 import { schedule } from "../src/routes.ts";
 import type { Serial } from "../src/serial.ts";
 import type { PagerEnv } from "../src/settings.ts";
-import { type Contribution, itemId, keys } from "../src/store.ts";
+import { itemId, keys } from "../src/store.ts";
 import { TelegramError } from "../src/telegram.ts";
 import { languageOf, texts } from "../src/texts.ts";
+import type { Contribution } from "../src/things.ts";
 import { SENT, type SentJob } from "../src/waiting.ts";
 import { appKey, base, CHAT, json, Net, REPO, settings } from "./helpers.ts";
 

@@ -39,22 +39,26 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `context.ts`: The settings, the state, the APIs and the texts of a request or a run of the schedule, which the tests make with a simulated network and clock, and the count of its calls to the network.
 - `settings.ts`, `wrong-settings.ts`: The variables of `wrangler.jsonc` and the secrets, which of them are missing or wrong, and the message that says so while the pager serves nothing.
 - `updates.ts`: A pressed button or a text of the maintainer; only the chat of `TELEGRAM_CHAT_ID` and its user are served.
-- `rules.ts`: What counts: the one place that decides which event of GitHub needs the maintainer, and as what. [How it works](how-it-works.md) lists the same rules in words.
+- `rules.ts`, `rules-contributions.ts`, `rules-runs.ts`: What counts: the one place that decides which event of GitHub needs the maintainer, and as what, with the rules of what other people do and of what runs in files of their own. [How it works](how-it-works.md) lists the same rules in words.
+- `signals.ts`: What the rules read of an event of GitHub, and what they make of it: a signal.
 - `content.ts`: What a thing says: the start of an issue, a pull request, a discussion or a comment for its quote, and the notes of a release, read as plain text.
-- `control.ts`: The answers of the control repository: a draft, a note, a proposal of one action of the allowlist, or the end of a job that failed.
+- `control.ts`, `control-body.ts`: The form of each body of the control repository, and its answers of the control repository: a draft, a note, a proposal of one action of the allowlist, or the end of a job that failed.
 - `waiting.ts`: The jobs of the control repository that wait for a runner of GitHub, at which the pager looks by the alarm of its Durable Object.
 - `schedule.ts`: The run every 15 minutes: what ⏰ Later put aside, a job or a text whose answer didn't come in time, the reminder of a vulnerability report that still waits in triage, and the topics of done things whose hours are over.
-- `workflows.ts`: The part of the schedule for a workflow that fails on `main`: whether the rerun of its first attempt helped, and its message when it didn't.
+- `workflows.ts`: A workflow that fails on `main`: each run of it that failed, passed or was cancelled, and, from the schedule, whether the rerun of its first attempt helped.
 - `patience.ts`: What mostly ends by itself and waits a moment before it notifies: the first attempt of a release that failed, and a release that goes out by itself or may be wanted at once.
 - `together.ts`: Workflows that fail for one reason, of which only the first notifies.
 - `broken.ts`: What broke a workflow: the first error of its job that says more than an exit code.
 - `tokens.ts`: The days on which the three tokens of the maintainer expire, and their reminders.
 - `app.ts`: What the GitHub App and its installations lack of `github-app.json`, for `/status`, the health and a reminder.
 - `sweep.ts`: The one sweep of the topics that were done before `DONE_TOPIC_HOURS` came.
-- `advisories.ts`: The reminder of a private vulnerability report on the day before its acknowledgement is due, which reads only the state of the advisory.
+- `advisories.ts`: A private vulnerability report, and its reminder on the day before its acknowledgement is due, which reads only the state of the advisory.
 - `deliveries.ts`: The events of GitHub that failed, which the schedule has GitHub deliver again, three attempts in all, within the 50 calls of a request; an event whose attempts all failed is an entry of the alarm of the control repository.
-- `pager.ts`: What a signal does to the things: one message per thing, edited in place, and a new message, which notifies, only when something new needs the maintainer.
-- `releases.ts`: A release pull request as each of its events leaves it: whether it waits until somebody wants it, is on its way, is ready to merge, or is stopped, and by which check.
+- `pager.ts`: What a signal does to the things: one message per thing, edited in place, and a new message, which notifies, only when something new needs the maintainer. Which module takes which signal, `apply()` says.
+- `contributions.ts`: An issue, a pull request or a discussion of someone else, with its comments, its draft and its end.
+- `bundles.ts`: The entries of the alarm and of the security message of a repository.
+- `visual.ts`: The message of the pictures of a visual change, and its one album.
+- `releases.ts`, `release-stops.ts`, `release-ends.ts`: A release pull request as each of its events leaves it: whether it waits until somebody wants it, is on its way or is ready to merge, which check stops it, and how it ends.
 - `wanted.ts`: 🚀 Release and ✋ Hold back: GitHub's auto-merge, or the pager itself where GitHub refuses that to the app.
 - `buttons.ts`: The allowlist: which buttons each kind of thing offers in each of its states.
 - `actions.ts`: What each button of the allowlist does; it checks again what it acts on, such as the head of a release pull request.
@@ -71,11 +75,13 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `commands.ts`: The commands in the menu of Telegram, which the schedule registers.
 - `quiet-hours.ts`: The hours of `QUIET_HOURS`, in which every message comes silently, and the note of what came in them.
 - `usage.ts`: The line under an answer of Claude that names the models, the effort and the tokens of its run.
-- `render.ts`, `texts.ts`: The text of each message in the HTML of Telegram, with everything from GitHub escaped, and the catalog of every text in English and German.
+- `render.ts`: The text of each message in the HTML of Telegram, with everything from GitHub escaped.
+- `texts.ts`, `texts-en.ts`, `texts-de.ts`: The catalog of every text, in English and in German, and how a text takes its values, its times and its numbers.
 - `telegram.ts`: The Bot API of Telegram, whose address holds the token of the bot, so no error and no log names it.
-- `github.ts`: The REST and GraphQL APIs of GitHub, with the tokens of the app, each made for one repository and the permissions of one call.
+- `github.ts`, `github-answers.ts`, `github-errors.ts`: The REST and GraphQL APIs of GitHub, with the tokens of the app, each made for one repository and the permissions of one call, what the pager reads of their answers, and what a refusal is.
+- `app-key.ts`: The private key of the GitHub App, and the JWT with which the app signs in.
 - `deadlines.ts`: How long a call to the network may take, so that one that hangs holds nothing behind it.
-- `store.ts`: The records of the things in Workers KV: as little as possible, nothing secret, and a closed thing expires after 30 days.
+- `store.ts`, `things.ts`: The records of the things in Workers KV: as little as possible, nothing secret, and a closed thing expires after 30 days; and what each kind of thing is, with its states.
 - `crypto.ts`: The signatures of GitHub and of the control repository, the secret header of Telegram, compared in constant time, and the short ids of the things, with Web Crypto.
 
 Only `telegram.ts`, `github.ts` and `store.ts` talk to the services, and `context.ts` gives them their network, their store and their clock. So a test replaces those three in one place and runs every other module as it runs on Cloudflare.

@@ -10,16 +10,11 @@ import { keyboard } from "../src/buttons.ts";
 import { ALARM_CHANGE, SHOW_AGAIN } from "../src/deliveries.ts";
 import { apply, QUIET, show } from "../src/pager.ts";
 import { render } from "../src/render.ts";
-import type { Signal } from "../src/rules.ts";
 import { runSchedule } from "../src/schedule.ts";
-import {
-  type Alarm,
-  type Contribution,
-  type Item,
-  itemId,
-  keys,
-} from "../src/store.ts";
+import type { Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
 import { texts } from "../src/texts.ts";
+import type { Alarm, Contribution, Item } from "../src/things.ts";
 import { postBelow } from "../src/topics.ts";
 import { handleUpdate } from "../src/updates.ts";
 import {

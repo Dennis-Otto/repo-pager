@@ -10,7 +10,9 @@ import type { Settings } from "./settings.ts";
 export type Moment = "later" | "morning" | "week";
 
 const MINUTE = 60 * 1000;
+
 const HOUR = 60 * MINUTE;
+
 const DAY = 24 * HOUR;
 
 /** The morning of a pager without quiet hours, in minutes since midnight. */
@@ -18,6 +20,7 @@ export const MORNING = 8 * 60;
 
 /** The end of quiet hours that counts as a morning: from four o'clock to noon. */
 const EARLIEST = 4 * 60;
+
 const LATEST = 12 * 60;
 
 /** How far away the morning is at least: at six o'clock, "in the morning" means tomorrow. */

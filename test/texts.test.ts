@@ -7,7 +7,7 @@ import { handleControl } from "../src/control.ts";
 import { hmacHex } from "../src/crypto.ts";
 import { apply, show } from "../src/pager.ts";
 import { runSchedule } from "../src/schedule.ts";
-import { type Contribution, itemId, keys, type Release } from "../src/store.ts";
+import { itemId, keys } from "../src/store.ts";
 import { MAX_CALLBACK_ANSWER } from "../src/telegram.ts";
 import {
   CATALOGS,
@@ -16,6 +16,7 @@ import {
   languageOf,
   texts,
 } from "../src/texts.ts";
+import type { Contribution, Release } from "../src/things.ts";
 import { handleUpdate } from "../src/updates.ts";
 import {
   base,

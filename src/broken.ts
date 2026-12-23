@@ -9,10 +9,10 @@
  * a log is read here. They are data like every text of GitHub, shown escaped.
  */
 import { cut } from "./content.ts";
-import { GitHubError } from "./github.ts";
+import { GitHubError } from "./github-errors.ts";
 import type { Context } from "./pager.ts";
-import type { Where } from "./rules.ts";
-import type { Job, Workflow } from "./store.ts";
+import type { Where } from "./signals.ts";
+import type { Job, Workflow } from "./things.ts";
 
 /** The longest error that a message quotes, in characters: about six lines of a phone. */
 export const MAX_BROKE = 300;

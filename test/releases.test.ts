@@ -7,21 +7,23 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { callbackData, headTag, keyboard } from "../src/buttons.ts";
 import { proposalMessage } from "../src/control.ts";
 import { open } from "../src/open.ts";
-import { apply, WAIT } from "../src/pager.ts";
+import { apply } from "../src/pager.ts";
 import { HELD, type Held } from "../src/patience.ts";
+import { afterPush } from "../src/release-ends.ts";
 import {
-  afterPush,
   CARRY_LOOK,
   ITSELF_WITHIN,
   MERGES_WITHIN,
   OUT_WITHIN,
   WANTED_WITHIN,
 } from "../src/releases.ts";
-import type { Signal } from "../src/rules.ts";
 import { runSchedule } from "../src/schedule.ts";
-import { type Item, itemId, keys, type Release } from "../src/store.ts";
+import type { Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
+import type { Item, Release } from "../src/things.ts";
 import { about } from "../src/topics.ts";
 import { handleUpdate, type Update } from "../src/updates.ts";
+import { WAIT } from "../src/workflows.ts";
 import {
   CHAT,
   json,
@@ -650,7 +652,7 @@ describe("🚀 Release", () => {
     expect((await press(w, "merge")).text).toMatch(
       /^GitHub refuses GITHUB_USER_TOKEN: it expired or was revoked\./,
     );
-    const { NoAnswer } = await import("../src/github.ts");
+    const { NoAnswer } = await import("../src/github-errors.ts");
     vi.spyOn(w.context.github, "startRelease").mockRejectedValueOnce(
       new NoAnswer(),
     );

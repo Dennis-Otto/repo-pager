@@ -19,20 +19,20 @@ import { describe } from "./context.ts";
 import type { Context } from "./pager.ts";
 import { render, securityPage } from "./render.ts";
 import {
-  type Former,
-  type Item,
-  isDone,
-  type Kind,
-  type Release,
-  type Topic,
-} from "./store.ts";
-import {
   type Keyboard,
   type Sent,
   TOPIC_COLORS,
   type TopicColor,
 } from "./telegram.ts";
 import type { Texts } from "./texts.ts";
+import {
+  type Former,
+  type Item,
+  isDone,
+  type Kind,
+  type Release,
+  type Topic,
+} from "./things.ts";
 
 /** The longest name of a topic that Telegram takes, in characters of UTF-16. */
 export const MAX_TOPIC_NAME = 128;

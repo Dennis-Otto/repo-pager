@@ -32,7 +32,8 @@
 import { SUBREQUESTS } from "./deliveries.ts";
 import type { Context } from "./pager.ts";
 import { CLEAR_FOR } from "./schedule.ts";
-import { isDone, MONTH, type TopicLink } from "./store.ts";
+import { MONTH } from "./store.ts";
+import { isDone, type TopicLink } from "./things.ts";
 import { clearTopic } from "./topics.ts";
 
 /** The key of the sweep in the storage of the Durable Object. */

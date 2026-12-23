@@ -5,21 +5,20 @@
  * an old button of a changed message does nothing; 🗑 Delete topic alone acts on the
  * topic that it is in, whatever became of the thing (deleteTopic() of actions.ts).
  */
+import { DELIVERY_ENTRY, SECRET_ENTRY } from "./store.ts";
+import type { Keyboard } from "./telegram.ts";
+import type { Texts } from "./texts.ts";
 import {
   type Alarm,
   type Alert,
   type Contribution,
   commentOf,
-  DELIVERY_ENTRY,
   type Decision,
   type Entry,
   type Item,
   isDone,
   type Release,
-  SECRET_ENTRY,
-} from "./store.ts";
-import type { Keyboard } from "./telegram.ts";
-import type { Texts } from "./texts.ts";
+} from "./things.ts";
 
 export const ACTIONS = [
   "merge",

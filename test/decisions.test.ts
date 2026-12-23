@@ -7,22 +7,17 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  handleControl,
-  MAX_OPTIONS,
-  MAX_REASON,
-  MAX_TITLE,
-} from "../src/control.ts";
+import { handleControl } from "../src/control.ts";
+import { MAX_OPTIONS, MAX_REASON, MAX_TITLE } from "../src/control-body.ts";
 import { hmacHex } from "../src/crypto.ts";
+import { itemId, keys } from "../src/store.ts";
+import { TOPIC_COLORS } from "../src/telegram.ts";
 import {
   type Decision,
-  itemId,
-  keys,
   MAX_ANSWER,
   MAX_OPTION,
   MAX_QUESTION,
-} from "../src/store.ts";
-import { TOPIC_COLORS } from "../src/telegram.ts";
+} from "../src/things.ts";
 import { TOPIC_PAUSE } from "../src/topics.ts";
 import { handleUpdate } from "../src/updates.ts";
 import {

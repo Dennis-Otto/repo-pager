@@ -11,22 +11,21 @@ import { hmacHex } from "../src/crypto.ts";
 import { SUBREQUESTS } from "../src/deliveries.ts";
 import { apply, show } from "../src/pager.ts";
 import { render } from "../src/render.ts";
-import type { Signal } from "../src/rules.ts";
 import { MAX_RENAMES, RENAME_FOR, runSchedule } from "../src/schedule.ts";
+import type { Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
+import { Telegram, TOPIC_COLORS } from "../src/telegram.ts";
+import { texts } from "../src/texts.ts";
 import {
   type Alarm,
   type Alert,
   type Contribution,
   type Item,
   isDone,
-  itemId,
-  keys,
   type Release,
   type Reminder,
   type Workflow,
-} from "../src/store.ts";
-import { Telegram, TOPIC_COLORS } from "../src/telegram.ts";
-import { texts } from "../src/texts.ts";
+} from "../src/things.ts";
 import {
   about,
   MAX_ABOUT,

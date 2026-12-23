@@ -9,14 +9,10 @@ import { handleControl } from "../src/control.ts";
 import { hmacHex } from "../src/crypto.ts";
 import { apply } from "../src/pager.ts";
 import { render } from "../src/render.ts";
-import type { Signal } from "../src/rules.ts";
-import {
-  type Contribution,
-  type IssueComment,
-  itemId,
-  keys,
-} from "../src/store.ts";
+import type { Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
 import { texts } from "../src/texts.ts";
+import type { Contribution, IssueComment } from "../src/things.ts";
 import { about } from "../src/topics.ts";
 import { handleUpdate, MAX_DRAFT } from "../src/updates.ts";
 import {
