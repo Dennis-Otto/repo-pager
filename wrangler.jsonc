@@ -50,7 +50,7 @@
     // maintainer stays MAINTAINER_LOGIN, in these repositories too.
     "OWNERS": "",
     // The private repository whose workflow drafts the replies, starts the fixes and
-    // reads the free text, as docs/how-it-works.md describes.
+    // reads the free text, as docs/control-repository.md describes.
     "CONTROL_REPOSITORY": "Dennis-Otto/repo-pager-control",
     // How many hours "Later" puts a thing aside.
     "LATER_HOURS": "4",

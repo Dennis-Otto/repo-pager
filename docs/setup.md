@@ -26,7 +26,7 @@ npm ci --ignore-scripts
 node scripts/set-up.mjs
 ```
 
-It asks for the few things that only you know, one after the other: the name of your Worker, your time zone and your [quiet hours](how-it-works.md#quiet-hours), the token of the bot from @BotFather. With them, it
+It asks for the few things that only you know, one after the other: the name of your Worker, your time zone and your [quiet hours](messages.md#quiet-hours), the token of the bot from @BotFather. With them, it
 
 - writes your values into `wrangler.jsonc`, and makes your private control repository from its template;
 - deploys the Worker, for which Wrangler has you sign in to Cloudflare in the browser;
@@ -68,10 +68,10 @@ Make a copy of this repository: a fork, or a repository of your own. `wrangler.j
 - **`LANGUAGE`:** `de` for German, `en` or empty for English
 - **`CLAUDE_TOKEN_EXPIRES`:** The day on which your token of Claude expires, or empty
 - **`TIME_ZONE`:** Your time zone, a name of the [IANA](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) such as `Europe/Berlin` or `America/New_York`, in which the pager writes each moment of a message, such as when a workflow failed; empty for UTC
-- **`QUIET_HOURS`:** Two times of the day in that time zone between which no message notifies, such as `22:00-07:00`: each comes silently, and what still waits after them comes as one message ([Quiet hours](how-it-works.md#quiet-hours)); empty, as it is, to notify at any hour
-- **`WAITING_DAYS`:** After how many days what still waits for you is told of again, in [one message each Monday morning](how-it-works.md#what-waits-for-long), from `1` to `90`, such as `7`; empty, as it is, for no such message
-- **`PICTURES`:** How many pictures the album of a [visual change](how-it-works.md#the-pictures-of-a-visual-change) shows at most, the largest changes that the eye sees: `3`, or empty, for three, fewer for fewer, `0` for no album, only the message
-- **`DONE_TOPIC_HOURS`:** How many hours the [topic of a thing that is done](how-it-works.md#a-topic-per-thing) stays, with ✅ and its button 🗑 Delete topic, before the pager deletes it with every message: `24` for a day, `0` with the next run of the schedule, empty to keep every done topic until you delete it
+- **`QUIET_HOURS`:** Two times of the day in that time zone between which no message notifies, such as `22:00-07:00`: each comes silently, and what still waits after them comes as one message ([Quiet hours](messages.md#quiet-hours)); empty, as it is, to notify at any hour
+- **`WAITING_DAYS`:** After how many days what still waits for you is told of again, in [one message each Monday morning](messages.md#what-waits-for-long), from `1` to `90`, such as `7`; empty, as it is, for no such message
+- **`PICTURES`:** How many pictures the album of a [visual change](releases-and-failures.md#the-pictures-of-a-visual-change) shows at most, the largest changes that the eye sees: `3`, or empty, for three, fewer for fewer, `0` for no album, only the message
+- **`DONE_TOPIC_HOURS`:** How many hours the [topic of a thing that is done](topics.md#a-topic-per-thing) stays, with ✅ and its button 🗑 Delete topic, before the pager deletes it with every message: `24` for a day, `0` with the next run of the schedule, empty to keep every done topic until you delete it
 
 **The workflows of your copy:** a copy brings the more than thirty workflows of this repository along, most of them on a schedule: its checks, its bots and its release, which serve this repository with its own secrets and apps. The pager needs none of them, since Cloudflare builds and deploys it. A fork starts with GitHub Actions off: leave them off. A repository of your own runs them: turn them off under *Settings* → *Actions* → *General*, or keep only *CI*, which tests a change of your copy, and turn off each of the others with `gh workflow disable NAME`.
 
@@ -137,7 +137,7 @@ A fine-grained token has one owner, your account or one organization, which may 
 
 4. Give the chat topics, one per thing: open the Mini App of @BotFather, choose the bot, then *Bot Settings* → *Threads Settings*, switch on **Threaded Mode**, and leave **Disallow users to create new threads** off, so that you can open topics of your own.
     - The pager then opens a topic for each new thing and names it, such as *🚨 repo-blueprint needs you*, and a text in it goes to the control repository with that thing; a topic that you open is a conversation of its own. Groups stay off: the pager serves your private chat only.
-    - Without Threaded Mode, the pager writes everything into the main view, and works as it does with topics; [How it works](how-it-works.md#a-topic-per-thing) says what happens when Telegram refuses a topic.
+    - Without Threaded Mode, the pager writes everything into the main view, and works as it does with topics; [A topic per thing](topics.md#a-topic-per-thing) says what happens when Telegram refuses a topic.
 
 ## 2. The Worker on Cloudflare
 
@@ -282,7 +282,7 @@ The menu of Telegram gets the commands of the pager, such as `/open`, by itself,
 
 Your private control repository, which `CONTROL_REPOSITORY` names, drafts the replies, starts the fixes and answers the free text, with Claude Code and your own subscription.
 
-You made it from the template at the start, so its workflows are there, and [the README of the template](https://github.com/Dennis-Otto/repo-pager-control-template#readme) describes each of its jobs, secrets and variables; [How it works](how-it-works.md#the-control-repository) has the contract between the two: the events that the pager sends it and the signed answers that the pager takes.
+You made it from the template at the start, so its workflows are there, and [the README of the template](https://github.com/Dennis-Otto/repo-pager-control-template#readme) describes each of its jobs, secrets and variables; [The control repository](control-repository.md#the-control-repository) has the contract between the two: the events that the pager sends it and the signed answers that the pager takes.
 
 Besides `PAGER_CONTROL_SECRET` of step 3, it needs the token of your Claude subscription from `claude setup-token`, the address of the Worker, the name of your app in its address, `github.com/apps/NAME`, which is the only bot whose events start Claude, and for 🛠 **Start fix** a fine-grained token of yours for the watched repositories and for the control repository itself, with *Contents*, *Pull requests* and *Workflows* read and write, which opens the pull request of a fix and that of a change of the template.
 
@@ -315,13 +315,13 @@ Then write a question to the bot, such as *What fails on main?*: the 👀 says t
     - **The token of Claude** in the control repository: `CLAUDE_TOKEN_EXPIRES` in `wrangler.jsonc` names the day. Renew it with `claude setup-token` and `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R "$CONTROL"`, then change the day in a pull request.
     - **`GITHUB_USER_TOKEN`** of the Worker: GitHub names its day in the answers of its API, which the pager reads once a day. Regenerate it on the page of your [fine-grained tokens](https://github.com/settings/personal-access-tokens), with a new day, and set it with `npx wrangler secret put GITHUB_USER_TOKEN`; the pager asks GitHub about a new token at once. When GitHub refuses the token, because it expired or was revoked, the reminder says so, and ✅ **Send** and 🤖 **Assistant again** too.
     - **`PAGER_FIX_TOKEN`** of the control repository: its daily check *Health* reads the day from GitHub and sends it along. Regenerate it the same way and set it with `gh secret set PAGER_FIX_TOKEN -R "$CONTROL"`.
-- **The health of the pager:** the workflow *Health* of the control repository asks the pager once a day how it is, as [How it works](how-it-works.md#when-the-pager-breaks) describes, which takes about a minute of its Actions minutes.
+- **The health of the pager:** the workflow *Health* of the control repository asks the pager once a day how it is, as [When the pager breaks](when-something-breaks.md#when-the-pager-breaks) describes, which takes about a minute of its Actions minutes.
     - Its run fails when the schedule stopped, Telegram refuses the bot or its webhook reported an error in the last day, GitHub refuses the app, or a token expires within a week; it then opens an issue in the control repository that mentions you, also when Telegram or the Worker is what broke, and closes it with the next run that passes.
     - Start it by hand in the Actions tab to check the pager after a change, or write `/status` to the bot, which answers with the same at once.
 - **A secret that leaked:** set a new one with `npx wrangler secret put NAME`; for the app, make a new private key in its settings and set `GITHUB_APP_PRIVATE_KEY`; for the bot, `/revoke` at @BotFather, then `TELEGRAM_BOT_TOKEN` and step 5 again.
 - **How long "Later" waits** is `LATER_HOURS` in `wrangler.jsonc`. A change of `wrangler.jsonc` goes live once it is on the `main` of your copy, as [Keep your copy current](#keep-your-copy-current) says.
-- **The mails of GitHub Actions** can go off once the pager pages for every [workflow that fails on `main`](how-it-works.md#a-workflow-that-fails-on-main): in the settings of your account on GitHub, under *Notifications*, *System*, *Actions*, turn off *Email*. A failure of the pager itself still reaches you: the daily check *Health* of the control repository opens an issue that mentions you, which GitHub tells you as it tells you of every mention. A run of a pull request still shows on the pull request.
-- **The language** of the pager is `LANGUAGE` in `wrangler.jsonc`: `de` for German, `en` or empty for English. It names every text that the pager sends, and the Worker passes it with each job to the control repository, whose answers follow it. In any language but English, the control repository also translates the notes of each release; without it, the headings of the notes come in your language and their items stay English ([how it works](how-it-works.md#the-notes-of-a-release-in-your-language)). A message that the pager showed already takes the new words when its thing changes. A change goes live once it is on the `main` of your copy, as [Keep your copy current](#keep-your-copy-current) says.
+- **The mails of GitHub Actions** can go off once the pager pages for every [workflow that fails on `main`](releases-and-failures.md#a-workflow-that-fails-on-main): in the settings of your account on GitHub, under *Notifications*, *System*, *Actions*, turn off *Email*. A failure of the pager itself still reaches you: the daily check *Health* of the control repository opens an issue that mentions you, which GitHub tells you as it tells you of every mention. A run of a pull request still shows on the pull request.
+- **The language** of the pager is `LANGUAGE` in `wrangler.jsonc`: `de` for German, `en` or empty for English. It names every text that the pager sends, and the Worker passes it with each job to the control repository, whose answers follow it. In any language but English, the control repository also translates the notes of each release; without it, the headings of the notes come in your language and their items stay English ([how it works](releases-and-failures.md#the-notes-of-a-release-in-your-language)). A message that the pager showed already takes the new words when its thing changes. A change goes live once it is on the `main` of your copy, as [Keep your copy current](#keep-your-copy-current) says.
 
 ## Keep your copy current
 
@@ -343,7 +343,7 @@ Then `git push`: the push to `main` goes live by itself when Workers Builds depl
 
 ### An app from an older manifest
 
-A release may bring a permission or an event that the GitHub App of your instance doesn't have yet. The pager tells you so by itself, in the topic *🔔 GitHub App of the pager* and in `/status`, with what is missing and the page that adds it ([How it works](how-it-works.md#what-the-github-app-lacks)). You add it in the settings of the app, under *Permissions & events*, and an event needs its permission first:
+A release may bring a permission or an event that the GitHub App of your instance doesn't have yet. The pager tells you so by itself, in the topic *🔔 GitHub App of the pager* and in `/status`, with what is missing and the page that adds it ([What the GitHub App lacks](when-something-breaks.md#what-the-github-app-lacks)). You add it in the settings of the app, under *Permissions & events*, and an event needs its permission first:
 
 1. Set the permission further up on that page, under *Repository permissions*, such as *Repository security advisories: Read-only* for the event *Repository advisory*. The page lists an event only once the app has the permission that it needs; the reminder names it for each missing event.
 2. Tick the event further down, under *Subscribe to events*.

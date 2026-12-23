@@ -148,9 +148,9 @@ AGPL-3.0-or-later; see [LICENSE](LICENSE). Every file names its license in the m
 
 <!-- The targets of the links of the part "overview", which docs/index.md includes with targets of its own. -->
 
-[what counts]: docs/how-it-works.md#what-counts
+[what counts]: docs/messages.md#what-counts
 [how it works]: docs/how-it-works.md
-[quiet hours]: docs/how-it-works.md#quiet-hours
+[quiet hours]: docs/messages.md#quiet-hours
 [organization]: docs/setup.md#repositories-of-an-organization
 [costs]: docs/costs.md
 [watched repository]: docs/setup.md#what-a-watched-repository-needs

@@ -19,7 +19,7 @@ The pager runs on the free plan of Cloudflare, whose limits count per day and re
 | Lists of Workers KV | 1,000 | [Workers KV pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
 | Ingestion of Observability, the events of Workers Logs and the traces together | 0.5 GB | [Observability pricing](https://developers.cloudflare.com/observability/pricing/) |
 
-Each event that GitHub delivers, each update of Telegram and each run of the schedule is one request of the Worker. Over that limit, Cloudflare answers every request with its error 1027 before the Worker runs, which the daily *Health* check of the control repository sees as a 429. Over any other limit, the operation fails inside the Worker: the pager then tells you once that day in Telegram, as far as it still can, and its answer to the health check carries the limit in its field `limit` (`src/limits.ts`). An event that failed comes again with the schedule once the limit reset, as [How it works](how-it-works.md#when-an-event-fails) describes.
+Each event that GitHub delivers, each update of Telegram and each run of the schedule is one request of the Worker. Over that limit, Cloudflare answers every request with its error 1027 before the Worker runs, which the daily *Health* check of the control repository sees as a 429. Over any other limit, the operation fails inside the Worker: the pager then tells you once that day in Telegram, as far as it still can, and its answer to the health check carries the limit in its field `limit` (`src/limits.ts`). An event that failed comes again with the schedule once the limit reset, as [When an event fails](when-something-breaks.md#when-an-event-fails) describes.
 
 ## What each kind of event costs
 
@@ -47,7 +47,7 @@ A failure that shows after its rerun didn't help writes its thing and the link o
 
 Without *Check run*, the pager no longer sees a failing check of another app than GitHub Actions on `main`, such as an outside CI: the runs of GitHub Actions page through their check suites, the checks of other apps don't. Tick *Check run* if such a check should page you; it costs two requests of the Worker per job of every run.
 
-A run of the schedule, every 15 minutes, is a request of the Worker and of the Durable Object and writes two rows of its storage, its time and what it read of the deliveries. It reads nothing of Workers KV while nothing is due: a note in the storage of the Durable Object keeps when the next thing is due, a thing put aside with ⏰ Later or a text that waits for its answer, and the run lists the records only then, and every six hours all the same. The first run of a day, and each hour while something is missing, also compares the GitHub App with its manifest, which takes two calls of GitHub and a row of that storage. A message in the [quiet hours](how-it-works.md#quiet-hours) writes a row more, and the first run after a night in which one came takes a list and a read of each open thing.
+A run of the schedule, every 15 minutes, is a request of the Worker and of the Durable Object and writes two rows of its storage, its time and what it read of the deliveries. It reads nothing of Workers KV while nothing is due: a note in the storage of the Durable Object keeps when the next thing is due, a thing put aside with ⏰ Later or a text that waits for its answer, and the run lists the records only then, and every six hours all the same. The first run of a day, and each hour while something is missing, also compares the GitHub App with its manifest, which takes two calls of GitHub and a row of that storage. A message in the [quiet hours](messages.md#quiet-hours) writes a row more, and the first run after a night in which one came takes a list and a read of each open thing.
 
 The topic of a thing that is done goes in such a run, once the hours of `DONE_TOPIC_HOURS` are over, and costs no request of its own: the write that makes the thing done notes when, in the metadata of its record, so the note of what is due wakes the list only when a topic is due, and each deleted topic costs one read and one write of Workers KV and one call of Telegram, ten things per run at most; a topic of a version before a release costs one more call and shares the write of the release.
 
@@ -96,7 +96,7 @@ Most of those runs are runs of the blueprint's workflows that a `workflow_run` s
 
 ## The sweep of the old topics
 
-The topics that were done before 0.11.0 go once, by a sweep of the schedule through the links of the topics ([How it works](how-it-works.md#a-topic-per-thing)). It costs only what is left of the day, as the last step of each run, within bounds that `test/costs.test.ts` holds below a third of each limit together with the busy day above:
+The topics that were done before 0.11.0 go once, by a sweep of the schedule through the links of the topics ([A topic per thing](topics.md#a-topic-per-thing)). It costs only what is left of the day, as the last step of each run, within bounds that `test/costs.test.ts` holds below a third of each limit together with the busy day above:
 
 | Each run, at most | A day, at most | With the busy day |
 | --- | --- | --- |
@@ -131,7 +131,7 @@ The settings are those of [Workers Logs](https://developers.cloudflare.com/worke
 ### What you still see
 
 - **Each failure, with why,** in the Logs of the Worker on the dashboard of Cloudflare, for seven days: the line names the event of GitHub, the update of Telegram or the run of the schedule that failed, and the answer that made it fail, such as `A GitHub check_suite failed: GitHub answered 503: unavailable`.
-    - A delivery that failed for good becomes an entry of the alarm of the control repository, as [How it works](how-it-works.md#when-an-event-fails) describes.
+    - A delivery that failed for good becomes an entry of the alarm of the control repository, as [When an event fails](when-something-breaks.md#when-an-event-fails) describes.
     - Without the log of each invocation, an exception that no handler caught would leave no trace, so the Worker catches every one that a request or the schedule can raise and logs it as such a line, such as `A request to /telegram failed: the daily limit of the free plan of Cloudflare: objects`.
 - **Each delivery of GitHub and the pager's answer to it,** with its status, in the recent deliveries on the *Advanced* page of your GitHub App, where you can also deliver one again.
 - **The requests, the errors and the time of the Worker and of the Durable Object,** in the metrics of the Worker on the dashboard, which count nothing against the allowance of Observability.

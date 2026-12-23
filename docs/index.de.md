@@ -2,6 +2,9 @@
 title: "Telegram-Bot für GitHub: nur, was dich braucht"
 ---
 
+<!-- Lists inside lists take four spaces here: the website shows fewer as one flat list. -->
+<!-- markdownlint-configure-file { "MD007": { "indent": 4 } } -->
+
 # Repo Pager
 
 Ein Telegram-Bot auf einem Cloudflare Worker, der seinem Maintainer nur meldet, was ihn in seinen GitHub-Repositorys braucht, und es mit einem Knopf erledigt. Du betreibst ihn selbst, mit den kostenlosen Tarifen von Cloudflare und Telegram.
@@ -19,7 +22,14 @@ Ein Telegram-Bot auf einem Cloudflare Worker, der seinem Maintainer nur meldet, 
 
 ## Die Seiten
 
-- [So arbeitet er](how-it-works.de.md): die Regeln dessen, was zählt, die Knöpfe, das Steuer-Repository, die Fragen und Berichte deiner Agenten und der Zustand.
+- [So arbeitet er](how-it-works.de.md): die Kurzfassung, mit einer Seite für jeden Teil:
+    - [Welche Nachrichten kommen und wann](messages.de.md)
+    - [Issues, Pull Requests und Diskussionen](contributions.de.md)
+    - [Releases, Fehlschläge und Sicherheit](releases-and-failures.de.md)
+    - [Knöpfe und Befehle](buttons.de.md)
+    - [Themen und Antworten](topics.de.md)
+    - [Das Steuer-Repository und deine Agenten](control-repository.de.md)
+    - [Wenn etwas kaputtgeht](when-something-breaks.de.md)
 - [Einrichten](setup.de.md): deine eigene Instanz, Schritt für Schritt.
 - [Releases und Cloudflare](releases.de.md): wie ein Release live geht.
 - [Kosten](costs.de.md): was ein voller Tag vom kostenlosen Tarif nimmt.
@@ -30,9 +40,9 @@ Ein Telegram-Bot auf einem Cloudflare Worker, der seinem Maintainer nur meldet, 
 <!-- The targets of the links of the part "overview" of README.de.md, from this folder; markdownlint doesn't see the part that uses them. -->
 <!-- markdownlint-disable MD053 -->
 
-[what counts]: how-it-works.de.md#was-zählt
+[what counts]: messages.de.md#was-zählt
 [how it works]: how-it-works.de.md
-[quiet hours]: how-it-works.de.md#ruhezeiten
+[quiet hours]: messages.de.md#ruhezeiten
 [organization]: setup.de.md#repositorys-einer-organisation
 [costs]: costs.de.md
 [watched repository]: setup.de.md#was-ein-beobachtetes-repository-braucht
