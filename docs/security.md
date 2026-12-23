@@ -25,6 +25,7 @@ Releases up to 0.7.0 were built while the repository was called `dennis-otto-pag
 | Threat | Countermeasure |
 | --- | --- |
 | A crafted request reaches code that it shouldn't | The Worker answers only the methods and paths that it knows, and checks every parameter before it acts |
+| A request without proof, or one that never ends, holds up the others | Only what proves where it comes from takes its turn: the headers first, then a body within 25 MiB of GitHub or 1 MiB of anyone else, and within ten seconds |
 | A secret reaches the repository or a log | Secrets live in Cloudflare, set with `npx wrangler secret put`; `.dev.vars` of `wrangler dev` never reaches git |
 | A change goes live without its checks | Only a release deploys, from `main`, which takes no change without every required check |
 | A key of Cloudflare leaks from GitHub | None is stored there: Cloudflare builds and deploys with Workers Builds |
