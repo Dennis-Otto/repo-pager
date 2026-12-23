@@ -50,6 +50,9 @@ function repoLink(repo: string): string {
 /** The most characters of a message, as Telegram counts them once it read the HTML. */
 export const MAX_MESSAGE = 4096;
 
+/** The most characters of a reminder: all that a GitHub App can lack fits, with its steps. */
+export const MAX_REMINDER = 3000;
+
 /** The most characters of the note below a message. */
 const MAX_NOTE = 500;
 
@@ -581,7 +584,7 @@ function body(item: Item, t: Texts, room: number): string {
     case "pictures":
       return picturesText(item, t);
     case "reminder":
-      return `🔔 ${html(item.text, 1500)}`;
+      return `🔔 ${html(item.text, MAX_REMINDER)}`;
     case "decision":
       return decisionText(item, t);
     case "report":

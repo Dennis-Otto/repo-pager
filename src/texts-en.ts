@@ -324,6 +324,10 @@ export const en = {
   "note.tokenRenewed":
     "🔑 The token was renewed or removed, so this reminder is over.",
   "note.appComplete": "✅ The GitHub App has all that it needs now.",
+  "note.appAside":
+    "🔕 Put aside until something else is missing; /status still shows it.",
+  "note.appLost":
+    "Until then, at most a mail from GitHub tells you of: {lost}.",
   "note.noAnswer":
     "⌛ No answer from the control repository within the hour: its run in its Actions tab says why.",
 
@@ -409,7 +413,22 @@ export const en = {
   "app.permissions":
     "The GitHub App lacks permissions that this version of the pager uses: {names}. Add them at {url} and then accept them for each installation.",
   "app.events":
-    "The GitHub App isn't subscribed to events that this version of the pager reads: {names}. Tick them under “Subscribe to events” at {url} and save.",
+    "The GitHub App isn't subscribed to events that this version of the pager reads: {names}.\n1. Open {url}\n2. Under “Repository permissions”, this has to be set:\n{permissions}\n3. Tick each missing event further down, under “Subscribe to events”. The list only has it once its permission is set.\n4. It isn't there although the permission is set? Set that to “No access” and back, and the list looks again.\n5. Save the changes.\n6. If it still isn't there, leave it. Then at most a mail from GitHub tells you of: {lost}.",
+  "status.appAside":
+    "🔕 Put aside with {done}: the pager reminds of it only when something else is missing.",
+  "app.eventPermission": "– {permission}: at least {level}, for {names}",
+  "app.lost.check_suite": "failed runs of workflows",
+  "app.lost.code_scanning_alert": "alerts of code scanning",
+  "app.lost.discussion": "new discussions",
+  "app.lost.discussion_comment": "comments on discussions",
+  "app.lost.issue_comment": "comments on issues and pull requests",
+  "app.lost.issues": "new issues",
+  "app.lost.pull_request": "new pull requests",
+  "app.lost.pull_request_review": "reviews of pull requests",
+  "app.lost.pull_request_review_comment": "comments in reviews",
+  "app.lost.release": "published releases",
+  "app.lost.repository_advisory": "private vulnerability reports",
+  "app.lost.secret_scanning_alert": "leaked secrets",
   "app.unaccepted":
     "{account} hasn't accepted permissions that the GitHub App asks for: {names}. Accept them at {url}.",
   "app.suspended":
@@ -488,6 +507,8 @@ export const en = {
 
   "reminder.app":
     "GitHub keeps something from the pager, so what depends on it never comes:",
+  "reminder.appQuiet":
+    "You can't fix it? {done} keeps this quiet until something else is missing, and /status still shows it.",
   "reminder.days.one": "1 day",
   "reminder.days.many": "{days} days",
   "reminder.soon":

@@ -782,12 +782,14 @@ A release of the pager can read an event or use a permission that the GitHub App
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-app-en.dark.png">
-  <img src="images/screenshots/chat-app-en.png" alt="The reminder in the topic 🔔 GitHub App of the pager: GitHub keeps something from the pager, so what depends on it never comes. The app lacks the permission Discussions, Read and write, and the events Discussion, Discussion comment and Issue comment, each with the page that adds it, and with the buttons Done and Later">
+  <img src="images/screenshots/chat-app-en.png" alt="The reminder in the topic 🔔 GitHub App of the pager: GitHub keeps something from the pager, so what depends on it never comes. The app isn't subscribed to the event Repository advisory. Six steps say how to add it: open the page of the app, set the permission Repository security advisories, tick the event, set the permission anew when the list doesn't have the event, save, and leave it when that doesn't help. The buttons are Done and Later">
 </picture>
 
 - **When:** with the first run of the schedule after a new version and of each day in UTC, with two calls of GitHub, `GET /app` and `GET /app/installations`; and whenever `/status` asks.
 - **What it names:** each permission that the app lacks or has only to read, each event that it isn't subscribed to, and each account that hasn't accepted a permission yet or where the app is suspended, with the page of GitHub that fixes it. An installation of a stranger on a public app counts for nothing.
-- **As a reminder,** once: *🔔 GitHub App of the pager*, in a topic of its own, with ✅ Done and ⏰ Later. While it is open, the schedule looks again each hour, and ends it by itself once nothing is missing. Closed with ✅ Done, it stays closed while the same is missing.
+- **How an event comes back:** the page of the app lists an event only once the app has the permission that it needs, which [`github-app-events.json`](https://github.com/Dennis-Otto/repo-pager/blob/main/github-app-events.json) names for each. So the reminder and `/status` say, one step a line, which permission has to stand there first, what to do when the list still doesn't have the event, and what comes at most by mail from GitHub without it.
+- **As a reminder,** once: *🔔 GitHub App of the pager*, in a topic of its own, with ✅ Done and ⏰ Later. While it is open, the schedule looks again each hour, edits it in place when a part of it is there, and ends it by itself once nothing is missing.
+- **Put aside with ✅ Done,** nothing that it named reminds again, whatever a new version of the pager, a deleted topic or the time that passed: only something else that is missing does, or what was there in between. The storage of the Durable Object keeps that list, and `/status` goes on naming what is missing, with a line that you put it aside.
 
 An event more than the manifest names, such as *Check run*, is no mistake and is not named.
 

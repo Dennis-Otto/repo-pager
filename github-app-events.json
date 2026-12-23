@@ -1,0 +1,14 @@
+{
+  "check_suite": "checks",
+  "code_scanning_alert": "security_events",
+  "discussion": "discussions",
+  "discussion_comment": "discussions",
+  "issue_comment": "issues",
+  "issues": "issues",
+  "pull_request": "pull_requests",
+  "pull_request_review": "pull_requests",
+  "pull_request_review_comment": "pull_requests",
+  "release": "contents",
+  "repository_advisory": "repository_advisories",
+  "secret_scanning_alert": "secret_scanning_alerts"
+}

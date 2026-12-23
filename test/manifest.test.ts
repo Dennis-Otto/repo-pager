@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import text from "../github-app.json?raw";
+import needs from "../github-app-events.json";
 import { classify } from "../src/rules.ts";
 
 const manifest = JSON.parse(text) as {
@@ -155,6 +156,16 @@ describe("the manifest of the GitHub App", () => {
     expect(read.filter((event) => event !== "check_run")).toEqual(
       manifest.default_events,
     );
+  });
+
+  it("knows the permission that GitHub's page wants before it offers each event", () => {
+    // From GitHub's page "Webhook events and payloads", which says for each event the
+    // permission that "a GitHub App must have at least read-level access for". Without
+    // it here, the reminder of a missing event couldn't say what to set first.
+    expect(Object.keys(needs)).toEqual(manifest.default_events);
+    for (const permission of Object.values(needs)) {
+      expect(manifest.default_permissions).toHaveProperty(permission);
+    }
   });
 
   it("leaves out the events that come many times per run of GitHub Actions", () => {

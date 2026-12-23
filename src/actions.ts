@@ -3,6 +3,7 @@
  * action checks again what it acts on, such as the head of a release pull request,
  * and writes only through the few calls of github.ts.
  */
+import { putAside } from "./app.ts";
 import { allowed, headTag, offersShow, type Press } from "./buttons.ts";
 import { cut } from "./content.ts";
 import { describe } from "./context.ts";
@@ -572,11 +573,16 @@ export async function press(
         return done(context.t("answer.ignored"));
       case "restore":
         return await restore(context, item);
-      case "done":
-        (item as Reminder).state = "done";
-        item.snoozedUntil = null;
-        await show(context, item);
+      case "done": {
+        const reminder = item as Reminder;
+        if (reminder.app === true) {
+          await putAside(context, reminder);
+        } else {
+          reminder.state = "done";
+          await show(context, reminder);
+        }
         return done(context.t("answer.done"));
+      }
       case "merge":
         return item.state === "waits"
           ? await want(context, item as Release, pressed.version)

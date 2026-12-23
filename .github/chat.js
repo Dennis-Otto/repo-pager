@@ -331,7 +331,7 @@ window.CHAT = {
       "subtitle": "Repo Pager",
       "messages": [
         {
-          "text": "🔔 GitHub keeps something from the pager, so what depends on it never comes:\n• The GitHub App lacks permissions that this version of the pager uses: Discussions: Read and write. Add them at https://github.com/settings/apps/repo-pager-of-octocat/permissions and then accept them for each installation.\n• The GitHub App isn't subscribed to events that this version of the pager reads: Discussion, Discussion comment, Issue comment. Tick them under “Subscribe to events” at https://github.com/settings/apps/repo-pager-of-octocat/permissions and save.",
+          "text": "🔔 GitHub keeps something from the pager, so what depends on it never comes:\n• The GitHub App isn't subscribed to events that this version of the pager reads: Repository advisory.\n1. Open https://github.com/settings/apps/repo-pager-of-octocat/permissions\n2. Under “Repository permissions”, this has to be set:\n– Repository security advisories: at least Read-only, for Repository advisory\n3. Tick each missing event further down, under “Subscribe to events”. The list only has it once its permission is set.\n4. It isn't there although the permission is set? Set that to “No access” and back, and the list looks again.\n5. Save the changes.\n6. If it still isn't there, leave it. Then at most a mail from GitHub tells you of: private vulnerability reports.\nYou can't fix it? ✅ Done keeps this quiet until something else is missing, and /status still shows it.",
           "buttons": [
             [
               "✅ Done",
@@ -710,7 +710,7 @@ window.CHAT = {
       "subtitle": "Repo Pager",
       "messages": [
         {
-          "text": "🔔 GitHub hält etwas vom Pager fern, also kommt nie, was davon abhängt:\n• Der GitHub-App fehlen Berechtigungen, die diese Version des Pagers nutzt: Discussions: Read and write. Gib sie ihr auf https://github.com/settings/apps/repo-pager-of-octocat/permissions und nimm sie dann für jede Installation an.\n• Die GitHub-App hat Ereignisse nicht abonniert, die diese Version des Pagers liest: Discussion, Discussion comment, Issue comment. Hak sie unter „Subscribe to events“ auf https://github.com/settings/apps/repo-pager-of-octocat/permissions an und speichere.",
+          "text": "🔔 GitHub hält etwas vom Pager fern, also kommt nie, was davon abhängt:\n• Die GitHub-App hat Ereignisse nicht abonniert, die diese Version des Pagers liest: Repository advisory.\n1. Öffne https://github.com/settings/apps/repo-pager-of-octocat/permissions\n2. Unter „Repository permissions“ muss gesetzt sein:\n– Repository security advisories: mindestens Read-only, für Repository advisory\n3. Hak jedes fehlende Ereignis weiter unten an, unter „Subscribe to events“. Es steht erst in der Liste, wenn seine Berechtigung gesetzt ist.\n4. Es fehlt dort, obwohl die Berechtigung gesetzt ist? Stell sie auf „No access“ und wieder zurück, dann sieht die Liste neu nach.\n5. Speichere die Änderungen.\n6. Fehlt es immer noch, lass es. Dann meldet dir höchstens eine Mail von GitHub: private Meldungen von Sicherheitslücken.\nEs geht nicht? ✅ Erledigt hält das still, bis etwas anderes fehlt, und /status zeigt es weiter.",
           "buttons": [
             [
               "✅ Erledigt",

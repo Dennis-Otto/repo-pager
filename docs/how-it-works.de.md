@@ -768,12 +768,14 @@ Ein Release des Pagers kann ein Ereignis lesen oder eine Berechtigung nutzen, di
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-app-de.dark.png">
-  <img src="images/screenshots/chat-app-de.png" alt="Die Erinnerung im Thema 🔔 GitHub-App des Pagers: GitHub hält etwas vom Pager fern, also kommt nie, was davon abhängt. Der App fehlen die Berechtigung Discussions, Read and write, und die Ereignisse Discussion, Discussion comment und Issue comment, jeweils mit der Seite, die sie ergänzt, und mit den Knöpfen Erledigt und Später">
+  <img src="images/screenshots/chat-app-de.png" alt="Die Erinnerung im Thema 🔔 GitHub-App des Pagers: GitHub hält etwas vom Pager fern, also kommt nie, was davon abhängt. Die App hat das Ereignis Repository advisory nicht abonniert. Sechs Schritte sagen, wie es dazukommt: die Seite der App öffnen, die Berechtigung Repository security advisories setzen, das Ereignis anhaken, die Berechtigung neu setzen, wenn das Ereignis nicht in der Liste steht, speichern, und es lassen, wenn das nicht hilft. Die Knöpfe sind Erledigt und Später">
 </picture>
 
 - **Wann:** mit dem ersten Lauf des Zeitplans nach einer neuen Version und jedes Tages in UTC, mit zwei Aufrufen von GitHub, `GET /app` und `GET /app/installations`; und wann immer `/status` fragt.
 - **Was er nennt:** jede Berechtigung, die der App fehlt oder die sie nur zum Lesen hat, jedes Ereignis, das sie nicht abonniert hat, und jedes Konto, das eine Berechtigung noch nicht angenommen hat oder auf dem die App ausgesetzt ist, mit der Seite von GitHub, die es behebt. Eine Installation eines Fremden bei einer öffentlichen App zählt nicht.
-- **Als Erinnerung,** einmal: *🔔 GitHub-App des Pagers*, in einem eigenen Thema, mit ✅ Erledigt und ⏰ Später. Solange sie offen ist, sieht der Zeitplan jede Stunde wieder nach und beendet sie von selbst, sobald nichts mehr fehlt. Mit ✅ Erledigt geschlossen, bleibt sie geschlossen, solange dasselbe fehlt.
+- **Wie ein Ereignis dazukommt:** Die Seite der App listet ein Ereignis erst, wenn die App die Berechtigung hat, die es braucht; [`github-app-events.json`](https://github.com/Dennis-Otto/repo-pager/blob/main/github-app-events.json) nennt sie für jedes. Darum sagen die Erinnerung und `/status`, ein Schritt pro Zeile, welche Berechtigung dort zuerst stehen muss, was zu tun ist, wenn das Ereignis trotzdem nicht in der Liste steht, und was ohne es höchstens per Mail von GitHub kommt.
+- **Als Erinnerung,** einmal: *🔔 GitHub-App des Pagers*, in einem eigenen Thema, mit ✅ Erledigt und ⏰ Später. Solange sie offen ist, sieht der Zeitplan jede Stunde wieder nach, bearbeitet sie an Ort und Stelle, wenn ein Teil davon da ist, und beendet sie von selbst, sobald nichts mehr fehlt.
+- **Mit ✅ Erledigt beiseitegelegt,** erinnert nichts mehr an das, was sie nannte, weder eine neue Version des Pagers noch ein gelöschtes Thema noch die Zeit, die vergeht: Nur etwas anderes, das fehlt, tut es, oder was zwischendurch da war. Der Speicher des Durable Objects behält diese Liste, und `/status` nennt weiter, was fehlt, mit einer Zeile, dass du es beiseitegelegt hast.
 
 Ein Ereignis mehr, als das Manifest nennt, etwa *Check run*, ist kein Fehler und wird nicht genannt.
 

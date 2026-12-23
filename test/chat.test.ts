@@ -327,11 +327,11 @@ function failing(): Workflow {
   };
 }
 
-/** What an app from before the comments and the discussions lacks. */
+/** What an app from before the vulnerability reports lacks: one event, with its steps. */
 const MISSING: Missing = {
   url: "https://github.com/settings/apps/repo-pager-of-octocat/permissions",
-  permissions: ["Discussions: Read and write"],
-  events: ["Discussion", "Discussion comment", "Issue comment"],
+  permissions: [],
+  events: ["Repository advisory"],
   installations: [],
 };
 
