@@ -9,11 +9,11 @@ requests when there is none.
 
 ## [0.16.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.15.0...v0.16.0) (2026-12-23)
 
-
 ### Features
 
-* **telegram:** ⏰ Later offers the morning and a week, and /clear deletes the topics of what is done ([#356](https://github.com/Dennis-Otto/repo-pager/issues/356)) ([8633700](https://github.com/Dennis-Otto/repo-pager/commit/86337002881452e603ee407134eea24b37c6c019))
-* **telegram:** a comment waits after a marked answer, ❤️ answers it, and a question in its topic brings the reply ([#359](https://github.com/Dennis-Otto/repo-pager/issues/359)) ([52ced75](https://github.com/Dennis-Otto/repo-pager/commit/52ced75a1ba9f2d4e3c39a723848fe2dd378d73a))
+- **⏰ Later with a choice:** a press puts the thing aside for the usual hours, as before, and the message then also offers ⏰ **In the morning** and ⏰ **In a week**. The morning is the end of your quiet hours, or eight o'clock, in your time zone, and the message names the exact time.
+- **`/clear` tidies the chat:** it says how many done things still have a topic, and one press deletes all of those topics, those of ignored things and of earlier releases included. What still waits for you stays.
+- **The menu of Telegram** gets the commands of the pager by itself, in your language, and a new command with the release that brings it. The step of the set-up for it is gone.
 
 ## [0.15.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.14.0...v0.15.0) (2026-12-22)
 
