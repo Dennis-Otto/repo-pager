@@ -69,7 +69,7 @@
     "QUIET_HOURS": "",
     // After how many days a thing that still waits for you is told of again, in one
     // message each Monday morning, such as "7"; empty for no such message.
-    "WAITING_DAYS": "",
+    "WAITING_DAYS": "7",
     // How many pictures the album of a visual change shows at most, the largest
     // changes that the eye sees: "0" for no album, only the message; empty for 3.
     "PICTURES": "3",
