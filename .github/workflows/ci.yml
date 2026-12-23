@@ -34,8 +34,24 @@ env:
   NPM_CONFIG_FETCH_TIMEOUT: "30000"
 
 jobs:
+  # After a merge, whether its pull request passed the check for the very same files: then
+  # nothing repeats it on main (decision 1472). In any doubt the check runs.
+  same-files:
+    name: same files
+    if: github.event_name == 'push'
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+    uses: ./.github/workflows/same-files.yml
+    with:
+      check: "check (node)"
+      artifacts: coverage
   check:
     name: check (node)
+    needs: same-files
+    if: ${{ !cancelled() && needs.same-files.outputs.passed != 'true' }}
     runs-on: ubuntu-24.04
     # The checks of an Electron app run its whole end-to-end test in Electron, which
     # grows with each feature: in Dennis-Otto/promptline the job took 3 minutes on
@@ -55,21 +71,23 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        timeout-minutes: 5
         with:
           node-version-file: .nvmrc
           cache: npm
-      # A second try after one that failed or hung for 90 seconds (decision 1440).
-      - name: Install the locked packages
-        timeout-minutes: 5
-        run: timeout --kill-after=10 90 npm ci --ignore-scripts || npm ci --ignore-scripts
       # uv compiles the lock files of pip-compile again for the step Lock files match
-      # their sources. A project without one needs it not.
+      # their sources. A project without one needs it not. It comes before the packages,
+      # whose thousands of files GitHub would search for a lock file as well.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: hashFiles('**/requirements*.txt') != ''
         timeout-minutes: 5
         with:
           # renovate: datasource=pypi depName=uv
           version: "0.13.15"
+      # A second try after one that failed or hung for 90 seconds (decision 1440).
+      - name: Install the locked packages
+        timeout-minutes: 5
+        run: timeout --kill-after=10 90 npm ci --ignore-scripts || npm ci --ignore-scripts
       # An Electron app: the step App of the checks starts it in Electron, which needs
       # a screen, the virtual one of xvfb, and its sandbox, which the AppArmor of Ubuntu
       # 24.04 keeps from the namespaces of an unprivileged user unless it lets them.
@@ -85,6 +103,7 @@ jobs:
       # and its service worker has to start (scripts/load-extension.mjs).
       - name: Load the extension in Chrome for Testing
         if: hashFiles('scripts/load-extension.mjs') != ''
+        timeout-minutes: 10
         run: |
           # On a line of its own, so that a failed download stops the step.
           chrome="$(bash scripts/chrome-for-testing.sh Stable "$RUNNER_TEMP/chrome-for-testing")"
