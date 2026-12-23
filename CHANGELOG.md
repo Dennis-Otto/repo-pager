@@ -9,10 +9,10 @@ requests when there is none.
 
 ## [0.18.1](https://github.com/Dennis-Otto/repo-pager/compare/v0.18.0...v0.18.1) (2026-12-23)
 
-
 ### Bug fixes
 
-* ✅ Done on the reminder of the GitHub App holds, and it says how to add a missing event ([#373](https://github.com/Dennis-Otto/repo-pager/issues/373)) ([30607dc](https://github.com/Dennis-Otto/repo-pager/commit/30607dca848af09beb1f105f4649dbae07c9c6d4))
+- ✅ **Done** on the reminder of what the GitHub App lacks holds: nothing that it named reminds again, also when a part of it is there by now, after a new version of the pager, without its topic and after 30 days. Only something else that is missing does, or what was there in between. `/status` goes on naming what is missing and says that you put it aside.
+- The reminder and `/status` say how to subscribe the app to a missing event, one step a line: which permission GitHub's page wants before it lists the event, what to do when the event isn't in the list all the same, and what comes at most by mail from GitHub without it. The set-up guide says the same.
 
 ## [0.18.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.17.0...v0.18.0) (2026-12-23)
 
