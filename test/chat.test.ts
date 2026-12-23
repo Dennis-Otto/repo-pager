@@ -110,6 +110,14 @@ const SAYS = {
     ],
     question: "Which release goes first?",
     fix: "🛠 The lock file pinned tar 6.2.0, which Socket Security flags; the fix moves it to 7.4.3 and runs the release again. The pull request: https://github.com/Dennis-Otto/repo-blueprint/pull/482",
+    discussion: "How do I keep the folders of my scanner?",
+    thanks:
+      "Hello Dennis, many thanks for that! I had read the page on folders, but not that the scanner may keep its own. Now it runs, and the archive looks great.",
+    wonders: "What can I answer him?",
+    thanked:
+      "He only says thank you and has no question left. A short line is enough.",
+    welcome:
+      "Glad it runs, @sam-lee! If anything else comes up, just write here.",
     asked: "Does 1.7.0 need anything from those who update from 1.6?",
     answer:
       "No: renamed tags follow by themselves, and the share links come for every document that syncs after the update. Every check is green, so 1.7.0 can go out.",
@@ -126,6 +134,14 @@ const SAYS = {
     ],
     question: "Welches Release geht zuerst?",
     fix: "🛠 Die Lock-Datei pinnte tar 6.2.0, das Socket Security meldet; der Fix hebt es auf 7.4.3 und startet das Release neu. Der Pull Request: https://github.com/Dennis-Otto/repo-blueprint/pull/482",
+    discussion: "Wie behalte ich die Ordner meines Scanners?",
+    thanks:
+      "Hallo Dennis, vielen Dank dafür! Die Seite zu den Ordnern hatte ich gelesen, aber nicht, dass der Scanner seine eigenen behalten darf. Jetzt läuft es, und das Archiv sieht super aus.",
+    wonders: "Was kann ich ihm antworten?",
+    thanked:
+      "Er bedankt sich nur und hat keine Frage mehr. Eine kurze Zeile reicht.",
+    welcome:
+      "Freut mich, dass es läuft, @sam-lee! Wenn noch etwas ist, schreib einfach hier.",
     asked: "Braucht 1.7.0 etwas von denen, die von 1.6 aktualisieren?",
     answer:
       "Nein: umbenannte Tags folgen von selbst, und die Freigabelinks kommen für jedes Dokument, das nach dem Update synchronisiert. Alle Checks sind grün, 1.7.0 kann raus.",
@@ -333,6 +349,22 @@ function answer(language: Language, t: Texts, time: string): Message {
   };
 }
 
+/** A discussion whose author says thank you, and marked the answer a moment later. */
+function thanked(language: Language, t: Texts): Contribution {
+  const says = SAYS[language];
+  return {
+    ...contribution(language),
+    ...base("discussion"),
+    repo: "Dennis-Otto/paperless-sync",
+    number: 298,
+    title: says.discussion,
+    url: "https://github.com/Dennis-Otto/paperless-sync/discussions/298",
+    excerpt: says.thanks,
+    discussion: { node: "D_298", comment: "DC_7" },
+    note: t("note.answerChosen"),
+  };
+}
+
 /** Every picture in one language. */
 function scenes(language: Language): Record<string, Scene> {
   const t = texts(language);
@@ -345,6 +377,7 @@ function scenes(language: Language): Record<string, Scene> {
     note: noted(SAYS[language].fix, FIX_USAGE, t),
   };
   const asked = contribution(language);
+  const thanks = thanked(language, t);
   const drafted: Contribution = {
     ...asked,
     state: "draft",
@@ -387,6 +420,30 @@ function scenes(language: Language): Record<string, Scene> {
         message(release(language), t, "09:15"),
         own(SAYS[language].asked, "09:20"),
         answer(language, t, "09:21"),
+      ],
+    },
+    reply: {
+      title: topicName(thanks, t),
+      subtitle: "Repo Pager",
+      messages: [
+        message(thanks, t, "22:27"),
+        own(SAYS[language].wonders, "22:31"),
+        {
+          text: `🤖 ${SAYS[language].thanked}`,
+          buttons: [],
+          time: "22:33",
+        },
+        message(
+          {
+            ...thanks,
+            state: "draft",
+            draft: SAYS[language].welcome,
+            draftVersion: 1,
+            note: null,
+          },
+          t,
+          "22:33",
+        ),
       ],
     },
     done: {
@@ -501,6 +558,13 @@ describe("the pictures of the chat", () => {
       expect(shown.topics?.topics?.map((row) => row.name)).toContain(
         topicName(alarm(t), t),
       );
+      // A comment waits after a marked answer, and the reply comes with one ✅ Send.
+      expect(labels("reply")).toEqual([
+        [t("button.draft"), t("button.heart"), t("button.ignore")],
+        [],
+        [],
+        expect.arrayContaining([t("button.send"), t("button.heart")]),
+      ]);
       // ⏰ Later offers its other moments once it is pressed.
       const moments = [t("button.morning"), t("button.week")];
       expect(labels("later")).toEqual([

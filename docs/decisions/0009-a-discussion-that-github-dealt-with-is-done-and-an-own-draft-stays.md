@@ -1,6 +1,6 @@
 # A discussion that GitHub dealt with is done, and a draft of the maintainer's own stays
 
-- Status: accepted
+- Status: accepted, amended by [0359](0359-a-comment-waits-whatever-becomes-of-its-question.md): an answer that someone else marks ends no comment that waits
 - Date: 2026-11-08
 
 ## Context

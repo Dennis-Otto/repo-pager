@@ -271,16 +271,24 @@ function contributionHead(
   return item.pull ? "message.pull" : "message.issue";
 }
 
+/** The longest quote that a message shows open: about a screen of a phone. */
+const OPEN_QUOTE = { characters: 600, lines: 10 };
+
 /**
- * The start of what a contribution says, as a quote that Telegram shows folded,
- * in at most room characters, or null when it says nothing or no room is left.
+ * The start of what a contribution says, as a quote in at most room characters, or
+ * null when it says nothing or no room is left. Telegram folds an expandable quote to
+ * three lines, so only a long one is.
  */
 function quote(item: Contribution, room: number): string | null {
   const max = Math.min(MAX_EXCERPT, room);
   if (item.excerpt === undefined || max < MIN_EXCERPT) {
     return null;
   }
-  return `<blockquote expandable>${html(item.excerpt, max)}</blockquote>`;
+  const { excerpt } = item;
+  const long =
+    excerpt.length > OPEN_QUOTE.characters ||
+    excerpt.split("\n").length > OPEN_QUOTE.lines;
+  return `<blockquote${long ? " expandable" : ""}>${html(excerpt, max)}</blockquote>`;
 }
 
 /**
@@ -505,13 +513,17 @@ function decisionText(item: Decision, t: Texts): string {
  */
 export function render(item: Item, now: number, t: Texts): string {
   const state = stateOf(item, t);
+  const waits =
+    item.waits !== undefined && item.waits === item.jobStarted
+      ? t("message.waits", { time: t.time(item.waits) })
+      : null;
   // The moment, not the hours until it: the message stays as it is until then.
   const back =
     item.snoozedUntil !== null && item.snoozedUntil > now
       ? t("message.back", { time: t.time(item.snoozedUntil) })
       : null;
   const compose = (room: number, note: string | null) =>
-    [body(item, t, room), state, note, back]
+    [body(item, t, room), state, waits, note, back]
       .filter((line) => line !== null)
       .join("\n");
   let room = MAX_MESSAGE - visible(compose(0, null));

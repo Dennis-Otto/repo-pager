@@ -98,7 +98,7 @@ So a later attempt of the run that failed, such as one of 🔁 Rerun, and a run 
 
 Releases that can't be read keep the entry. A draft that the maintainer keeps on purpose, such as one started by hand, holds the entry of a release in the same way, until a later attempt of the failed run or a run started by hand takes it out.
 
-A message shows what its thing says, so that it needs no visit to GitHub. A contribution quotes the first 500 characters of its issue, pull request, discussion or comment, without the HTML comments of its form, escaped and folded as `<blockquote expandable>`, in the room that its draft and its note leave below the 4096 characters of Telegram.
+A message shows what its thing says, so that it needs no visit to GitHub. A contribution quotes the first 1500 characters of its issue, pull request, discussion or comment, without the HTML comments of its form, escaped and folded as `<blockquote expandable>`, in the room that its draft and its note leave below the 4096 characters of Telegram. A quote of up to 600 characters and ten lines is open; Telegram folds a longer one, which a tap unfolds.
 
 A release shows the notes of its pull request, after `<!-- The notes of the release follow. -->` or else the first `---`: headings in bold, items as *• text #56* with the number linked and the links to commits left out, at most 15 lines or 1200 characters and *… and N more* for the rest, below *⚠️ Breaking changes* when the notes have a section of breaking changes or the major version goes up from 1 or above.
 
@@ -134,6 +134,7 @@ The repositories write their changelogs in English, and GitHub keeps them so. A 
 `src/buttons.ts` is the allowlist: each kind of thing offers these buttons in these states, and a press runs only when the thing, as it is at the time of the press, still offers it; 🗑 Delete topic alone asks the topic that it is in.
 
 - **Contribution**, *new*: ✍️ Draft a reply, 🤖 Assistant again (issues only), ⏰ Later, ✖ Ignore
+- **Contribution, discussion**, with a comment of someone else, while it waits or once it is *done* without an answer of yours: ❤️ React as well
 - **Contribution**, *drafting*: ⏰ Later, ✖ Ignore
 - **Contribution**, *draft*: ✅ Send, ✏️ Edit, ⏰ Later, ✖ Ignore
 - **Discussion**, *new*: ✍️ Draft a reply, ✖ Ignore, only when its draft couldn't be asked for, or its job failed or didn't answer within the hour
@@ -161,6 +162,7 @@ A new comment of someone else opens a contribution that was *sent* or *done* aga
 - **🔀 Merge** asks GitHub for the pull request again and squash-merges it only at the head that the message showed, while it is still clean; a changed release goes back to waiting for its checks. While GitHub works out whether it can merge, the press waits a few seconds and asks again, and one that can't merge says why: a check that isn't green, a branch that is behind, or a conflict.
 - **✅ Send** posts the draft whose version its button carries, exactly as the message showed it, in the maintainer's name, and in a discussion as the app; an older button of the same thing refuses. **✏️ Edit** asks for the new text in reply to its prompt, and shows it as the next draft, which is the maintainer's own from then on: no draft of the control repository replaces it, not even that of a job which still runs.
     - Each prompt waits a day for its answer, apart from the others, so prompts of several drafts, or two of one draft, can wait at once, and a reply to any of them becomes the draft of its own thing, never a question to the control repository.
+- **❤️ React** puts a ❤️ on the comment that the message shows, in your name, or in a discussion as the app, as ✅ Send posts. It is all the answer that thanks need, so the thing is done with it ([decision 0359](decisions/0359-a-comment-waits-whatever-becomes-of-its-question.md)). Its button names the comment, so a ❤️ never lands on a newer one that the message didn't show.
 - **🤖 Assistant again** starts the workflow `issue-assistant.yml` of the repository on the issue with `override`, in the maintainer's name. A repository whose issue assistant doesn't take the override yet answers 422, and the button says so; a repository without the workflow of the issue assistant, or one that `GITHUB_USER_TOKEN` can't see, answers 404, and the button says that it has no issue assistant and that nothing was started. Only a repository with the issue assistant of [repo-blueprint](https://github.com/Dennis-Otto/repo-blueprint) has the workflow, as [What a watched repository needs](setup.md#what-a-watched-repository-needs) shows.
 - **🔁 Rerun** reads each run that the entries name, with a token of the app for `actions: read`, and runs its failed jobs again, as *Re-run failed jobs* on GitHub does, with a token for `actions: write`.
     - A run that still runs, or whose newer attempt runs, and one that passed on a retry stay as they are, and the button says so; the message of a workflow whose run passed turns ✅ with it.
@@ -245,11 +247,16 @@ A draft that couldn't be asked for, as when the app isn't installed on the contr
 
 A discussion is one thing, keyed by its number, which GitHub counts together with those of issues and pull requests. A new comment of someone else makes itself the message that the reply answers, with a new draft: while the thing is open, a new message replaces the old one, and once its reply went, the thing opens again in its topic, where the old message stays as history.
 
-A discussion that the maintainer ignored stays ignored, until ↩️ Bring back opens it again or its record expires 30 days later. No thing comes from a discussion of the maintainer, comments included, since GitHub tells its author of each comment itself, from one of Q&A whose answer was chosen, or from the app's own replies, which come back as comments of a bot.
+A discussion that the maintainer ignored stays ignored, until ↩️ Bring back opens it again or its record expires 30 days later. No thing comes from a discussion of the maintainer, comments included, since GitHub tells its author of each comment itself, or from the app's own replies, which come back as comments of a bot.
 
-A discussion that GitHub dealt with needs no reply of the pager, as pictures need none once their pull request closed: when the maintainer replies on GitHub itself, to the discussion or in any of its threads, when someone marks an answer, or when the discussion is closed, deleted or moved to another repository, its open thing is done.
+A discussion that GitHub dealt with needs no reply of the pager, as pictures need none once their pull request closed: when the maintainer replies on GitHub itself, to the discussion or in any of its threads, when an answer is marked, or when the discussion is closed, deleted or moved to another repository, its open thing is done.
 
-Its buttons go, its topic gets ✅, and its message says why, such as *💬 You replied on GitHub, so the pager sends nothing.*, edited in place, which notifies nobody. A job that still drafts for it finds the thing done, and its draft isn't shown. A new comment of someone else opens it again afterwards, as it does once a reply went, unless an answer was chosen.
+Its buttons go, its topic gets ✅, and its message says why, such as *💬 You replied on GitHub, so the pager sends nothing.*, edited in place, which notifies nobody. A job that still drafts for it finds the thing done, and its draft isn't shown. A new comment of someone else opens it again afterwards, as it does once a reply went.
+
+**A comment waits, whatever becomes of the question** ([decision 0359](decisions/0359-a-comment-waits-whatever-becomes-of-its-question.md)):
+
+- **Someone else marks an answer while a comment waits,** often with the thanks for it a second before: the thing stays open, with *✅ An answer was marked on GitHub.* and ❤️ React. It is done when the maintainer marks the answer himself, or when that comment is the answer.
+- **A comment below a question that has its answer** comes like any other, since it may ask something further. It may as well only say thank you, so no draft is asked for before a press of ✍️ Draft a reply.
 
 A draft that the maintainer wrote with ✏️ Edit stays his ([decision 0009](decisions/0009-a-discussion-that-github-dealt-with-is-done-and-an-own-draft-stays.md)). A job that was still drafting when his text came, such as one for a newer comment, no longer replaces it: its draft goes into the topic of the thing as a message to read, without buttons, and ✅ Send still posts his text. A new comment of someone else keeps it too: the new message shows the comment with his text as its draft, a note says so, and no job drafts another one, so ✏️ Edit is how it changes for the new comment.
 
@@ -257,7 +264,7 @@ The control repository runs the jobs of one thing one at a time. A comment that 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/diagrams/the-reply-to-a-discussion.dark.svg">
-  <img src="images/diagrams/the-reply-to-a-discussion.svg" alt="The reply to a discussion: Someone other than the maintainer or a bot opens a discussion or comments on one. A discussion of the maintainer, and one whose answer was chosen, end there. Otherwise the pager shows it in its topic and asks the control repository for a draft at once, which Claude writes in the maintainer's voice. The draft comes with Send, Edit and Ignore. Send posts exactly that draft as the pager's app, in the thread of the comment that it answers, or on the discussion itself. A new comment of someone else makes itself the message to answer, with a new draft, in the same topic, while a text that the maintainer wrote themselves stays the draft. When the maintainer replies on GitHub itself, an answer is marked, or the discussion is closed, the thing is done: its buttons go, and its topic gets a check mark.">
+  <img src="images/diagrams/the-reply-to-a-discussion.svg" alt="The reply to a discussion: Someone other than the maintainer or a bot opens a discussion or comments on one. A discussion of the maintainer ends there. Otherwise the pager shows it in its topic and asks the control repository for a draft at once, which Claude writes in the maintainer's voice. The draft comes with Send, Edit and Ignore, and for a comment with a heart. Send posts exactly that draft as the pager's app, in the thread of the comment that it answers, or on the discussion itself. A new comment of someone else makes itself the message to answer, with a new draft, in the same topic, while a text that the maintainer wrote themselves stays the draft. When the maintainer replies on GitHub itself or marks an answer, or the discussion is closed, the thing is done: its buttons go, and its topic gets a check mark. An answer that someone else marks leaves a comment that waits open.">
 </picture>
 
 ## A comment on an issue or a pull request
@@ -277,7 +284,7 @@ An issue or a pull request of the maintainer or of a bot makes no thing, comment
 
 The same comment twice, as GitHub delivers an event again when its answer was lost, changes nothing. Neither does an end from before the newest comment or activity that the thing shows, such as a reply of the maintainer whose event failed and came again only after someone had answered it: the pager compares the times that GitHub names, and the answer still waits.
 
-A comment of the maintainer on GitHub itself, and the issue closed, deleted, such as spam, or moved to another repository, or the pull request closed or merged, make the open thing done, as for a discussion: its buttons go, its topic gets ✅, and its message says why, such as *💬 You replied on GitHub, so the pager sends nothing.*, *Closed on GitHub.* or *🔀 Merged.*, edited in place.
+A comment of the maintainer on GitHub itself, and the issue closed, deleted, such as spam, or moved to another repository, or the pull request closed or merged, make the open thing done, as for a discussion: its buttons go, its topic gets ✅, and its message says why, such as *💬 You replied on GitHub, so the pager sends nothing.*, *Closed on GitHub.* or *🔀 Merged.*, edited in place. A comment of someone else that he didn't answer, such as the thanks with which an author closes their issue, keeps ❤️ React.
 
 ✍️ Draft a reply then sends `issueComment` with the thing, the comment that the reply answers. All this needs the event *Issue comment* of the app, which its permissions *Issues* and *Pull requests* cover; without it, a thing still closes with its issue or pull request.
 
@@ -375,9 +382,9 @@ The workflow of the maintainer's private control repository, which `CONTROL_REPO
 
 A text in reply to a message of the pager is about its thing: *merge it*, in reply to the message of a release, names that release.
 
-So is a text in the topic of a thing, which carries the thing as `thing`: its `id`, `kind`, `repo` and `state`, the `number` of a contribution or a release, the `version` of a release and the `path` of a failing workflow, its file such as `.github/workflows/docs.yml`, `links` to where GitHub shows it (its issue or pull request, or the page of a bundle and its entries, 21 at most) and `text`, its message as the maintainer sees it, in the HTML of Telegram, with what comes from GitHub escaped, 1500 characters at most.
+So is a text in the topic of a thing, which carries the thing as `thing`: its `id`, `kind`, `repo` and `state`, the `number` of a contribution or a release, the `version` of a release and the `path` of a failing workflow, its file such as `.github/workflows/docs.yml`, `links` to where GitHub shows it (its issue or pull request, or the page of a bundle and its entries, 21 at most) and `text`, its message as the maintainer sees it, in the HTML of Telegram, with what comes from GitHub escaped, 1500 characters at most. A contribution also has `drafts`: `true`, which says that this pager takes a reply with the answer.
 
-The key is `thing`, not `item`: the control workflow runs the jobs of one `item` one at a time, and a text keeps a run of its own. A workflow that doesn't know `thing` passes it over, so either side may deploy first. The pager sends no text of an issue, not even the start that its message quotes: the workflow reads it from GitHub itself, as data. It answers with a `POST` to `/control`:
+The key is `thing`, not `item`: the control workflow runs the jobs of one `item` one at a time, and a text keeps a run of its own. A workflow that doesn't know `thing` passes it over, so either side may deploy first. The pager sends no text of an issue, not even the start that its message quotes: the workflow reads the thing from GitHub itself, as data: the thread of a contribution, the notes of a release or the logs of what fails, by its `links`, and never a vulnerability report. It answers with a `POST` to `/control`:
 
 - the header `X-Pager-Timestamp`, the time in seconds since 1970, which may be five minutes off at most;
 - the header `X-Pager-Signature`, `sha256=` and the HMAC with SHA-256, under `CONTROL_SECRET`, of the timestamp, a dot and the body;
@@ -390,6 +397,7 @@ The body is one of:
 - `{"type": "draft", "item": "<id>", "text": "<reply>"}`: the draft of a reply for a contribution, at most 3000 characters, shown as a new message with ✅ Send. Once the maintainer wrote the draft himself, the draft of a job goes into the topic of the thing as a message to read, and his stays;
 - `{"type": "note", "item": "<id>", "text": "<note>"}`: a note below a thing, such as the pull request of a fix. The note that ends a job, while the thing is still *fixing* (or a contribution *drafting*), comes in a new message, which notifies, as a failure does; another note edits the message of the thing in place;
 - `{"type": "note", "text": "<answer>"}`: a message of its own, such as the answer to free text;
+- `{"type": "note", "text": "<answer>", "reply": {"item": "<id>", "text": "<reply>"}}`: an answer to a text that asked for a reply to the person of a contribution. The pager shows the answer, and below it the reply as the draft of the thing, with ✅ Send and ✏️ Edit, quietly, also when the thing was done; a draft that the maintainer wrote himself stays, and the reply is only to read then. A `reply` that doesn't check out is passed over, and the answer comes all the same. An older pager ignores it, and names no `drafts`, so it never gets one;
 - `{"type": "proposal", "text": "<answer>", "action": "<action>", "target": {"kind": "<kind>", "repo": "<owner/name>", "number": <number>}}`: an answer to free text that proposes one action, as a message of its own with a single ✅ Confirm button; a failing workflow is named by its file instead of a number, `"target": {"kind": "workflow", "repo": "<owner/name>", "path": "<file>"}`;
 - `{"type": "failed", "item": "<id>", "text": "<why>"}`: a draft or a fix that didn't come to be, such as when the weekly limit is reached. The thing goes back to the state before its button, with the reason as its note, in a new message, so that the button can run again;
 - `{"type": "failed", "item": "<id>", "text": "<why>", "action": "rerun"}`: a fix that made no change and proposes one action of its alarm or alert, such as 🔁 Rerun when the logs show an outage of GitHub or of a download. The thing goes back as above, with the reason as its note, but its message keeps its place, and the answer comes in the thing's topic as a proposal, with a single ✅ Confirm button, which notifies. A thing that doesn't offer the action then, such as an alarm whose entries name no run, comes back as for any failed job. An older pager ignores `action`, so either side may deploy first;
@@ -529,6 +537,13 @@ A text that never reached a job gets its 😢 at once, with a message in its thr
 
 A text for which GitHub gave no answer in time may have reached its job all the same: it keeps its 👀 and waits for an answer as any other, and a message in its thread says so. A text that did reach its job gets no such message for a failure after that, such as of its 👀: its answer can still come, and writing it again would start a second run of Claude.
 
+**When GitHub has no free runner,** the job waits, on a busy evening for half an hour. The pager looks two minutes after it sent the job, and every two minutes for the next twenty, and says it once (`src/waiting.ts`):
+
+- **For a text,** a message in its thread, *⏳ GitHub has no free runner for your question yet*, silently, which goes once the answer comes.
+- **For a draft or a fix,** a line in the message of the thing, in place, until its answer comes.
+
+It asks GitHub for the runs of the control repository, so this needs nothing of its workflow.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/diagrams/the-reaction-on-a-text.dark.svg">
   <img src="images/diagrams/the-reaction-on-a-text.svg" alt="The reaction on a text: The maintainer writes a text to the bot, and the pager sends it to the control repository and reacts with 👀. When GitHub refuses the text, it gets 😢 at once instead, and its thread says why. When the answer or a proposal comes, the 👀 becomes 👍. When the job fails, it becomes 😢, and so does it when no answer came within an hour, which the schedule finds every 15 minutes. An answer that comes after that still turns it into 👍.">
@@ -541,6 +556,11 @@ The pager reads text only. The words below a photo, a file or a voice message, w
 Telegram sends each photo of an album as a message of its own, with the words below one of them alone, so an album gets one answer, or none when its words went on.
 
 The service message of a topic, such as one that the maintainer opened or renamed, stays without an answer.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-reply-en.dark.png">
+  <img src="images/screenshots/chat-reply-en.png" alt="The topic of a discussion of paperless-sync in Telegram: a new comment of sam-lee, who says thank you and marked the answer, with the buttons Draft a reply, React and Ignore. The maintainer writes: What can I answer him? The answer of the control repository says that he only says thank you, and below it the message of the discussion has a draft of a reply, with the buttons Send, Edit, React and Ignore">
+</picture>
 
 ## A topic per thing
 

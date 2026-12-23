@@ -24,11 +24,23 @@ import { texts } from "./texts.ts";
 export interface Local {
   get<T>(key: string): Promise<T | undefined>;
   put<T>(key: string, value: T): Promise<void>;
+  /** When the alarm of the Durable Object rings (src/waiting.ts), or null when none is set. */
+  getAlarm(): Promise<number | null>;
+  setAlarm(at: number): Promise<void>;
 }
 
 /** A storage in memory, outside the Durable Object, as in the tests. */
 export class Memory implements Local {
   private readonly values = new Map<string, unknown>();
+  private alarm: number | null = null;
+
+  async getAlarm(): Promise<number | null> {
+    return this.alarm;
+  }
+
+  async setAlarm(at: number): Promise<void> {
+    this.alarm = at;
+  }
 
   async get<T>(key: string): Promise<T | undefined> {
     // A copy, as the storage of a Durable Object hands out: a change of the

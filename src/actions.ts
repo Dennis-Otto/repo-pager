@@ -25,7 +25,9 @@ import { PASSED, releaseBlocker } from "./rules.ts";
 import {
   type Alarm,
   type Alert,
+  answering,
   type Contribution,
+  commentOf,
   type Decision,
   type Item,
   isDone,
@@ -38,6 +40,7 @@ import {
 } from "./store.ts";
 import type { Thread } from "./telegram.ts";
 import { clearLeftTopic, clearTopic } from "./topics.ts";
+import { noteJob } from "./waiting.ts";
 
 export interface Reply {
   text: string;
@@ -138,6 +141,7 @@ async function fix(context: Context, item: Alarm | Alert): Promise<Reply> {
   if (entries.length === 0) {
     return refused(context.t("answer.nothingToFix"));
   }
+  const since = context.now();
   const failed = await toControl(context, "pager-fix", {
     item: item.id,
     repo: item.repo,
@@ -149,6 +153,7 @@ async function fix(context: Context, item: Alarm | Alert): Promise<Reply> {
   }
   item.state = "fixing";
   item.jobStarted = context.now();
+  await noteJob(context, { event: "pager-fix", since, item: item.id });
   await acted(context, item);
   return done(context.t("answer.fixing"));
 }
@@ -296,6 +301,32 @@ async function send(
   item.state = "sent";
   await acted(context, item);
   return done(context.t("answer.sent"));
+}
+
+/**
+ * Put a ❤️ on the comment that the thing shows, in the maintainer's name, or as the app
+ * in a discussion, as a reply goes: it answers the comment, so the thing is done, and a
+ * job that still drafts for it finds it so.
+ */
+async function heart(
+  context: Context,
+  item: Contribution,
+  version: number | null,
+): Promise<Reply> {
+  if (version !== headTag(String(commentOf(item)))) {
+    // A newer comment came since the message with this button.
+    return refused(context.t("answer.outdated"));
+  }
+  await context.github.heart(item);
+  item.state = "done";
+  item.note = context.t(
+    item.discussion === undefined ? "note.hearted" : "note.heartedAsApp",
+  );
+  delete item.unanswered;
+  delete item.jobStarted;
+  delete answering(item)?.redraft;
+  await acted(context, item);
+  return done(context.t("answer.hearted"));
 }
 
 async function edit(context: Context, item: Contribution): Promise<Reply> {
@@ -489,6 +520,8 @@ export async function press(
         return await send(context, item as Contribution, pressed.version);
       case "edit":
         return await edit(context, item as Contribution);
+      case "heart":
+        return await heart(context, item as Contribution, pressed.version);
       case "choose":
         return await choose(context, item as Decision, pressed.version);
     }

@@ -53,6 +53,8 @@ Das Thema einer Sache, die erledigt ist, geht in einem solchen Lauf, sobald die 
 
 `/clear` kostet eine Auflistung von Workers KV für seine Frage, und sein Knopf eine weitere, mit einem Lesen und einem Schreiben jeder Sache und einem Aufruf von Telegram pro Thema, höchstens 20 Themen.
 
+Ein Text ans Steuer-Repository, ein Entwurf und ein Fix stellen den Wecker des Durable Objects, der nach zwei Minuten nachsieht, ob der Job auf einen Runner wartet: zwei Zeilen seines Speichers, und für jeden Blick eine Anfrage an das Objekt, zwei Zeilen und höchstens vier Aufrufe von GitHub, ohne ein Lesen oder Schreiben von Workers KV. Die meisten Jobs sind nach einem oder zwei Blicken beantwortet, und kein Job bekommt mehr als elf.
+
 Ein Bericht eines Laufs in seinem Thema kommt mit 🗑 Thema löschen und einem kleinen Eintrag ([Entscheidung 0035](decisions/0035-the-topic-of-a-report-goes-like-the-topic-of-a-done-thing.md)):
 
 - **Sein Versand** ist eine Anfrage an den Worker und an das Durable Object, mit dem Lesen der Pause neuer Themen, einem Schreiben seines Eintrags und den Aufrufen von Telegram `getMe`, `createForumTopic` und `sendMessage`. Wo `DONE_TOPIC_HOURS` gesetzt ist, schreibt er eine Zeile im Speicher des Durable Objects, für die Notiz, was fällig ist.

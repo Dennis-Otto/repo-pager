@@ -71,6 +71,11 @@ interface Base {
    */
   jobStarted?: number;
   /**
+   * jobStarted of the job that waits for a runner of GitHub, once the pager saw that
+   * it does (src/waiting.ts): it says so as long as the thing waits for that job.
+   */
+  waits?: number;
+  /**
    * The state that ✖ Ignore closed the thing in, while it is ignored, which ↩️
    * Bring back gives it again (unignored()). A thing ignored before the pager
    * kept it has none.
@@ -164,6 +169,11 @@ export interface Contribution extends Base {
   /** The newest comment of someone else on an issue or a pull request; none for a discussion. */
   comment?: IssueComment;
   /**
+   * The thing is done, but the maintainer didn't answer the comment that it shows,
+   * such as the thanks with which someone closed their issue: ❤️ still does.
+   */
+  unanswered?: true;
+  /**
    * When an activity, such as new commits, last notified the maintainer, in
    * milliseconds since 1970; with the notice of a comment, it mutes what follows
    * within QUIET of src/pager.ts.
@@ -199,6 +209,20 @@ export function answering(
   item: Contribution,
 ): Discussion | IssueComment | undefined {
   return item.discussion ?? item.comment;
+}
+
+/**
+ * What names the comment of someone else that a contribution shows, or null when it
+ * shows the issue, the pull request or the discussion itself.
+ */
+export function commentOf(item: Contribution): string | null {
+  const { comment } = item;
+  return (
+    item.discussion?.comment ??
+    (comment === undefined
+      ? null
+      : `${comment.kind ?? "issueComment"}:${comment.id}`)
+  );
 }
 
 /** What fails on the default branch of a repository, bundled. */

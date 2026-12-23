@@ -1063,7 +1063,36 @@ describe("discussions from outside", () => {
         event({ action: "created", discussion: answered, comment }),
         ME,
       ),
+    ).toMatchObject({
+      // A comment below the answer is news: a further question looks like thanks here.
+      signal: { type: "discussion", number: 31, answered: true },
+    });
+    // The discussion itself, whose event comes late, needs no reply any more.
+    expect(
+      classify(
+        "discussion",
+        event({ action: "created", discussion: answered }),
+        ME,
+      ),
     ).toEqual({ ignored: "a discussion with an answer" });
+  });
+
+  it("names which comment was marked as the answer, and whether the maintainer did it", () => {
+    const answered = (extra: object) =>
+      classify(
+        "discussion",
+        event({ action: "answered", discussion, ...extra }),
+        ME,
+      );
+    expect(
+      answered({
+        answer: { node_id: "DC_5" },
+        sender: { login: "octocat", type: "User" },
+      }),
+    ).toMatchObject({ signal: { reason: "answered", answer: "DC_5" } });
+    const own = answered({ sender: { login: ME, type: "User" } });
+    expect(own).toMatchObject({ signal: { reason: "answered", own: true } });
+    expect(own).not.toHaveProperty("signal.answer");
   });
 
   it("ends the wait for a reply once GitHub dealt with a discussion", () => {

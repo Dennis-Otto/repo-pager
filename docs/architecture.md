@@ -42,6 +42,7 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `rules.ts`: What counts: the one place that decides which event of GitHub needs the maintainer, and as what. [How it works](how-it-works.md) lists the same rules in words.
 - `content.ts`: What a thing says: the start of an issue, a pull request, a discussion or a comment for its quote, and the notes of a release, read as plain text.
 - `control.ts`: The answers of the control repository: a draft, a note, a proposal of one action of the allowlist, or the end of a job that failed.
+- `waiting.ts`: The jobs of the control repository that wait for a runner of GitHub, at which the pager looks by the alarm of its Durable Object.
 - `schedule.ts`: The run every 15 minutes: what ⏰ Later put aside, a job or a text whose answer didn't come in time, the reminder of a vulnerability report that still waits in triage, and the topics of done things whose hours are over.
 - `workflows.ts`: The part of the schedule for a workflow that fails on `main`: whether the rerun of its first attempt helped, and its message when it didn't.
 - `tokens.ts`: The days on which the three tokens of the maintainer expire, and their reminders.

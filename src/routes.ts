@@ -20,6 +20,7 @@ import { classify, type Payload, type Signal } from "./rules.ts";
 import { runSchedule } from "./schedule.ts";
 import type { Settings } from "./settings.ts";
 import { handleUpdate, type Update } from "./updates.ts";
+import { lookAtJobs } from "./waiting.ts";
 
 export type Route = "/telegram" | "/github" | "/control";
 
@@ -206,6 +207,16 @@ export async function schedule(context: Context): Promise<void> {
     await context.exclusive(() => runSchedule(context));
   } catch (error) {
     console.error("The schedule failed:", describe(error));
+    await noteLimit(context, error);
+  }
+}
+
+/** One look after the jobs of the control repository; a failure goes to the log. */
+export async function lookAfterJobs(context: Context): Promise<void> {
+  try {
+    await context.exclusive(() => lookAtJobs(context));
+  } catch (error) {
+    console.error("The look after the jobs failed:", describe(error));
     await noteLimit(context, error);
   }
 }

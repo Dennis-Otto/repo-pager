@@ -202,6 +202,8 @@ export interface Payload {
     /** When the discussion last changed, such as by the edit of its event. */
     updated_at?: string;
   };
+  /** The comment that was marked as the answer, of a discussion event of the action answered. */
+  answer?: { node_id?: string };
   /** The comment of a discussion_comment, an issue_comment or a pull_request_review_comment event. */
   comment?: {
     /** The id of an issue comment, or of a review comment, in the REST API of GitHub. */
@@ -292,6 +294,8 @@ export type Signal = Where &
         node: string;
         /** The id of the comment that the reply answers; none for the discussion itself. */
         comment?: string;
+        /** Its question has an answer already, so the comment may only say thank you. */
+        answered?: true;
       } & Said &
         Dated)
     | ({
@@ -299,6 +303,10 @@ export type Signal = Where &
         number: number;
         /** Why it needs no reply of the pager any more, as GitHub saw it. */
         reason: DiscussionEnd;
+        /** The comment that was marked as the answer. */
+        answer?: string;
+        /** The maintainer marked it, who has seen what the discussion says then. */
+        own?: true;
       } & Dated)
     | ({
         type: "comment";
@@ -1007,10 +1015,12 @@ function pullRequest(payload: Payload, at: Where, maintainer: string): Outcome {
 /**
  * A discussion, or a comment on one, that someone else wrote: a contribution whose
  * reply goes into its thread. A discussion of the maintainer stays theirs, comments
- * and all, since GitHub tells its author of each comment itself, and one of Q&A
- * whose answer was chosen needs no reply any more. A reply of the maintainer on
- * GitHub itself, a chosen answer, and a discussion closed, deleted or moved to
- * another repository end the wait for a reply of the pager.
+ * and all, since GitHub tells its author of each comment itself. A comment below a
+ * question that has its answer is news as well, such as a further question. A reply of
+ * the maintainer on GitHub itself, a chosen answer, and a discussion closed, deleted or
+ * moved to another repository end the wait for a reply of the pager; of a chosen
+ * answer, the signal says which and whether the maintainer chose it, since a comment
+ * of someone else may still wait then.
  */
 function discussion(
   payload: Payload,
@@ -1022,13 +1032,23 @@ function discussion(
   const what = comment === null ? "a discussion" : "a discussion comment";
   if (comment === null && DISCUSSION_ENDS.has(payload.action ?? "")) {
     // GitHub names the time of a chosen answer alone; the other ends have none.
-    return ended(
+    const chosen = payload.action === "answered";
+    const end = ended(
       at,
       found,
       maintainer,
       payload.action as DiscussionEnd,
-      payload.action === "answered" ? found?.answer_chosen_at : null,
+      chosen ? found?.answer_chosen_at : null,
     );
+    if (chosen && "signal" in end) {
+      const answer = payload.answer?.node_id;
+      Object.assign(
+        end.signal,
+        answer === undefined ? {} : { answer },
+        isMaintainer(payload.sender, maintainer) ? { own: true } : {},
+      );
+    }
+    return end;
   }
   if (comment === null && payload.action === "edited") {
     return edited(at, maintainer, found, "a discussion");
@@ -1049,7 +1069,8 @@ function discussion(
   if (isMaintainer(found?.user, maintainer)) {
     return { ignored: "a discussion of the maintainer" };
   }
-  if (typeof found?.answer_html_url === "string") {
+  const answered = typeof found?.answer_html_url === "string";
+  if (answered && comment === null) {
     return { ignored: "a discussion with an answer" };
   }
   const reply = comment?.node_id;
@@ -1063,6 +1084,7 @@ function discussion(
       author: author?.login ?? "",
       node: found?.node_id ?? "",
       ...(reply === undefined ? {} : { comment: reply }),
+      ...(answered ? { answered } : {}),
       ...said(comment === null ? found?.body : comment?.body),
       ...dated(comment?.created_at),
     },

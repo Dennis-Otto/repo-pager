@@ -24,6 +24,7 @@ const en = {
   "button.draft": "✍️ Draft a reply",
   "button.send": "✅ Send",
   "button.edit": "✏️ Edit",
+  "button.heart": "❤️ React",
   "button.ignore": "✖ Ignore",
   "button.restore": "↩️ Bring back",
   "button.later": "⏰ Later",
@@ -145,6 +146,7 @@ const en = {
   "message.ready": 'Every check is green, and "Merge" publishes it.',
   "message.published": "✅ Published.",
   "message.back": "⏰ Back on {time}.",
+  "message.waits": "⏳ GitHub has no free runner for it yet, since {time}.",
   "message.pictures.one":
     "🖼 <b>1 picture looks different</b> in {repo} at {sha}: {link}",
   "message.pictures.many":
@@ -242,6 +244,7 @@ const en = {
   "answer.draftOutdated":
     "This draft is out of date: send the one that the message shows now.",
   "answer.sent": "Sent.",
+  "answer.hearted": "❤️ is on the comment.",
   "answer.edit": "Write the new text in reply.",
   "answer.outdated": "Nothing done: this moved on, as its message shows now.",
   "answer.movedOn": "Nothing done, since this moved on: {state}",
@@ -273,6 +276,8 @@ const en = {
 
   "note.assistant": "🤖 The issue assistant answers again.",
   "note.sent": "Posted in your name.",
+  "note.hearted": "❤️ on the comment, in your name.",
+  "note.heartedAsApp": "❤️ on the comment, as the app of the pager.",
   "note.replied": "Posted in the discussion as the app of the pager.",
   "note.repliedOnGitHub":
     "💬 You replied on GitHub, so the pager sends nothing.",
@@ -326,6 +331,8 @@ const en = {
     "😢 Not sent to the control repository: GitHub refused: {detail}. Write your text again once that is fixed.",
   "chat.noAnswer":
     "⏳ GitHub gave no answer in time, and whether your text reached the control repository is uncertain. If it did, its answer still comes; if the 👀 turns into 😢 within about an hour, write your text again.",
+  "chat.waits":
+    "⏳ GitHub has no free runner for your question yet: it has waited for {minutes} minutes. The answer comes by itself once one is free.",
   "chat.failed":
     "😢 The pager failed on this text, and whether it acted on it is uncertain: look whether it did, then write it again.",
   "chat.textOnly":
@@ -529,6 +536,7 @@ const de: Catalog = {
   "button.draft": "✍️ Antwort entwerfen",
   "button.send": "✅ Senden",
   "button.edit": "✏️ Bearbeiten",
+  "button.heart": "❤️ Reagieren",
   "button.ignore": "✖ Ignorieren",
   "button.restore": "↩️ Zurückholen",
   "button.later": "⏰ Später",
@@ -653,6 +661,8 @@ const de: Catalog = {
   "message.ready": "Alle Checks sind grün, und „Mergen“ veröffentlicht es.",
   "message.published": "✅ Veröffentlicht.",
   "message.back": "⏰ Zurück am {time}.",
+  "message.waits":
+    "⏳ GitHub hat noch keinen freien Runner dafür, seit {time}.",
   "message.pictures.one":
     "🖼 <b>1 Bild sieht anders aus</b> in {repo} bei {sha}: {link}",
   "message.pictures.many":
@@ -727,6 +737,8 @@ const de: Catalog = {
     "😢 Nicht ans Steuer-Repository gesendet: GitHub lehnt ab: {detail}. Schreib deinen Text noch einmal, sobald das behoben ist.",
   "chat.noAnswer":
     "⏳ GitHub hat nicht rechtzeitig geantwortet, und ob dein Text das Steuer-Repository erreicht hat, ist unklar. Hat er es, kommt seine Antwort noch; wird aus dem 👀 binnen etwa einer Stunde ein 😢, schreib deinen Text noch einmal.",
+  "chat.waits":
+    "⏳ GitHub hat für deine Frage noch keinen freien Runner: Sie wartet seit {minutes} Minuten. Die Antwort kommt von selbst, sobald einer frei ist.",
   "chat.failed":
     "😢 Der Pager ist an diesem Text gescheitert, und ob er danach gehandelt hat, ist unklar: Sieh nach, ob er es tat, dann schreib ihn noch einmal.",
   "chat.textOnly":
@@ -761,6 +773,7 @@ const de: Catalog = {
   "answer.draftOutdated":
     "Der Entwurf ist veraltet: Schick den, den die Nachricht jetzt zeigt.",
   "answer.sent": "Gesendet.",
+  "answer.hearted": "❤️ steht am Kommentar.",
   "answer.edit": "Schreib den neuen Text als Antwort.",
   "answer.outdated":
     "Nichts getan: Die Sache ist inzwischen weiter, wie ihre Nachricht jetzt zeigt.",
@@ -795,6 +808,8 @@ const de: Catalog = {
 
   "note.assistant": "🤖 Der Issue-Assistent antwortet noch einmal.",
   "note.sent": "In deinem Namen gepostet.",
+  "note.hearted": "❤️ am Kommentar, in deinem Namen.",
+  "note.heartedAsApp": "❤️ am Kommentar, als App des Pagers.",
   "note.replied": "In der Diskussion als App des Pagers gepostet.",
   "note.repliedOnGitHub":
     "💬 Du hast auf GitHub geantwortet, also sendet der Pager nichts.",
