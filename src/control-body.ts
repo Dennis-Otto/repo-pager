@@ -35,8 +35,9 @@ export const PROPOSABLE: Partial<Record<Labeled, readonly Target["kind"][]>> = {
   merge: ["release"],
   assistant: ["contribution"],
   draft: ["contribution"],
-  fix: ["alarm", "alert", "workflow"],
-  rerun: ["alarm", "workflow"],
+  hold: ["release"],
+  fix: ["alarm", "alert", "workflow", "release"],
+  rerun: ["alarm", "workflow", "release"],
   later: LATER,
   ignore: [...LATER, "workflow"],
 };

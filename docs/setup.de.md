@@ -183,7 +183,7 @@ printf %s "$CONTROL_SECRET" | gh secret set PAGER_CONTROL_SECRET -R "${CONTROL:?
 
 Die Zeilen eines zufälligen Geheimnisses erzeugen es neu und setzen es, im Worker und, für `CONTROL_SECRET`, auch im Steuer-Repository: Für ein Geheimnis, das eine neue Shell vergessen hat, führ sie noch einmal aus, und danach den Schritt, der es braucht.
 
-**`GITHUB_USER_TOKEN`** handelt nur für drei Knöpfe in deinem Namen: ✅ **Senden**, das eine Antwort auf ein Issue oder einen Pull Request postet, die du freigegeben hast, 🤖 **Assistent nochmal**, das den Issue-Assistenten über seine Ein-Kommentar-Regel hinaus startet, und 🚀 **Veröffentlichen**, das den Workflow *Release* startet, wo GitHub der App den Auto-Merge verweigert; der Issue-Assistent und der Release-Bot fragen GitHub, wer sie gestartet hat, und eine App ist keine Person. Leg ein [fein granuliertes Token](https://github.com/settings/personal-access-tokens/new) für dein Konto und deine Repositorys an, mit diesen Rechten und keinen anderen:
+**`GITHUB_USER_TOKEN`** handelt nur für drei Knöpfe in deinem Namen: ✅ **Senden**, das eine Antwort auf ein Issue oder einen Pull Request postet, die du freigegeben hast, 🤖 **Assistent nochmal**, das den Issue-Assistenten über seine Ein-Kommentar-Regel hinaus startet, und 🚀 **Veröffentlichen**, das den Workflow *Release* startet, wo GitHub der App den Auto-Merge verweigert und der Release-Bot das Wort einer App noch nicht nimmt; der Issue-Assistent und ein solcher Release-Bot fragen GitHub, wer sie gestartet hat, und eine App ist keine Person. Leg ein [fein granuliertes Token](https://github.com/settings/personal-access-tokens/new) für dein Konto und deine Repositorys an, mit diesen Rechten und keinen anderen:
 
 | Recht | Zugriff | Für |
 | --- | --- | --- |

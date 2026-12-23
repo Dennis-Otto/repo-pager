@@ -24,7 +24,7 @@ The workflow of the maintainer's private control repository, which `CONTROL_REPO
     - *Client payload:* `item`, `repo`, `number`, `version`, `of` (the key of the notes, which the answer names), `lines` (the words of each item, without its scope, at most 15), `language`
 - **`pager-text`**
     - *Sent by:* A text that answers no prompt and no [open question of an agent](#questions-and-reports-of-your-agents)
-    - *Client payload:* `text`, the words below a photo or a file as well, 4000 characters at most: a longer text, such as a pasted log, gets an answer in its thread that says so, and goes nowhere; `message` (its id in the chat), `reply`: the first 1000 characters of the message that the text answers, or of the caption of a picture, if any, after the words of it that the maintainer picked with *Quote*, each line marked with `>`, and `thing`: the thing whose topic the text came from, if any; `language`
+    - *Client payload:* `text`, the words below a photo or a file as well, 4000 characters at most: a longer text, such as a pasted log, gets an answer in its thread that says so, and goes nowhere; `message` (its id in the chat), `reply`: the first 1000 characters of the message that the text answers, or of the caption of a picture, if any, after the words of it that the maintainer picked with *Quote*, each line marked with `>`, `thing`: the thing whose topic the text came from, if any; `releases`: `true`, which says that this pager takes a proposal to hold a release back, to run its checks again or to fix what stops it, so that the control repository brings none to one from before that; `language`
 
 `language` is `LANGUAGE` of the Worker, `en` or `de`: the control repository answers the maintainer in it, the note of a fix and the reason of a job that failed included, while a draft of a reply keeps the language of its issue or pull request.
 
@@ -86,12 +86,13 @@ A proposal names its thing as the control repository knows it, and the pager loo
 | --- | --- | --- |
 | `merge` | `release` | none |
 | `assistant`, `draft` | `contribution` | the `number` of the issue, pull request or discussion |
-| `fix` | `alarm`, `alert`, `workflow` | the `path` of a workflow |
-| `rerun` | `alarm`, `workflow` | the `path` of a workflow, as its `thing` names it |
+| `hold` | `release` | none |
+| `fix` | `alarm`, `alert`, `workflow`, `release` | the `path` of a workflow |
+| `rerun` | `alarm`, `workflow`, `release` | the `path` of a workflow, as its `thing` names it |
 | `later` | `contribution`, `alarm`, `alert`, `release` | the `number` of a contribution |
 | `ignore` | any of the five | the `number` of a contribution, the `path` of a workflow |
 
-A failing workflow has no ⏰ Later, so a proposal of it names no workflow. Its 🔁 Rerun and 🛠 Start fix show their button only while it fails, not while a rerun or a fix runs, as its own message does.
+A failing workflow has no ⏰ Later, so a proposal of it names no workflow. Its 🔁 Rerun and 🛠 Start fix show their button only while it fails, not while a rerun or a fix runs, as its own message does. A release takes `merge` as 🔀 Merge or, while its checks wait, as 🚀 Release, `hold` while it is on its way, and `rerun` and `fix` once a check stopped it.
 
 ✅ Confirm carries the data of the thing's own button, so a press runs the action only while the thing still offers it, as any press does, and then the button goes.
 

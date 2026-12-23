@@ -183,7 +183,7 @@ printf %s "$CONTROL_SECRET" | gh secret set PAGER_CONTROL_SECRET -R "${CONTROL:?
 
 The lines of a random secret make it anew and set it, in the Worker and, for `CONTROL_SECRET`, in the control repository too: for a secret that a new shell has forgotten, run them again, and then the step that needs it.
 
-**`GITHUB_USER_TOKEN`** acts in your name for three buttons only: ✅ **Send**, which posts a reply that you approved on an issue or a pull request, 🤖 **Assistant again**, which starts the issue assistant past its rule of one comment, and 🚀 **Release**, which starts the workflow *Release* where GitHub refuses auto-merge to the app; the issue assistant and the release bot ask GitHub who started them, and an app is no person. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for your account and your repositories, with these permissions and no others:
+**`GITHUB_USER_TOKEN`** acts in your name for three buttons only: ✅ **Send**, which posts a reply that you approved on an issue or a pull request, 🤖 **Assistant again**, which starts the issue assistant past its rule of one comment, and 🚀 **Release**, which starts the workflow *Release* where GitHub refuses auto-merge to the app and the release bot doesn't take the word of an app yet; the issue assistant and such a release bot ask GitHub who started them, and an app is no person. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for your account and your repositories, with these permissions and no others:
 
 | Permission | Access | For |
 | --- | --- | --- |

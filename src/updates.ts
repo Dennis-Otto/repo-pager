@@ -455,6 +455,10 @@ async function toRun(
       ...(item === null
         ? {}
         : { thing: about(item, context.now(), context.t) }),
+      // The pager takes a proposal to hold a release back, to run its checks again and to
+      // fix what stops it, which one from before that refuses with the whole answer: the
+      // control repository brings none to a pager that doesn't say so.
+      releases: true,
       language: context.t.language,
     });
   } catch (error) {

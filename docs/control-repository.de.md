@@ -24,7 +24,7 @@ Der Workflow des privaten Steuer-Repositorys des Maintainers, das `CONTROL_REPOS
     - *Client Payload:* `item`, `repo`, `number`, `version`, `of` (der Schlüssel der Versionshinweise, den die Antwort nennt), `lines` (die Worte jedes Punkts, ohne seinen Bereich, höchstens 15), `language`
 - **`pager-text`**
     - *Gesendet von:* Ein Text, der auf keine Rückfrage und keine [offene Frage eines Agenten](#fragen-und-berichte-deiner-agenten) antwortet
-    - *Client Payload:* `text`, auch die Worte unter einem Foto oder einer Datei, höchstens 4000 Zeichen: Ein längerer Text, etwa ein eingefügtes Log, bekommt in seinem Thread eine Antwort, die das sagt, und geht nirgends hin; `message` (seine ID im Chat), `reply`: die ersten 1000 Zeichen der Nachricht, auf die der Text antwortet, oder der Unterschrift eines Bildes, falls es eine gibt, nach den Worten daraus, die der Maintainer mit *Zitieren* ausgewählt hat, jede Zeile mit `>` markiert, und `thing`: die Sache, aus deren Thema der Text kam, falls es eine gibt; `language`
+    - *Client Payload:* `text`, auch die Worte unter einem Foto oder einer Datei, höchstens 4000 Zeichen: Ein längerer Text, etwa ein eingefügtes Log, bekommt in seinem Thread eine Antwort, die das sagt, und geht nirgends hin; `message` (seine ID im Chat), `reply`: die ersten 1000 Zeichen der Nachricht, auf die der Text antwortet, oder der Unterschrift eines Bildes, falls es eine gibt, nach den Worten daraus, die der Maintainer mit *Zitieren* ausgewählt hat, jede Zeile mit `>` markiert, `thing`: die Sache, aus deren Thema der Text kam, falls es eine gibt; `releases`: `true`, was sagt, dass dieser Pager den Vorschlag annimmt, ein Release zurückzuhalten, seine Checks neu zu starten oder zu beheben, was es aufhält, sodass das Steuer-Repository einem von davor keinen bringt; `language`
 
 `language` ist `LANGUAGE` des Workers, `en` oder `de`: Darin antwortet das Steuer-Repository dem Maintainer, die Notiz eines Fixes und der Grund eines gescheiterten Jobs eingeschlossen, während ein Antwortentwurf in der Sprache seines Issues oder Pull Requests bleibt.
 
@@ -86,12 +86,13 @@ Ein Vorschlag nennt seine Sache so, wie das Steuer-Repository sie kennt, und der
 | --- | --- | --- |
 | `merge` | `release` | keine |
 | `assistant`, `draft` | `contribution` | die `number` des Issues, Pull Requests oder der Diskussion |
-| `fix` | `alarm`, `alert`, `workflow` | der `path` eines Workflows |
-| `rerun` | `alarm`, `workflow` | der `path` eines Workflows, wie sein `thing` ihn nennt |
+| `hold` | `release` | nichts |
+| `fix` | `alarm`, `alert`, `workflow`, `release` | der `path` eines Workflows |
+| `rerun` | `alarm`, `workflow`, `release` | der `path` eines Workflows, wie sein `thing` ihn nennt |
 | `later` | `contribution`, `alarm`, `alert`, `release` | die `number` eines Beitrags |
 | `ignore` | jede der fünf | die `number` eines Beitrags, der `path` eines Workflows |
 
-Ein scheiternder Workflow hat kein ⏰ Später, also nennt ein Vorschlag davon keinen Workflow. Sein 🔁 Neu starten und sein 🛠 Fix starten zeigen ihren Knopf nur, solange er scheitert, nicht während ein neuer Versuch oder ein Fix läuft, wie seine eigene Nachricht.
+Ein scheiternder Workflow hat kein ⏰ Später, also nennt ein Vorschlag davon keinen Workflow. Sein 🔁 Neu starten und sein 🛠 Fix starten zeigen ihren Knopf nur, solange er scheitert, nicht während ein neuer Versuch oder ein Fix läuft, wie seine eigene Nachricht. Ein Release nimmt `merge` als 🔀 Mergen oder, solange seine Checks warten, als 🚀 Veröffentlichen, `hold`, solange es unterwegs ist, und `rerun` und `fix`, sobald ein Check es aufhielt.
 
 ✅ Bestätigen trägt die Daten des eigenen Knopfs der Sache, ein Druck führt die Aktion also nur aus, solange die Sache sie noch anbietet, wie jeder Druck, und danach verschwindet der Knopf.
 

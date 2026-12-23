@@ -195,6 +195,11 @@ const DAILY_RELEASE = "<!-- The daily release of the release bot -->";
 /** The most commits whose answer checksWait() keeps in memory. */
 const MAX_COMMITS = 200;
 
+/** Where GitHub takes the start of a workflow by hand. */
+function dispatchOf(repo: string, file: string): string {
+  return `/repos/${repo}/actions/workflows/${file}/dispatches`;
+}
+
 /** How long a job is in the queue before it counts as one that waits for a runner. */
 const QUEUED_FOR = 60_000;
 
@@ -1256,11 +1261,26 @@ export class GitHub {
   }
 
   /**
-   * Start the release bot of the blueprint in the maintainer's name: it runs the checks
-   * of its pull request only in a run that a person started, and an app is none.
+   * Have the release bot of the blueprint run the checks of its pull request. As the app
+   * first, with the input that says that somebody wants the release. A release bot from
+   * before that input refuses it, and runs the checks only in a run that a person
+   * started, so the pager then starts that one in the maintainer's name.
    */
-  startRelease(repo: string, branch: string): Promise<void> {
-    return this.startWorkflow(repo, "release.yml", branch);
+  async startRelease(
+    installation: number,
+    repo: string,
+    branch: string,
+  ): Promise<void> {
+    const token = await this.token(installation, repo, { actions: "write" });
+    const response = await this.call(
+      token,
+      "POST",
+      dispatchOf(repo, "release.yml"),
+      { ref: branch, inputs: { wanted: "true" } },
+    );
+    if (!response.ok) {
+      await this.startWorkflow(repo, "release.yml", branch);
+    }
   }
 
   /** Start a workflow in the maintainer's name, on the default branch of its repository. */
@@ -1270,11 +1290,10 @@ export class GitHub {
     ref: string,
     inputs?: Record<string, string>,
   ): Promise<void> {
-    const response = await this.asUser(
-      "POST",
-      `/repos/${repo}/actions/workflows/${file}/dispatches`,
-      { ref, ...(inputs === undefined ? {} : { inputs }) },
-    );
+    const response = await this.asUser("POST", dispatchOf(repo, file), {
+      ref,
+      ...(inputs === undefined ? {} : { inputs }),
+    });
     if (!response.ok) {
       await this.json(response);
     }

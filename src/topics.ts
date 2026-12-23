@@ -563,6 +563,11 @@ export function about(item: Item, now: number, t: Texts): About {
       break;
     case "release":
       links.push(item.url);
+      // The run of the check that stops it, and the log of each job that failed in it.
+      if (item.stopped !== undefined) {
+        const { url, jobs } = item.stopped;
+        links.push(url, ...jobs.map((job) => job.url));
+      }
       named.number = item.number;
       named.version = item.version;
       break;

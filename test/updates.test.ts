@@ -1660,6 +1660,7 @@ describe("messages", () => {
       client_payload: {
         text: "What failed tonight?",
         message: 500,
+        releases: true,
         language: "en",
       },
     });
@@ -1726,6 +1727,7 @@ describe("messages", () => {
     expect(w.net.github("/dispatches")[0]?.body.client_payload).toEqual({
       text: "Status?",
       message: 500,
+      releases: true,
       language: "en",
     });
     expect(w.net.telegram("setMessageReaction")[0]?.body).toEqual({
@@ -1769,6 +1771,7 @@ describe("messages", () => {
     expect(w.net.github("/dispatches")[0]?.body.client_payload).toEqual({
       text: "Why?",
       message: 500,
+      releases: true,
       language: "en",
     });
     // Its answer goes into the topic of the report.
@@ -1897,11 +1900,13 @@ describe("messages", () => {
       text: "Merge it",
       message: 500,
       reply: cut(answered, MAX_REPLY),
+      releases: true,
       language: "en",
     });
     expect(payloads[1]).toEqual({
       text: "And this?",
       message: 500,
+      releases: true,
       language: "en",
     });
   });
@@ -1993,8 +1998,13 @@ describe("messages", () => {
     expect(
       w.net.github("/dispatches").map((call) => call.body.client_payload),
     ).toEqual([
-      { text: "Is this the bug they mean?", message: 500, language: "en" },
-      { text: "Why?", message: 500, language: "en" },
+      {
+        text: "Is this the bug they mean?",
+        message: 500,
+        releases: true,
+        language: "en",
+      },
+      { text: "Why?", message: 500, releases: true, language: "en" },
     ]);
     expect(w.net.telegram("setMessageReaction")).toHaveLength(2);
     // Its text decides when a message has both, as Telegram never sends.
@@ -2021,6 +2031,7 @@ describe("messages", () => {
       text: "Is that blue?",
       message: 500,
       reply: "After: home.png",
+      releases: true,
       language: "en",
     });
   });

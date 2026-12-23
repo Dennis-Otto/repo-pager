@@ -2,6 +2,8 @@
 
 - **`/releases` lists every release that could go out,** of every repository that the pager watches, each with a 🚀 of its own: also one that the chat doesn't show yet, and one that its release bot would publish by itself only once a day. One tap runs its checks and publishes it once they are green.
 - **✅ Send answers a comment in the code in its own thread,** where whoever wrote it looks for the answer, in place of a new comment on the pull request. Where the thread takes no reply, such as after the comment was deleted, it goes onto the pull request as before.
+- **A text in the topic of a release can do more:** *hold it back*, *run its checks again* or *fix it* brings the button for it, and *why?* is answered from the log of the check that stops it. It needs the newest template in your control repository, which its workflow *Template* brings.
+- **🚀 Release needs no `GITHUB_USER_TOKEN`** where the release bot takes the word of the app, as that of a coming release of the blueprint does.
 - **A message follows the comment that it quotes** when its author edits it, such as to add the log that he forgot.
 
 ### Bug fixes

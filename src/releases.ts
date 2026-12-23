@@ -387,11 +387,11 @@ async function green(look: Look): Promise<string> {
  */
 async function startChecks(
   context: Context,
-  repo: string,
+  { installation, repo }: Where,
   branch: string,
 ): Promise<string | null> {
   try {
-    await context.github.startRelease(repo, branch);
+    await context.github.startRelease(installation, repo, branch);
     return null;
   } catch (error) {
     if (!(error instanceof GitHubError)) {
@@ -424,7 +424,7 @@ async function underWay(look: Look, waits: boolean): Promise<string> {
   if (carried && waits && shown.started !== sha) {
     // Each merge into main gives the pull request a head whose checks wait again.
     const item = await release(look, "wanted");
-    const refused = await startChecks(context, signal.repo, baseOf(look.pull));
+    const refused = await startChecks(context, signal, baseOf(look.pull));
     if (refused !== null) {
       item.state = "waits";
       settled(item);
