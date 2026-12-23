@@ -69,7 +69,7 @@ Make a copy of this repository: a fork, or a repository of your own. `wrangler.j
 - **`CLAUDE_TOKEN_EXPIRES`:** The day on which your token of Claude expires, or empty
 - **`TIME_ZONE`:** Your time zone, a name of the [IANA](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) such as `Europe/Berlin` or `America/New_York`, in which the pager writes each moment of a message, such as when a workflow failed; empty for UTC
 - **`QUIET_HOURS`:** Two times of the day in that time zone between which no message notifies, such as `22:00-07:00`: each comes silently, and what still waits after them comes as one message ([Quiet hours](messages.md#quiet-hours)); empty, as it is, to notify at any hour
-- **`WAITING_DAYS`:** After how many days what still waits for you is told of again, in [one message each Monday morning](messages.md#what-waits-for-long), from `1` to `90`, such as `7`; empty, as it is, for no such message
+- **`WAITING_DAYS`:** After how many days what still waits for you is told of again, in [one message each Monday morning](messages.md#what-waits-for-long), from `1` to `90`; `7` as it is, empty for no such message
 - **`PICTURES`:** How many pictures the album of a [visual change](releases-and-failures.md#the-pictures-of-a-visual-change) shows at most, the largest changes that the eye sees: `3`, or empty, for three, fewer for fewer, `0` for no album, only the message
 - **`DONE_TOPIC_HOURS`:** How many hours the [topic of a thing that is done](topics.md#a-topic-per-thing) stays, with ✅ and its button 🗑 Delete topic, before the pager deletes it with every message: `24` for a day, `0` with the next run of the schedule, empty to keep every done topic until you delete it
 
