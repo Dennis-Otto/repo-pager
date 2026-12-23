@@ -7,6 +7,18 @@ requests when there is none.
 
 ## Unreleased
 
+## [0.19.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.18.1...v0.19.0) (2026-12-23)
+
+
+### Features
+
+* /releases lists every release that could go out, and a text can hold one back or fix what stops it ([74cf26b](https://github.com/Dennis-Otto/repo-pager/commit/74cf26bf43595c66bcd3ce442727bc215b6aef14))
+
+
+### Bug fixes
+
+* an answered reminder stays answered, and no failure hides behind a rerun ([74cf26b](https://github.com/Dennis-Otto/repo-pager/commit/74cf26bf43595c66bcd3ce442727bc215b6aef14))
+
 ## [0.18.1](https://github.com/Dennis-Otto/repo-pager/compare/v0.18.0...v0.18.1) (2026-12-23)
 
 ### Bug fixes
