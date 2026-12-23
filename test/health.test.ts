@@ -12,7 +12,15 @@ import { type Health, health, MAX_ERROR, RAN } from "../src/health.ts";
 import { runSchedule } from "../src/schedule.ts";
 import { TOKENS, type Tokens } from "../src/tokens.ts";
 import { VERSION } from "../src/version.ts";
-import { APP, appKey, json, START, type World, world } from "./helpers.ts";
+import {
+  APP,
+  appKey,
+  CHAT,
+  json,
+  START,
+  type World,
+  world,
+} from "./helpers.ts";
 
 async function ask(
   w: World,
@@ -41,6 +49,28 @@ async function healthOf(w: World): Promise<Health> {
 }
 
 describe("the health of the pager", () => {
+  it("fails when the maintainer blocked the bot, whose token Telegram still takes", async () => {
+    const w = await world();
+    w.net.on("POST", /\/sendChatAction$/, () =>
+      json(
+        {
+          ok: false,
+          error_code: 403,
+          description: "Forbidden: bot was blocked by the user",
+        },
+        403,
+      ),
+    );
+    expect((await healthOf(w)).telegram).toEqual({
+      ok: false,
+      error: "Telegram sendChatAction: Forbidden: bot was blocked by the user",
+    });
+    expect(w.net.telegram("sendChatAction")[0]?.body).toEqual({
+      chat_id: CHAT,
+      action: "typing",
+    });
+  });
+
   it("says when the schedule last ran, that Telegram and GitHub take its secrets, and the days of the tokens", async () => {
     const w = await world({ tokenExpires: "2027-10-07" });
     w.net

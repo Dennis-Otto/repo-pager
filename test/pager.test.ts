@@ -737,10 +737,13 @@ describe("comments on issues and pull requests", () => {
         ],
       },
     });
-    // Its old message went with the topic, and the topic that it left is renamed.
-    expect(
-      w.net.telegram("deleteMessage").map((call) => call.body.message_id),
-    ).toEqual([100]);
+    // Its old message would keep 🗑 Delete topic, had it not gone with the topic, and the
+    // topic that it left is renamed.
+    expect(w.net.telegram("deleteMessage")).toHaveLength(0);
+    expect(w.net.telegram("editMessageText").at(-1)?.body).toMatchObject({
+      message_id: 100,
+      reply_markup: { inline_keyboard: DELETE_TOPIC },
+    });
     expect(w.net.telegram("editForumTopic").map((call) => call.body)).toEqual([
       expect.objectContaining({
         message_thread_id: 900,

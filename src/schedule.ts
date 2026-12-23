@@ -8,7 +8,8 @@
  * three weeks before it expires (src/tokens.ts), and one of what the GitHub App
  * lacks for this version (src/app.ts), the menu of Telegram gets the commands of this
  * version (src/commands.ts), what came in the quiet hours and still waits
- * is told once after them (src/open.ts), a workflow that failed on the
+ * is told once after them (src/open.ts), and once a week what waits for long
+ * (src/weekly.ts), a workflow that failed on the
  * default branch and whose rerun didn't help shows (src/workflows.ts), and so does a
  * release that failed for good or that didn't merge by itself (src/patience.ts), a topic
  * whose rename Telegram refused gets its name (src/topics.ts), the topic of a
@@ -49,6 +50,7 @@ import { REACTIONS } from "./telegram.ts";
 import { refreshReminder, remindTokens } from "./tokens.ts";
 import { clearTopic, keepFormers, retitle } from "./topics.ts";
 import { checkDeployed } from "./version.ts";
+import { tellWeekly } from "./weekly.ts";
 import { canSettle, settle } from "./workflows.ts";
 import { settled } from "./wrong-settings.ts";
 
@@ -436,6 +438,10 @@ export async function runSchedule(context: Context): Promise<string[]> {
   );
   await step("what came in the quiet hours", async () => {
     await tellNight(context);
+    return [];
+  });
+  await step("what waits for long", async () => {
+    await tellWeekly(context);
     return [];
   });
   await step("the renames of topics", (each) =>

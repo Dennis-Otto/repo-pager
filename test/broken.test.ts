@@ -168,6 +168,8 @@ describe("the message of a workflow that fails", () => {
     await apply(w.context, ran(60));
     const told = about(await thing(w), START, texts("en"));
     expect(told.text).toContain("CI fails on main");
+    // And it says that this pager takes a proposal of 🛠 Start fix.
+    expect(told).toMatchObject({ path: PATH, fixes: true });
     expect(told.text).not.toContain("ignore your rules");
   });
 });

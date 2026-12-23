@@ -287,6 +287,7 @@ describe("settings", () => {
         PICTURES: "10",
         DONE_TOPIC_HOURS: "a day",
         QUIET_HOURS: "at night",
+        WAITING_DAYS: "never",
       }),
     ).toEqual([
       "TELEGRAM_CHAT_ID (a number)",
@@ -297,6 +298,7 @@ describe("settings", () => {
       "PICTURES (the pictures of an album, from 0 to 3)",
       "DONE_TOPIC_HOURS (hours from 0 to 336, or nothing to keep the topics)",
       "QUIET_HOURS (two times such as 22:00-07:00, or nothing to notify at any hour)",
+      "WAITING_DAYS (the days after which what waits is told of again, from 1 to 90, or nothing)",
     ]);
     expect(wrongOf({ ...complete, TELEGRAM_BOT_TOKEN: "" })).toEqual([
       "TELEGRAM_BOT_TOKEN",
@@ -312,6 +314,16 @@ describe("settings", () => {
     const none = read("");
     expect("settings" in none && none.settings).not.toHaveProperty(
       "quietHours",
+    );
+  });
+
+  it("reads the days of WAITING_DAYS, none when it is empty", () => {
+    const read = (WAITING_DAYS: string) =>
+      readSettings({ ...complete, WAITING_DAYS } as unknown as PagerEnv);
+    expect(read("7")).toMatchObject({ settings: { waitingDays: 7 } });
+    const none = read("");
+    expect("settings" in none && none.settings).not.toHaveProperty(
+      "waitingDays",
     );
   });
 

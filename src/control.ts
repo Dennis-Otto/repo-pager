@@ -754,7 +754,8 @@ async function toRead(
 
 /**
  * Show the reply that came with the answer to a text about a contribution as its
- * draft, with ✅ Send and ✏️ Edit, below the answer, which notified already: also on a
+ * draft, with ✅ Send and ✏️ Edit, below the answer, which notified already, or in the
+ * topic of the thing, where it notifies when the text came from elsewhere: also on a
  * thing that is done, which waits for the press then. A draft that the maintainer
  * wrote himself stays, and this one is only to read. The answer is in the chat by now,
  * so a failure goes to the log, or the control repository would send it again.
@@ -762,6 +763,7 @@ async function toRead(
 async function offerReply(
   context: Context,
   { item: id, text }: Drafted,
+  thread: Thread,
 ): Promise<void> {
   try {
     const item = await context.store.get(id);
@@ -779,7 +781,8 @@ async function offerReply(
     delete item.ownDraft;
     delete item.ignoredFrom;
     delete item.jobStarted;
-    await show(context, item, true, true);
+    const here = (item.topic?.thread ?? null) === thread;
+    await show(context, item, true, here);
   } catch (error) {
     console.error(
       `The reply that came with an answer isn't shown: ${describe(error)}`,
@@ -821,12 +824,13 @@ async function take(context: Context, message: Message): Promise<Response> {
   }
   if (message.item === undefined) {
     const line = footer(message.usage, context.t);
+    const thread = await threadFor(context, message);
     await context.telegram.say(
       `🤖 ${html(message.text, MAX_DRAFT)}${line === null ? "" : `\n\n<i>${html(line)}</i>`}`,
-      await threadFor(context, message),
+      thread,
     );
     if (message.type === "note" && message.reply !== undefined) {
-      await offerReply(context, message.reply);
+      await offerReply(context, message.reply, thread);
     }
     await settle(context, message, message.type !== "failed");
     return new Response("said");

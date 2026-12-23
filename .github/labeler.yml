@@ -8,15 +8,15 @@
   - changed-files:
       - any-glob-to-any-file:
           - "src/{advisories,app,body,content,context,crypto,deadlines,deliveries,due,github,health,index,limits,pager,pictures,render,routes,rules,schedule,serial,settings,store,texts,tokens,translations,usage,version,workflows,patience,together,broken,wrong-settings,zip}.ts"
-          - "test/{apis,app,basics,content,costs,deadlines,deliveries,health,index,labeler,limits,pager,pictures,routes,rules,security,texts,tokens,translations,usage,version,workflows,patience,together,broken,wrong-settings,zip}.test.ts"
+          - "test/{apis,app,basics,content,costs,deadlines,deliveries,health,index,labeler,limits,pager,pictures,routes,rules,security,store,texts,tokens,translations,usage,version,workflows,patience,together,broken,wrong-settings,zip}.test.ts"
           - test/helpers.ts
           - test/zips.ts
           - test/stand-ins/**
 "area: telegram":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/{telegram,topics,sweep,clear,commands,updates,open,quiet-hours,status}.ts"
-          - "test/{topics,done-topics,delete-topic,clear,commands,notices,updates,open,quiet-hours,status}.test.ts"
+          - "src/{telegram,topics,sweep,clear,commands,updates,open,named,weekly,quiet-hours,status}.ts"
+          - "test/{topics,done-topics,delete-topic,clear,commands,notices,updates,open,named,weekly,quiet-hours,status}.test.ts"
 "area: buttons":
   - changed-files:
       - any-glob-to-any-file:

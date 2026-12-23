@@ -100,6 +100,8 @@ const en = {
   "setting.timeZone": "a time zone such as Europe/Berlin",
   "setting.pictures": "the pictures of an album, from 0 to {max}",
   "setting.doneTopics": "hours from 0 to {max}, or nothing to keep the topics",
+  "setting.waitingDays":
+    "the days after which what waits is told of again, from 1 to {max}, or nothing",
   "setting.quietHours":
     "two times such as 22:00-07:00, or nothing to notify at any hour",
   "limit.kvReads": "the reads of Workers KV",
@@ -351,6 +353,7 @@ const en = {
   "open.none": "✅ Nothing waits for you: no thing offers a button.",
   "open.night":
     "🌅 <b>Came in your quiet hours, and still waits for you: {count}</b>",
+  "open.week": "📅 <b>Waiting for you for more than {days} days: {count}</b>",
   "open.later": "{thing} · ⏰ back on {time}",
   "open.more": "… and {count} more, for which this message has no room.",
 
@@ -622,6 +625,8 @@ const de: Catalog = {
   "setting.pictures": "die Bilder eines Albums, von 0 bis {max}",
   "setting.doneTopics":
     "Stunden von 0 bis {max}, oder nichts, um die Themen zu behalten",
+  "setting.waitingDays":
+    "die Tage, nach denen Wartendes noch einmal kommt, von 1 bis {max}, oder nichts",
   "setting.quietHours":
     "zwei Uhrzeiten wie 22:00-07:00, oder nichts, um zu jeder Stunde zu benachrichtigen",
   "limit.kvReads": "die Lesezugriffe auf Workers KV",
@@ -878,6 +883,7 @@ const de: Catalog = {
   "open.none": "✅ Nichts wartet auf dich: Keine Sache bietet einen Knopf.",
   "open.night":
     "🌅 <b>Kam in deinen Ruhezeiten und wartet noch auf dich: {count}</b>",
+  "open.week": "📅 <b>Wartet seit mehr als {days} Tagen auf dich: {count}</b>",
   "open.later": "{thing} · ⏰ zurück am {time}",
   "open.more":
     "… und {count} weitere, für die diese Nachricht keinen Platz hat.",

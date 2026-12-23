@@ -364,6 +364,29 @@ describe("a reply that comes with the answer to a text", () => {
     ).not.toHaveProperty("drafts");
   });
 
+  it("notifies in the topic of the thing when the text came from elsewhere", async () => {
+    const w = await chat();
+    const item = commented();
+    await w.context.store.put(item);
+    await w.context.store.ask(500, START, null);
+    await send(w, answer(item.id));
+    const [said, draft] = calls(w, "sendMessage");
+    expect(said).not.toHaveProperty("message_thread_id");
+    expect(draft).toMatchObject({ message_thread_id: 900 });
+    expect(draft).not.toHaveProperty("disable_notification");
+  });
+
+  it("comes quietly below the answer in a chat without topics", async () => {
+    const w = await chat();
+    const item = commented({}, { topic: null });
+    w.net.on("POST", /\/getMe$/, () => json({ ok: true, result: {} }));
+    await w.context.store.put(item);
+    await send(w, answer(item.id));
+    expect(calls(w, "sendMessage")[1]).toMatchObject({
+      disable_notification: true,
+    });
+  });
+
   it("is the draft of the thing below the answer, quietly, also when that was done", async () => {
     const w = await chat();
     const item = commented(

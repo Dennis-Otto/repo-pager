@@ -1,6 +1,6 @@
 // The updates of Telegram: each button of the allowlist, the edit of a draft, free
 // text, and everything that comes from anyone but the maintainer.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { MAX_LABEL } from "../src/actions.ts";
 import { allowed, callbackData, headTag, keyboard } from "../src/buttons.ts";
@@ -21,6 +21,7 @@ import {
   CHAT,
   json,
   REPO,
+  refused,
   START,
   type World,
   withControl,
@@ -1450,6 +1451,51 @@ describe("an action that went through on GitHub", () => {
     );
     await expect(pressing(w, alarm, `later:${ID}`)).rejects.toThrow(
       "editMessageText",
+    );
+    expect(w.net.telegram("answerCallbackQuery")).toHaveLength(1);
+  });
+
+  it("counts as dealt with when Telegram takes no answer to it any more, and says a refusal as a message", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const w = await world();
+    w.net.on("POST", /\/answerCallbackQuery$/, () =>
+      refused("Bad Request: query is too old and response timeout expired"),
+    );
+    // One that acted shows it in the message of its thing.
+    await pressing(w, alarm, `later:${ID}`);
+    expect(w.net.telegram("editMessageText")).toHaveLength(1);
+    expect(w.net.telegram("sendMessage")).toHaveLength(0);
+    expect(warn).toHaveBeenCalledWith(
+      "Telegram answerCallbackQuery: Bad Request: query is too old and response timeout expired",
+    );
+    // One that was refused has nothing to show but its reason.
+    await w.context.store.put({ ...alarm, state: "recovered" } as Item);
+    await handleUpdate(w.context, {
+      callback_query: {
+        id: "q1",
+        from: { id: CHAT },
+        data: `fix:${ID}`,
+        message: { message_id: 7, message_thread_id: 900 },
+      },
+    });
+    expect(w.net.telegram("sendMessage").at(-1)?.body).toMatchObject({
+      message_thread_id: 900,
+      text: "Nothing done, since this moved on: ✅ Green again.",
+    });
+    // Without its message, as Telegram hands out for a very old one, in the main view.
+    await pressing(w, { ...alarm, state: "recovered" } as Item, `fix:${ID}`);
+    expect(w.net.telegram("sendMessage").at(-1)?.body).not.toHaveProperty(
+      "message_thread_id",
+    );
+  });
+
+  it("throws what isn't Telegram's answer, and tries no second one", async () => {
+    const w = await world();
+    w.net.on("POST", /\/answerCallbackQuery$/, () => {
+      throw new TypeError("fetch failed");
+    });
+    await expect(pressing(w, alarm, `later:${ID}`)).rejects.toThrow(
+      "fetch failed",
     );
     expect(w.net.telegram("answerCallbackQuery")).toHaveLength(1);
   });

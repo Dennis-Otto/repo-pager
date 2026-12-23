@@ -1,17 +1,11 @@
 # Repo Pager
 
-[![CI](https://github.com/Dennis-Otto/repo-pager/actions/workflows/ci.yml/badge.svg)](https://github.com/Dennis-Otto/repo-pager/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/Dennis-Otto/repo-pager/actions/workflows/codeql.yml/badge.svg)](https://github.com/Dennis-Otto/repo-pager/actions/workflows/codeql.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Dennis-Otto/repo-pager/badge)](https://scorecard.dev/viewer/?uri=github.com/Dennis-Otto/repo-pager)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16429/badge)](https://www.bestpractices.dev/projects/16429)
-[![OpenSSF Baseline](https://www.bestpractices.dev/projects/16429/baseline)](https://www.bestpractices.dev/projects/16429)
-[![REUSE](https://api.reuse.software/badge/github.com/Dennis-Otto/repo-pager)](https://api.reuse.software/info/github.com/Dennis-Otto/repo-pager)
-[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
-[![Documentation](https://img.shields.io/badge/docs-website-526cfe?logo=materialformkdocs&logoColor=white)](https://dennis-otto.github.io/repo-pager/)
-[![issues: triaged by issue assistant](https://img.shields.io/badge/issues-triaged%20by%20issue%20assistant-blue)](https://dennis-otto.github.io/issue-assistant/)
-[![Sponsor](https://img.shields.io/badge/sponsor-%E2%99%A5-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Dennis-Otto)
-
 A Telegram bot on a Cloudflare Worker that tells its maintainer only what needs them in their GitHub repositories, and acts on it with a button.
+
+[![Release](https://img.shields.io/github/v/release/Dennis-Otto/repo-pager?label=release)](https://github.com/Dennis-Otto/repo-pager/releases/latest)
+[![CI](https://github.com/Dennis-Otto/repo-pager/actions/workflows/ci.yml/badge.svg)](https://github.com/Dennis-Otto/repo-pager/actions/workflows/ci.yml)
+[![Documentation](https://img.shields.io/badge/docs-website-526cfe?logo=materialformkdocs&logoColor=white)](https://dennis-otto.github.io/repo-pager/)
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](LICENSE)
 
 You maintain repositories on GitHub, and their mails bury the few that need you. Repo Pager writes to you in Telegram only when something does, and the message has the buttons that deal with it: merge the release that is green, run the failed jobs again, send the reply to an issue. You run it yourself, on the free plans of Cloudflare and Telegram.
 
@@ -29,8 +23,8 @@ You maintain repositories on GitHub, and their mails bury the few that need you.
 ## What it tells you
 
 - 🙋 **Someone waits for you:** an issue, a pull request or a discussion of someone else, and each comment, review, push or reopen after it.
-- 🔴 **Something fails on `main`:** a workflow whose rerun didn't help, or a release. The message turns ✅ by itself once it passes again.
-- 📦 **A release is ready:** its pull request of release-please is green, with the notes that a merge publishes.
+- 🔴 **Something fails on `main`:** a workflow whose rerun didn't help, or a release. A workflow comes with its step, its first error and the change that broke it. The message turns ✅ by itself once it passes again.
+- 📦 **A release is ready:** its pull request of release-please is green and waits for your merge, with the notes that it publishes.
 - 🛡 **Security needs you:** a code-scanning alert of severity high or critical, a leaked secret, or a private vulnerability report, without a word of what it says.
 - 🖼 **Something looks different:** the pictures that a pull request of yours or of a bot changes, before and after.
 - 🔔 **A token of yours expires** in three weeks, with how to renew it.
@@ -49,13 +43,13 @@ It never writes to say that all is well. [What counts][what counts] has every ru
   <img src="docs/images/screenshots/chat-contribution-en.png" alt="A new issue in the topic of its contribution: sam-lee reports that the sync of paperless-sync stops when a tag has a slash, quoted in the message, with the buttons Draft a reply, Assistant again, Later and Ignore. A minute after Draft a reply, the same message, edited, shows the draft of a reply in the maintainer's voice, with the buttons Send, Edit, Later and Ignore">
 </picture>
 
-Any other text to the bot is a question to Claude, who reads the thing of its topic on GitHub: *why?* in the topic of a failed workflow is enough, and *what can I answer him?* below a comment brings the reply, ready to send. An answer that proposes an action comes with one ✅ **Confirm** button. `/open` lists what still waits for you, `/clear` deletes the topics of what is done, and `/status` says how the pager is.
+Any other text to the bot is a question to Claude, who reads the thing of its topic on GitHub: *why?* in the topic of a failed workflow is enough, and *what can I answer him?* below a comment, or *what can I answer in demo#12?* anywhere in the chat, brings the reply, ready to send. An answer that proposes an action comes with one ✅ **Confirm** button. `/open` lists what still waits for you, `/clear` deletes the topics of what is done, and `/status` says how the pager is.
 
 ## How it works
 
 - **One message per thing,** edited in place as the thing changes, such as *Merging… → Merged → ✅ Published*. What fails in one repository is bundled into one message.
 - **A topic per thing,** once Telegram's threads are on for the bot: its message, its drafts and your questions stay together. A topic that is done goes with 🗑 **Delete topic**, or by itself after the hours that you set.
-- **Few notifications:** only news notifies, and a few quick comments or failures notify once. Every other change edits the message quietly. In your [quiet hours][quiet hours], everything comes silently, and what still waits comes as one message after them.
+- **Few notifications:** only what waits for you notifies. What ends by itself, such as a release that GitHub merges on its own or a failure whose rerun passes, says nothing, and one cause notifies once. Every other change edits the message quietly. In your [quiet hours][quiet hours], everything comes silently, and what still waits comes as one message after them.
 - **Nothing gets lost:** an event that fails, such as in an outage of Telegram, comes again, and a check from outside tells you once a day when the pager itself is broken. When a setting is wrong or your GitHub App lacks something that a new version reads, the chat says what.
 - **Claude only proposes:** it runs in a private repository of yours with your own subscription, and nothing acts on GitHub without your press.
 - **English or German,** as you set it, the notes of each release included.
@@ -81,9 +75,11 @@ The pager works in any repository. A few messages, such as those of a release th
 
 There is no shared app to install: everyone runs an instance of their own, so that your tokens and the events of your repositories stay yours.
 
-Copy this repository, then let its script set everything up with you:
+Fork this repository, then let its script set everything up with you:
 
 ```sh
+gh repo fork Dennis-Otto/repo-pager --clone
+cd repo-pager
 npm ci --ignore-scripts
 node scripts/set-up.mjs
 ```
@@ -128,6 +124,15 @@ bash scripts/check.sh
 ```
 
 The tests run in workerd, the runtime of Cloudflare, against a simulated Telegram and GitHub, with every line and branch covered. [CONTRIBUTING.md](CONTRIBUTING.md) explains the set-up and the rules, [the architecture](docs/architecture.md) the modules of the Worker and the path of a request through them, and [the roadmap](docs/roadmap.md) what the pager intends to do in the next twelve months, and what it won't.
+
+How the project is kept, by the checks of others:
+
+[![CodeQL](https://github.com/Dennis-Otto/repo-pager/actions/workflows/codeql.yml/badge.svg)](https://github.com/Dennis-Otto/repo-pager/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Dennis-Otto/repo-pager/badge)](https://scorecard.dev/viewer/?uri=github.com/Dennis-Otto/repo-pager)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16429/badge)](https://www.bestpractices.dev/projects/16429)
+[![OpenSSF Baseline](https://www.bestpractices.dev/projects/16429/baseline)](https://www.bestpractices.dev/projects/16429)
+[![REUSE](https://api.reuse.software/badge/github.com/Dennis-Otto/repo-pager)](https://api.reuse.software/info/github.com/Dennis-Otto/repo-pager)
+[![issues: triaged by issue assistant](https://img.shields.io/badge/issues-triaged%20by%20issue%20assistant-blue)](https://dennis-otto.github.io/issue-assistant/)
 
 ## Releases
 

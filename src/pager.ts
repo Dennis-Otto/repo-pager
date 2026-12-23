@@ -177,6 +177,11 @@ export async function show(
   if (pastLater(item)) {
     item.snoozedUntil = null;
   }
+  if (isDone(item)) {
+    delete item.openedAt;
+  } else {
+    item.openedAt ??= context.now();
+  }
   if (item.cleared === true) {
     if (isDone(item)) {
       await context.store.put(item);
@@ -187,6 +192,7 @@ export async function show(
   const text = render(item, context.now(), context.t);
   const buttons = keyboard(item, context.t);
   const old = item.messageId;
+  const before = item.topic?.thread;
   let shown = false;
   // The message in the main view that a move into a topic leaves.
   let left: number | null = null;
@@ -215,7 +221,8 @@ export async function show(
       if (left !== null) {
         await retire(context, left, text);
       } else if (old !== null && fresh) {
-        await retire(context, old, text);
+        const moved = before !== undefined && before !== item.topic?.thread;
+        await retire(context, old, text, moved ? item : null);
       }
     } finally {
       // The name of the topic follows the thing also when the old message stays.

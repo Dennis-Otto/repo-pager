@@ -83,6 +83,7 @@ export function makeContext(
       settings.doneTopicHours === null
         ? null
         : settings.doneTopicHours * 60 * 60 * 1000,
+      sleep,
     ),
     telegram: new Telegram(
       settings.telegramToken,

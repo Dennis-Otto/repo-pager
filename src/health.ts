@@ -100,6 +100,13 @@ export function errorOf(error: unknown): string {
 async function telegram(context: Context): Promise<Health["telegram"]> {
   try {
     await context.telegram.call("getMe", {});
+    // The token may be fine while no message arrives: a bot that its maintainer
+    // blocked, or a chat id that is none of his, is refused here, and "is typing"
+    // for a moment is all that the chat shows of a check that passes.
+    await context.telegram.call("sendChatAction", {
+      chat_id: context.settings.chatId,
+      action: "typing",
+    });
     const info = ((await context.telegram.call("getWebhookInfo", {})) ??
       {}) as WebhookInfo;
     const pending = info.pending_update_count;
