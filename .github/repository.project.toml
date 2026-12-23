@@ -3,6 +3,11 @@
 # lists gain their new items, and values replace those of repository.toml.
 # https://github.com/Dennis-Otto/repo-blueprint/blob/main/docs/features/settings.md#settings-as-code
 
+# The topics that people browse GitHub by, on top of those of the blueprint's answers:
+# GitHub shows twenty at most.
+[repository]
+topics = ["telegram", "self-hosted", "maintainers", "developer-tools", "claude-code"]
+
 [variables]
 # The release bot merges every release by itself, once a day in its daily run when
 # its checks pass, as in the blueprint: the maintainer's decision of 2026-11-18. Each
