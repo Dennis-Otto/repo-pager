@@ -7,6 +7,14 @@ requests when there is none.
 
 ## Unreleased
 
+## [0.16.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.15.0...v0.16.0) (2026-12-23)
+
+
+### Features
+
+* **telegram:** ⏰ Later offers the morning and a week, and /clear deletes the topics of what is done ([#356](https://github.com/Dennis-Otto/repo-pager/issues/356)) ([8633700](https://github.com/Dennis-Otto/repo-pager/commit/86337002881452e603ee407134eea24b37c6c019))
+* **telegram:** a comment waits after a marked answer, ❤️ answers it, and a question in its topic brings the reply ([#359](https://github.com/Dennis-Otto/repo-pager/issues/359)) ([52ced75](https://github.com/Dennis-Otto/repo-pager/commit/52ced75a1ba9f2d4e3c39a723848fe2dd378d73a))
+
 ## [0.15.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.14.0...v0.15.0) (2026-12-22)
 
 ### Features
