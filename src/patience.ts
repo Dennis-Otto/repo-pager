@@ -11,12 +11,27 @@
  * that passed and a release that merged end without a word, and whatever still
  * waits then shows as it would have at once.
  */
+import { errorOf } from "./broken.ts";
 import { SUBREQUESTS } from "./deliveries.ts";
 import { GitHubError, type WorkflowRun } from "./github.ts";
-import { addEntry, apply, type Context, WAIT } from "./pager.ts";
+import {
+  addEntry,
+  apply,
+  type Context,
+  failedOf,
+  jobsOf,
+  WAIT,
+} from "./pager.ts";
 import { finishedRun, type Signal } from "./rules.ts";
 import type { Apart } from "./schedule.ts";
-import { type Alarm, isClosed, itemId, keys } from "./store.ts";
+import {
+  type Alarm,
+  type Broke,
+  type Entry,
+  isClosed,
+  itemId,
+  keys,
+} from "./store.ts";
 
 /** The key of what is given a moment, in the storage of the Durable Object. */
 export const HELD = "held";
@@ -94,16 +109,48 @@ export function endFailure(
   return letGo(context, failureName(of));
 }
 
-/** Whether the open alarm of the repository of a failure lists it already. */
-async function isListed(context: Context, signal: Failing): Promise<boolean> {
+/** The entry of a failure in the open alarm of its repository, if that lists it already. */
+async function listed(
+  context: Context,
+  signal: Failing,
+): Promise<Entry | undefined> {
   const known = (await context.store.get(
     await itemId(keys.alarm(signal.repo)),
   )) as Alarm | null;
-  return (
-    known !== null &&
-    !isClosed(known) &&
-    known.entries.some((entry) => entry.key === signal.key)
+  return known === null || isClosed(known)
+    ? undefined
+    : known.entries.find((entry) => entry.key === signal.key);
+}
+
+/**
+ * What broke the run of a release, as the message of any other workflow says it: the
+ * jobs that failed, the first error, and the change after which it failed first, which
+ * a later failure keeps. Nothing for any other failure, which names no attempt of a run.
+ */
+async function brokeBy(
+  context: Context,
+  signal: Failing,
+  known: Entry | undefined,
+): Promise<{ broke?: Broke }> {
+  const { repo, installation, run, attempt, sha, change } = signal;
+  if (run === undefined || attempt === undefined) {
+    return {};
+  }
+  const jobs = failedOf(
+    (await jobsOf(context, { repo, installation, run, attempt })) ?? [],
   );
+  const since =
+    known?.broke?.change ??
+    (change === undefined || sha === undefined
+      ? undefined
+      : { title: change, sha });
+  return {
+    broke: {
+      jobs,
+      ...(await errorOf(context, signal, jobs)),
+      ...(since === undefined ? {} : { change: since }),
+    },
+  };
 }
 
 /**
@@ -115,17 +162,14 @@ export async function failing(
   context: Context,
   signal: Failing,
 ): Promise<string> {
-  if (
-    signal.attempt === 1 &&
-    signal.waited !== true &&
-    !(await isListed(context, signal))
-  ) {
+  const known = await listed(context, signal);
+  if (signal.attempt === 1 && signal.waited !== true && known === undefined) {
     const name = failureName(signal);
-    const known = (await held(context)).find((each) => each.name === name);
+    const waits = (await held(context)).find((each) => each.name === name);
     await keep(context, {
       name,
       // The bot of the bot-health bot may name the same run a second time.
-      until: known?.until ?? context.now() + WAIT,
+      until: waits?.until ?? context.now() + WAIT,
       signal,
     });
     return "a release that failed waits for its rerun";
@@ -141,6 +185,7 @@ export async function failing(
       url: signal.url,
       ...(signal.run === undefined ? {} : { run: signal.run }),
       ...(signal.upload === undefined ? {} : { upload: signal.upload }),
+      ...(await brokeBy(context, signal, known)),
     },
   );
   if (signal.attempt !== undefined) {

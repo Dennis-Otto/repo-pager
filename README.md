@@ -11,7 +11,7 @@ You maintain repositories on GitHub, and their mails bury the few that need you.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/chat-alarm-en.dark.png">
-  <img src="docs/images/screenshots/chat-alarm-en.png" alt="A message of Repo Pager in Telegram, in the topic 🚨 repo-blueprint needs you: Dennis-Otto/repo-blueprint needs you, since the release fails and Socket Security fails on main, with the buttons Rerun and Start fix, Later and Ignore">
+  <img src="docs/images/screenshots/chat-alarm-en.png" alt="A message of Repo Pager in Telegram, in the topic 🚨 repo-blueprint needs you: Dennis-Otto/repo-blueprint needs you, since the release fails, in the job build at the step Scan the package, with its first error as a quote and the change since which it fails, and since Socket Security fails on main, with the buttons Rerun and Start fix, Later and Ignore">
 </picture>
 
 **[Set it up](docs/setup.md)** in about a quarter of an hour, with a script that asks you for what it needs · [How it works](docs/how-it-works.md) · [Website](https://dennis-otto.github.io/repo-pager/) · Deutsch: [README.de.md](README.de.md)

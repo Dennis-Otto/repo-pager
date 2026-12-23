@@ -6,7 +6,7 @@ A Telegram bot on a Cloudflare Worker that tells its maintainer only what needs 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-alarm-en.dark.png">
-  <img src="images/screenshots/chat-alarm-en.png" alt="A message of Repo Pager in Telegram, in the topic 🚨 repo-blueprint needs you: Dennis-Otto/repo-blueprint needs you, since the release fails and Socket Security fails on main, with the buttons Rerun and Start fix, Later and Ignore">
+  <img src="images/screenshots/chat-alarm-en.png" alt="A message of Repo Pager in Telegram, in the topic 🚨 repo-blueprint needs you: Dennis-Otto/repo-blueprint needs you, since the release fails, in the job build at the step Scan the package, with its first error as a quote and the change since which it fails, and since Socket Security fails on main, with the buttons Rerun and Start fix, Later and Ignore">
 </picture>
 
 --8<-- "README.md:overview"

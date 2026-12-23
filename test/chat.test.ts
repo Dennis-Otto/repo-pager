@@ -180,6 +180,17 @@ function alarm(t: Texts): Alarm {
         label: t("entry.release", { name: "Release" }),
         url: "https://github.com/Dennis-Otto/repo-blueprint/actions/runs/4711",
         run: 4711,
+        broke: {
+          jobs: [
+            {
+              name: "build",
+              url: "https://github.com/Dennis-Otto/repo-blueprint/actions/runs/4711/job/9",
+              step: "Scan the package",
+            },
+          ],
+          error: "tar 6.2.0: GHSA-f5x3-32g6-xq36, fixed in 6.2.1",
+          change: { title: "chore: release 1.29.0 (#1301)", sha: "7e2f0c1" },
+        },
       },
       {
         key: "check:Socket Security",
@@ -597,6 +608,8 @@ describe("the pictures of the chat", () => {
       expect(labels("alarm")).toEqual([
         expect.arrayContaining([t("button.rerun"), t("button.fix")]),
       ]);
+      // The release that failed says what broke it.
+      expect(JSON.stringify(shown.alarm)).toContain("GHSA-f5x3-32g6-xq36");
       expect(labels("contribution")).toEqual([
         expect.arrayContaining([t("button.draft")]),
         [],

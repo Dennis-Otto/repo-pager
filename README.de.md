@@ -11,7 +11,7 @@ Du betreust Repositorys auf GitHub, und in ihren Mails gehen die wenigen unter, 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshots/chat-alarm-de.dark.png">
-  <img src="docs/images/screenshots/chat-alarm-de.png" alt="Eine Nachricht von Repo Pager in Telegram, im Thema 🚨 repo-blueprint braucht dich: Dennis-Otto/repo-blueprint braucht dich, weil das Release scheitert und Socket Security auf main scheitert, mit den Knöpfen Neu starten und Fix starten, Später und Ignorieren">
+  <img src="docs/images/screenshots/chat-alarm-de.png" alt="Eine Nachricht von Repo Pager in Telegram, im Thema 🚨 repo-blueprint braucht dich: Dennis-Otto/repo-blueprint braucht dich, weil das Release scheitert, im Job build beim Schritt Scan the package, mit seinem ersten Fehler als Zitat und der Änderung, seit der es scheitert, und weil Socket Security auf main scheitert, mit den Knöpfen Neu starten und Fix starten, Später und Ignorieren">
 </picture>
 
 **[Einrichten](docs/setup.de.md)** in etwa einer Viertelstunde, mit einem Skript, das dich nach dem fragt, was es braucht · [So arbeitet er](docs/how-it-works.de.md) · [Website](https://dennis-otto.github.io/repo-pager/de/) · English: [README.md](README.md)
