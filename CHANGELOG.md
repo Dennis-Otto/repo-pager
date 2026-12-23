@@ -7,6 +7,12 @@ requests when there is none.
 
 ## Unreleased
 
+## [0.20.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.19.0...v0.20.0) (2026-12-23)
+
+### Features
+
+- **What waits for more than a week comes again each Monday.** `WAITING_DAYS` in `wrangler.jsonc` is `7` now, so one message on Monday morning names what still waits for you. In your copy, empty the value if you don't want that message.
+
 ## [0.19.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.18.1...v0.19.0) (2026-12-23)
 
 ### Features
