@@ -1,0 +1,227 @@
+/**
+ * What mostly ends by itself, which the pager gives a moment before it says a word.
+ * Two things: the first attempt of a release workflow that failed, whose failed jobs
+ * the bot of the checks of the blueprint runs again within seconds, and a release
+ * pull request that is ready but has auto-merge on, which GitHub merges as soon as
+ * its checks pass. Both used to notify, and seconds or minutes later their message
+ * said that nothing was left to do (decision 0362).
+ *
+ * What is given a moment is a note in the storage of the Durable Object, without a
+ * write of Workers KV, and the schedule looks at it once its time is over: a rerun
+ * that passed and a release that merged end without a word, and whatever still
+ * waits then shows as it would have at once.
+ */
+import { SUBREQUESTS } from "./deliveries.ts";
+import { GitHubError, type WorkflowRun } from "./github.ts";
+import { addEntry, apply, type Context, WAIT } from "./pager.ts";
+import { finishedRun, type Signal } from "./rules.ts";
+import type { Apart } from "./schedule.ts";
+import { type Alarm, isClosed, itemId, keys } from "./store.ts";
+
+/** How long a release that is ready may take to merge by itself, in milliseconds. */
+export const MERGES_WITHIN = 30 * 60_000;
+
+/** The key of what is given a moment, in the storage of the Durable Object. */
+export const HELD = "held";
+
+/** The most that is kept, the newest: a day of a fleet brings a few. */
+const MAX_HELD = 50;
+
+/** The calls to the network that one of them takes: its run or pull request, and its message. */
+const LOOK = 16;
+
+type Failing = Extract<Signal, { type: "failing" }>;
+type Check = Extract<Signal, { type: "release-check" }>;
+
+/** A signal that is given a moment, by the name of what it is about, until a time. */
+export interface Held {
+  name: string;
+  until: number;
+  signal: Failing | Check;
+}
+
+async function held(context: Context): Promise<Held[]> {
+  return (await context.local.get<Held[]>(HELD)) ?? [];
+}
+
+/** Keep one, in the place of the one with its name. */
+async function keep(context: Context, one: Held): Promise<void> {
+  const others = (await held(context)).filter(({ name }) => name !== one.name);
+  await context.local.put<Held[]>(HELD, [...others, one].slice(-MAX_HELD));
+}
+
+/** Let one go, whose end came or which shows now; a write only when it was there. */
+async function letGo(context: Context, name: string): Promise<void> {
+  const all = await held(context);
+  const left = all.filter((each) => each.name !== name);
+  if (left.length < all.length) {
+    await context.local.put<Held[]>(HELD, left);
+  }
+}
+
+/** The name of the failure of a workflow of a release. */
+function failureName({ repo, key }: { repo: string; key: string }): string {
+  return `${repo} ${key}`;
+}
+
+/**
+ * The run of a release workflow whose failure is given a moment, for a pass of the
+ * workflow that may belong to it (releasePassed() of src/pager.ts).
+ */
+export async function heldRun(
+  context: Context,
+  of: { repo: string; key: string },
+): Promise<number | undefined> {
+  const name = failureName(of);
+  const found = (await held(context)).find((each) => each.name === name);
+  return (found?.signal as Failing | undefined)?.run;
+}
+
+/** A failure that a pass ended before it showed. */
+export function endFailure(
+  context: Context,
+  of: { repo: string; key: string },
+): Promise<void> {
+  return letGo(context, failureName(of));
+}
+
+/** Whether the open alarm of the repository of a failure lists it already. */
+async function isListed(context: Context, signal: Failing): Promise<boolean> {
+  const known = (await context.store.get(
+    await itemId(keys.alarm(signal.repo)),
+  )) as Alarm | null;
+  return (
+    known !== null &&
+    !isClosed(known) &&
+    known.entries.some((entry) => entry.key === signal.key)
+  );
+}
+
+/**
+ * A failure that is an entry of the alarm of its repository: at once, unless it is
+ * that of the first attempt of a release workflow, which waits for its rerun as
+ * that of any other workflow does. One that the alarm lists already changes there.
+ */
+export async function failing(
+  context: Context,
+  signal: Failing,
+): Promise<string> {
+  if (
+    signal.attempt === 1 &&
+    signal.waited !== true &&
+    !(await isListed(context, signal))
+  ) {
+    const name = failureName(signal);
+    const known = (await held(context)).find((each) => each.name === name);
+    await keep(context, {
+      name,
+      // The bot of the bot-health bot may name the same run a second time.
+      until: known?.until ?? context.now() + WAIT,
+      signal,
+    });
+    return "a release that failed waits for its rerun";
+  }
+  const outcome = await addEntry(
+    context,
+    "alarm",
+    signal.repo,
+    signal.installation,
+    {
+      key: signal.key,
+      label: context.t.phrase(signal.label),
+      url: signal.url,
+      ...(signal.run === undefined ? {} : { run: signal.run }),
+      ...(signal.upload === undefined ? {} : { upload: signal.upload }),
+    },
+  );
+  if (signal.attempt !== undefined) {
+    await endFailure(context, signal);
+  }
+  return outcome;
+}
+
+/** Give a release that is ready and merges by itself the time to do so. */
+export function mergesItself(
+  context: Context,
+  { repo, installation }: { repo: string; installation: number },
+  number: number,
+): Promise<void> {
+  return keep(context, {
+    name: `${repo}#${number}`,
+    until: context.now() + MERGES_WITHIN,
+    signal: { type: "release-check", repo, installation, numbers: [number] },
+  });
+}
+
+/** The run of a failure as its newest attempt stands, or null when GitHub can't tell. */
+async function runOf(
+  context: Context,
+  signal: Failing,
+): Promise<WorkflowRun | null> {
+  try {
+    return await context.github.workflowRun(
+      signal.installation,
+      signal.repo,
+      signal.run as number,
+    );
+  } catch (error) {
+    if (!(error instanceof GitHubError)) {
+      throw error;
+    }
+    console.error(
+      "The run of a release that failed can't be read:",
+      error.message,
+    );
+    return null;
+  }
+}
+
+/** Look at one whose time is over: it shows now, ended by itself, or gets a moment more. */
+async function look(context: Context, one: Held): Promise<void> {
+  const { signal } = one;
+  if (signal.type === "failing") {
+    const run = await runOf(context, signal);
+    if (run !== null && run.status !== "completed") {
+      await keep(context, { ...one, until: context.now() + WAIT });
+      return;
+    }
+    // The run as it ended last, whose event may not have come.
+    const now =
+      run === null
+        ? null
+        : finishedRun(
+            run,
+            { repo: signal.repo, installation: signal.installation },
+            "",
+          );
+    if (now === null) {
+      await apply(context, { ...signal, waited: true });
+    } else if ("signal" in now && now.signal.type === "failing") {
+      await apply(context, { ...now.signal, waited: true });
+    }
+  } else {
+    await apply(context, { ...signal, waited: true });
+  }
+  await letGo(context, one.name);
+}
+
+/**
+ * Look at what had its moment, as far as the calls of this run of the schedule
+ * reach; one that fails, such as since Telegram refuses its message, is looked at
+ * again in the next run.
+ */
+export async function lookAtHeld(
+  context: Context,
+  apart: Apart,
+): Promise<string[]> {
+  for (const one of await held(context)) {
+    if (one.until > context.now()) {
+      continue;
+    }
+    if (SUBREQUESTS - context.subrequests() < LOOK) {
+      break;
+    }
+    await apart(one.name, () => look(context, one));
+  }
+  return [];
+}

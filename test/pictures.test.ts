@@ -36,6 +36,7 @@ import {
 import { type Texts, texts } from "../src/texts.ts";
 import { about, topicName } from "../src/topics.ts";
 import {
+  type Call,
   json,
   REPO,
   START,
@@ -1589,11 +1590,18 @@ describe("the pictures of a pull request", () => {
       expect(bot.net.github(ARTIFACTS)).toHaveLength(0);
       expect(bot.net.telegram("sendMessage")).toHaveLength(0);
     }
-    // The maintainer's own pull request shows them, with auto-merge or without.
-    const own = await withArtifact(await artifact(changes), {
-      autoMerge: { merge_method: "squash" },
-    });
-    expect(await apply(own.context, signal())).toBe("pictures shown");
+  });
+
+  it("come quietly for the maintainer's own pull request that merges by itself", async () => {
+    for (const autoMerge of [{ merge_method: "squash" }, null]) {
+      const own = await withArtifact(await artifact(changes), { autoMerge });
+      expect(await apply(own.context, signal())).toBe("pictures shown");
+      const { body } = own.net.telegram("sendMessage")[0] as Call;
+      expect(body.disable_notification === true).toBe(autoMerge !== null);
+      expect(own.net.telegram("sendMediaGroup")[0]?.body).toMatchObject({
+        disable_notification: "true",
+      });
+    }
   });
 
   it("come from every artifact of the check, such as one per language", async () => {

@@ -586,10 +586,14 @@ export function about(item: Item, now: number, t: Texts): About {
 
 /**
  * A thing without the start of what its issue, pull request, discussion or comment
- * says: the pager sends no text of GitHub to the control repository, which reads
+ * says, or without the error of its workflow: the pager sends no text of GitHub to the control repository, which reads
  * it from GitHub itself, as data, when a job needs it.
  */
 function unquoted(item: Item): Item {
+  if (item.kind === "workflow") {
+    const { error: _error, ...rest } = item;
+    return rest;
+  }
   if (item.kind !== "contribution") {
     return item;
   }

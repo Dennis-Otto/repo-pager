@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { press } from "../src/actions.ts";
 import { allowed } from "../src/buttons.ts";
 import { SUBREQUESTS } from "../src/deliveries.ts";
-import { apply, MAX_JOBS, WAIT } from "../src/pager.ts";
+import { apply, MAX_JOBS, RELAPSE, WAIT } from "../src/pager.ts";
 import type { Signal } from "../src/rules.ts";
 import { runSchedule } from "../src/schedule.ts";
 import {
@@ -153,8 +153,9 @@ describe("a workflow that fails on the default branch", () => {
       inline_keyboard: [
         [
           { text: "🔁 Rerun", callback_data: `rerun:${(await thing(w)).id}` },
-          { text: "✖ Ignore", callback_data: `ignore:${(await thing(w)).id}` },
+          { text: "🛠 Start fix", callback_data: `fix:${(await thing(w)).id}` },
         ],
+        [{ text: "✖ Ignore", callback_data: `ignore:${(await thing(w)).id}` }],
       ],
     });
     expect(await thing(w)).toMatchObject({
@@ -316,12 +317,13 @@ describe("a workflow that passes", () => {
 });
 
 describe("the buttons of a workflow", () => {
-  it("offer 🔁 Rerun and ✖ Ignore while it fails, ✖ Ignore while it runs again, and ↩️ Bring back once ignored", async () => {
+  it("offer 🔁 Rerun, 🛠 Start fix and ✖ Ignore while it fails, ✖ Ignore while it runs again or a fix is under way, and ↩️ Bring back once ignored", async () => {
     const w = await world();
     await apply(w.context, ran(60, 2));
     const item = await thing(w);
-    expect(allowed(item)).toEqual(["rerun", "ignore"]);
+    expect(allowed(item)).toEqual(["rerun", "fix", "ignore"]);
     expect(allowed({ ...item, state: "rerunning" })).toEqual(["ignore"]);
+    expect(allowed({ ...item, state: "fixing" })).toEqual(["ignore"]);
     expect(allowed({ ...item, state: "ignored" })).toEqual(["restore"]);
     for (const state of ["waiting", "recovered"] as const) {
       expect(allowed({ ...item, state })).toEqual([]);
@@ -404,8 +406,9 @@ describe("the buttons of a workflow", () => {
       inline_keyboard: [
         [
           { text: "🔁 Rerun", callback_data: `rerun:${item.id}` },
-          { text: "✖ Ignore", callback_data: `ignore:${item.id}` },
+          { text: "🛠 Start fix", callback_data: `fix:${item.id}` },
         ],
+        [{ text: "✖ Ignore", callback_data: `ignore:${item.id}` }],
       ],
     });
     // The same event again changes nothing.
@@ -523,7 +526,9 @@ describe("the buttons of a workflow", () => {
     expect(w.net.telegram("editMessageText").at(-1)?.body.text).toMatch(
       /✅ Green again\.$/,
     );
-    // The next failure is a new one, in the topic of the workflow.
+    // The next failure is a new one, in the topic of the workflow, and at once half a
+    // day after the last.
+    w.clock.now = START + RELAPSE;
     expect(await apply(w.context, ran(63, 2))).toBe("workflow failing");
     const sent = w.net.telegram("sendMessage");
     expect(sent).toHaveLength(2);
@@ -834,7 +839,8 @@ describe("the check suite of a run that ended", () => {
             html_url: `${RUNS}/${id}`,
             head_branch: "v1.2.0",
             head_repository: { full_name: REPO },
-            run_attempt: 1,
+            // Its first attempt would wait for its rerun (test/patience.test.ts).
+            run_attempt: 2,
           },
         ],
       });

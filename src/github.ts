@@ -4,7 +4,9 @@
  * name, with their own token. Each token of the app is made for one repository and
  * only the permissions of its call, and lives in memory for less than its hour.
  */
+
 import { collect } from "./body.ts";
+import type { Annotation } from "./broken.ts";
 import { base64, base64url, utf8 } from "./crypto.ts";
 import { DEADLINES, inTime, NO_ANSWER } from "./deadlines.ts";
 import type { Payload } from "./rules.ts";
@@ -281,6 +283,8 @@ export interface RunJob {
   /** The address of its log. */
   url: string;
   conclusion: string;
+  /** Its first step that failed, if one did. */
+  step?: string;
 }
 
 export type Permissions = Record<string, "read" | "write">;
@@ -630,6 +634,35 @@ export class GitHub {
   }
 
   /**
+   * Whether a newer run of a workflow than this one is on its way on a branch: queued
+   * or running, such as that of the next push. GitHub finds a workflow by the name of
+   * its file.
+   */
+  async newerRun(
+    installation: number,
+    repo: string,
+    path: string,
+    branch: string,
+    run: number,
+  ): Promise<boolean> {
+    const token = await this.token(installation, repo, { actions: "read" });
+    const file = encodeURIComponent(path.slice(path.lastIndexOf("/") + 1));
+    const answer = await this.json<{ workflow_runs?: WorkflowRun[] }>(
+      await this.call(
+        token,
+        "GET",
+        `/repos/${repo}/actions/workflows/${file}/runs?branch=${encodeURIComponent(branch)}&exclude_pull_requests=true&per_page=1`,
+      ),
+    );
+    const newest = answer.workflow_runs?.[0];
+    return (
+      newest !== undefined &&
+      Number(newest.id) > run &&
+      newest.status !== "completed"
+    );
+  }
+
+  /**
    * The jobs of an attempt of a run, the first hundred, each with its name, the
    * address of its log and its conclusion, which is empty while it runs.
    */
@@ -641,7 +674,12 @@ export class GitHub {
   ): Promise<RunJob[]> {
     const token = await this.token(installation, repo, { actions: "read" });
     const answer = await this.json<{
-      jobs?: { name?: unknown; html_url?: unknown; conclusion?: unknown }[];
+      jobs?: {
+        name?: unknown;
+        html_url?: unknown;
+        conclusion?: unknown;
+        steps?: { name?: unknown; conclusion?: unknown }[];
+      }[];
     }>(
       await this.call(
         token,
@@ -649,17 +687,49 @@ export class GitHub {
         `/repos/${repo}/actions/runs/${run}/attempts/${attempt}/jobs?per_page=100`,
       ),
     );
-    return (answer.jobs ?? []).flatMap(({ name, html_url, conclusion }) =>
-      typeof name === "string" && typeof html_url === "string"
-        ? [
-            {
-              name,
-              url: html_url,
-              conclusion: typeof conclusion === "string" ? conclusion : "",
-            },
-          ]
-        : [],
+    return (answer.jobs ?? []).flatMap(
+      ({ name, html_url, conclusion, steps }) => {
+        if (typeof name !== "string" || typeof html_url !== "string") {
+          return [];
+        }
+        const step = steps?.find((each) => each.conclusion === "failure")?.name;
+        return [
+          {
+            name,
+            url: html_url,
+            conclusion: typeof conclusion === "string" ? conclusion : "",
+            ...(typeof step === "string" ? { step } : {}),
+          },
+        ];
+      },
     );
+  }
+
+  /** What a check left on its run, the first fifty errors, warnings and notes. */
+  async annotations(
+    installation: number,
+    repo: string,
+    check: number,
+  ): Promise<Annotation[]> {
+    const token = await this.token(installation, repo, { checks: "read" });
+    const answer = await this.json<
+      {
+        annotation_level?: string | null;
+        title?: string | null;
+        message?: string | null;
+      }[]
+    >(
+      await this.call(
+        token,
+        "GET",
+        `/repos/${repo}/check-runs/${check}/annotations?per_page=50`,
+      ),
+    );
+    return answer.map(({ annotation_level, title, message }) => ({
+      level: annotation_level ?? "",
+      title: title ?? "",
+      message: message ?? "",
+    }));
   }
 
   /** The artifacts of a run that didn't expire, the first hundred. */

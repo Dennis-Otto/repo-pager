@@ -1,6 +1,6 @@
 # A workflow that fails on main pages once, after its rerun
 
-- Status: accepted, amended by [0030](0030-a-run-comes-once-as-its-check-suite-and-the-worker-answers-what-means-nothing.md): a run comes as the end of its check suite, whose failed delivery comes again
+- Status: accepted, amended by [0030](0030-a-run-comes-once-as-its-check-suite-and-the-worker-answers-what-means-nothing.md): a run comes as the end of its check suite, whose failed delivery comes again; and by [0362](0362-only-what-waits-for-the-maintainer-notifies.md): a release waits for its rerun too, one cause notifies once, and a failing workflow has 🛠 Start fix
 - Date: 2026-11-08
 
 ## Context

@@ -4,6 +4,7 @@
  * escaped, and every link has to point to GitHub, so a title can't add markup or a
  * link of its own.
  */
+import { MAX_BROKE } from "./broken.ts";
 import { cut, MAX_EXCERPT, type ReleaseNotes } from "./content.ts";
 import {
   type Advisory,
@@ -396,8 +397,9 @@ function advisoryText(item: Advisory, t: Texts): string {
 
 /**
  * A workflow that fails on the default branch: the jobs that failed last, each
- * linked to its log, or the run where GitHub didn't list them, and how often and
- * when it failed since it last passed.
+ * linked to its log and with its step, or the run where GitHub didn't list them, the
+ * first error, the change after which it failed, and how often and when it failed since
+ * it last passed.
  */
 function workflowText(item: Workflow, t: Texts): string {
   const head = t("message.workflow", {
@@ -409,8 +411,23 @@ function workflowText(item: Workflow, t: Texts): string {
     item.jobs.length === 0
       ? link(t("message.run"), item.url)
       : t("message.jobs", {
-          jobs: item.jobs.map((job) => link(job.name, job.url)).join(", "),
+          jobs: item.jobs.map(jobText).join(", "),
         });
+  const error =
+    item.error === undefined
+      ? []
+      : [`<blockquote>${html(item.error, MAX_BROKE)}</blockquote>`];
+  const since =
+    item.change === undefined
+      ? []
+      : [
+          t("message.since", {
+            change: link(
+              item.change.title,
+              `https://github.com/${item.repo}/commit/${item.change.sha}`,
+            ),
+          }),
+        ];
   const when =
     item.count > 1
       ? t("message.failedTimes", {
@@ -419,7 +436,28 @@ function workflowText(item: Workflow, t: Texts): string {
           time: t.time(item.last),
         })
       : t("message.failedOnce", { time: t.time(item.last) });
-  return [head, failed, when].join("\n");
+  return [head, failed, ...error, ...since, when, ...alongLine(item, t)].join(
+    "\n",
+  );
+}
+
+/** A job that failed, linked to its log, and its step. */
+function jobText({ name, url, step }: Workflow["jobs"][number]): string {
+  const job = link(name, url);
+  return step === undefined ? job : `${job} › ${html(step, 100)}`;
+}
+
+/** Which failure notified for this one, which came quietly, or nothing. */
+function alongLine({ along }: Workflow, t: Texts): string[] {
+  if (along === undefined) {
+    return [];
+  }
+  const name = link(along.name, along.url);
+  return [
+    along.push
+      ? t("message.samePush", { name })
+      : t("message.sameWorkflow", { name, repo: repoLink(along.repo) }),
+  ];
 }
 
 /**

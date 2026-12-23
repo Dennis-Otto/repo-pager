@@ -179,11 +179,12 @@ function actionsOf(item: Item): Action[] {
       return item.state === "open" ? ["later", "ignore"] : [];
     case "workflow":
       // 🔁 Rerun runs the failed jobs of its newest run again, which costs no
-      // run of Claude; one that runs again waits for its end.
+      // run of Claude; one that runs again, or that Claude fixes, waits for its end.
       switch (item.state) {
         case "failing":
-          return ["rerun", "ignore"];
+          return ["rerun", "fix", "ignore"];
         case "rerunning":
+        case "fixing":
           return ["ignore"];
         default:
           return [];

@@ -513,7 +513,6 @@ describe("the answers of Claude", () => {
         number: 3,
       }),
       proposal("later", { kind: "workflow", repo: REPO, path: WORKFLOW }),
-      proposal("fix", { kind: "workflow", repo: REPO, path: WORKFLOW }),
     ]) {
       expect((await send(w, value)).status, JSON.stringify(value)).toBe(400);
     }

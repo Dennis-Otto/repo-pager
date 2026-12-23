@@ -215,7 +215,7 @@ Should Wrangler still fail to store one, the script names the secrets that are s
 The app is private, so only the account that owns it can install it: yours, or the organization of `--org`. To install it on more than one account, make it public, as [Repositories of an organization](#repositories-of-an-organization) describes. Its permissions:
 
 - **Actions** (Read and write): A workflow that fails on `main`, and the jobs that failed in it; 🔁 Rerun, which reads a run that failed and runs its failed jobs again; the pictures of a visual check
-- **Checks** (Read): The end of each run of a workflow, as the end of its check suite; a release whose checks finished; with the event *Check run*, which only you tick, a required check of another app than GitHub Actions that fails on `main`
+- **Checks** (Read): The end of each run of a workflow, as the end of its check suite, and the error of one that failed; a release whose checks finished; with the event *Check run*, which only you tick, a required check of another app than GitHub Actions that fails on `main`
 - **Code scanning alerts** (Read): An alert of severity high or critical
 - **Contents** (Read and write): 🔀 Merge of a release; the events to the control repository; whether a release is still a draft after a failed release, which GitHub lists only to a token that may write the contents
 - **Discussions** (Read and write): A new discussion or a comment on one; ✅ Send of a reply in a discussion, as the app
