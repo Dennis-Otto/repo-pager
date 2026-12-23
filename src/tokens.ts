@@ -16,6 +16,7 @@ import { canShow, SUBREQUESTS } from "./deliveries.ts";
 import { GitHubError, UserTokenRefused } from "./github-errors.ts";
 import { type Context, show } from "./pager.ts";
 import type { Apart } from "./schedule.ts";
+import { isDay } from "./settings.ts";
 import { itemId, keys } from "./store.ts";
 import type { Key } from "./texts.ts";
 import type { Reminder } from "./things.ts";
@@ -54,15 +55,6 @@ export const TOKENS = "tokens";
 /** The day of a time, such as 2026-11-08, in UTC. */
 export function dayOf(time: number): string {
   return new Date(time).toISOString().slice(0, 10);
-}
-
-/** Whether a value is a day such as 2026-12-03. */
-function isDay(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    !Number.isNaN(Date.parse(`${value}T00:00:00Z`))
-  );
 }
 
 /**
@@ -324,8 +316,10 @@ async function endReminder(
  * The reminder of one token: once per token and day, or per day since GitHub
  * refuses it, and once more on the day that the token expires, as a new message
  * that notifies, whether the first is still open, put aside by ⏰ Later or closed
- * by ✅ Renewed while the day stayed the same. Returns its id, or null when none
- * is due or it came already.
+ * by ✅ Renewed while GitHub still names the same day. The day of the token of Claude
+ * is only what CLAUDE_TOKEN_EXPIRES says, so there ✅ Renewed is the last word: a
+ * variable that nobody changed must not call a new token expired. Returns its id, or
+ * null when none is due or it came already.
  */
 async function remindOf(
   context: Context,
@@ -342,7 +336,12 @@ async function remindOf(
   if (known !== null) {
     // A reminder from before the pager kept whether it said that the token
     // expired has said so when its text is already that of the expired token.
-    if (!due.expired || known.expired === true || known.text === due.text) {
+    if (
+      !due.expired ||
+      known.expired === true ||
+      known.text === due.text ||
+      (token === "claude" && known.state === "done")
+    ) {
       await noteReminder(context, token, id);
       return null;
     }

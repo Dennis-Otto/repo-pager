@@ -36,6 +36,7 @@ import {
   type PagerEnv,
   picturesOf,
   readSettings,
+  type Settings,
 } from "../src/settings.ts";
 import { texts } from "../src/texts.ts";
 import type { Contribution, Item } from "../src/things.ts";
@@ -265,6 +266,23 @@ describe("settings", () => {
     }
     expect(isLogin("a".repeat(39))).toBe(true);
     expect(isLogin("a-b-c")).toBe(true);
+  });
+
+  it("reads a day that the calendar doesn't have as the last one before it, and keeps what was written", () => {
+    const read = (value: string) => {
+      const found = readSettings({
+        ...complete,
+        CLAUDE_TOKEN_EXPIRES: value,
+      } as unknown as PagerEnv);
+      const { tokenExpires, tokenExpiresAs } =
+        "settings" in found ? found.settings : ({} as Partial<Settings>);
+      return [tokenExpires, tokenExpiresAs];
+    };
+    expect(read("2028-02-29")).toEqual(["2028-02-29", undefined]);
+    expect(read("2027-02-30")).toEqual(["2027-02-28", "2027-02-30"]);
+    expect(read("2027-11-31")).toEqual(["2027-11-30", "2027-11-31"]);
+    expect(read("2027-10")).toEqual(["2027-10-01", "2027-10"]);
+    expect(read("2027-13-01")).toEqual([undefined, undefined]);
   });
 
   it("names what is missing or wrong, never a value", () => {

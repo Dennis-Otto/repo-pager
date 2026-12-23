@@ -843,6 +843,44 @@ describe("comments on issues and pull requests", () => {
     );
   });
 
+  it("ask for one draft of a comment whose notice failed, however often it comes", async () => {
+    const w = await shown();
+    withControl(w.net);
+    w.net.on(
+      "POST",
+      "/repos/Dennis-Otto/control/dispatches",
+      () => new Response(null, { status: 204 }),
+    );
+    const drafts = () =>
+      w.net.github("/control/dispatches").map((call) => call.body);
+    // A draft that is shown is written again for the comment.
+    const item = await thing(w);
+    await w.context.store.put({ ...item, state: "draft", draft: "Thanks!" });
+    let busy = true;
+    w.net.on("POST", /\/sendMessage$/, () =>
+      busy
+        ? json(
+            { ok: false, description: "Too Many Requests: retry after 5" },
+            429,
+          )
+        : undefined,
+    );
+    await expect(apply(w.context, commented(99))).rejects.toThrow(
+      "Too Many Requests",
+    );
+    busy = false;
+    expect(await apply(w.context, commented(99))).toBe(
+      "comment shown in place, its draft is on its way",
+    );
+    expect(drafts()).toHaveLength(1);
+    expect((await thing(w)).comment).not.toHaveProperty("redraft");
+    // Another comment still waits for the draft of this one.
+    expect(await apply(w.context, commented(100))).toBe(
+      "comment shown in place, its draft waits for the older one, quietly",
+    );
+    expect((await thing(w)).comment).toMatchObject({ redraft: true });
+  });
+
   it("change nothing for the same comment twice", async () => {
     const w = await shown();
     await apply(w.context, commented());

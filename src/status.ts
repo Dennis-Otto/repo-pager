@@ -217,10 +217,19 @@ function tokens(context: Context, known: Health["tokens"]): string[] {
   const { t } = context;
   const repo = html(context.settings.controlRepository);
   const lines: string[] = [];
+  const { tokenExpires, tokenExpiresAs, userToken } = context.settings;
   if (known.claude !== undefined) {
     lines.push(token(context, "claude", known.claude));
   }
-  if (context.settings.userToken === null) {
+  if (tokenExpiresAs !== undefined) {
+    lines.push(
+      t("status.noSuchDay", {
+        value: html(tokenExpiresAs, 40),
+        date: t.date(String(tokenExpires)),
+      }),
+    );
+  }
+  if (userToken === null) {
     lines.push(t("status.noUserToken"));
   } else if (known.user === undefined) {
     lines.push(t("status.userUnchecked"));

@@ -579,6 +579,9 @@ export async function press(
           await putAside(context, reminder);
         } else {
           reminder.state = "done";
+          if (reminder.token === undefined) {
+            reminder.note = context.t("note.claudeRenewed");
+          }
           await show(context, reminder);
         }
         return done(context.t("answer.done"));

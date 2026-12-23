@@ -99,6 +99,7 @@ describe("the day on which a token expires", () => {
     expect(tokensOf({ fix: null })).toEqual({ fix: null });
     expect(tokensOf({ fix: "2026-12-03T10:00:00Z" })).toBeUndefined();
     expect(tokensOf({ fix: "2026-13-01" })).toBeUndefined();
+    expect(tokensOf({ fix: "2026-02-30" })).toBeUndefined();
     expect(tokensOf({ fix: 3 })).toBeUndefined();
     expect(tokensOf({ other: "2026-12-03" })).toBeUndefined();
     expect(tokensOf(null)).toBeUndefined();
@@ -522,12 +523,40 @@ describe("the reminder of a token's day", () => {
     expect(w.net.telegram("sendMessage")).toHaveLength(2);
   });
 
-  it("pages on its day after ✅ Renewed when the day stayed the same", async () => {
+  it("stays quiet after ✅ Renewed, and names the variable that still has the old day", async () => {
     const w = await world({ tokenExpires: EXPIRES });
     const id = await reminder(`claude-token:${EXPIRES}`);
     await runSchedule(w.context);
     await press(w, "done", id);
     expect((await w.context.store.get(id))?.state).toBe("done");
+    expect(w.net.telegram("editMessageText").at(-1)?.body.text).toContain(
+      "Put its new day into CLAUDE_TOKEN_EXPIRES",
+    );
+
+    w.clock.now = ON_THE_DAY;
+    expect(await runSchedule(w.context)).toEqual([]);
+    expect(w.net.telegram("sendMessage")).toHaveLength(1);
+
+    // Its new day reminds again, three weeks before.
+    const renewed = await withSettings(w, { tokenExpires: "2027-11-25" });
+    expect(await runSchedule(renewed)).toEqual([]);
+    w.clock.now = Date.parse("2027-11-10T08:00:00Z");
+    expect(await runSchedule(renewed)).toEqual([
+      await reminder("claude-token:2027-11-25"),
+    ]);
+  });
+
+  it("pages on its day after ✅ Renewed when GitHub still names that day", async () => {
+    const w = await world();
+    w.net.on("GET", "/rate_limit", limits(`${EXPIRES} 10:00:00 UTC`));
+    const id = await reminder(`user-token:${EXPIRES}`);
+    w.clock.now = Date.parse("2026-11-10T08:00:00Z");
+    await runSchedule(w.context);
+    await press(w, "done", id);
+    expect(await w.context.store.get(id)).toMatchObject({
+      state: "done",
+      note: null,
+    });
 
     w.clock.now = ON_THE_DAY;
     expect(await runSchedule(w.context)).toEqual([id]);
@@ -536,13 +565,6 @@ describe("the reminder of a token's day", () => {
       state: "open",
       expired: true,
     });
-
-    // A renewed token with a new day closes it for good.
-    const renewed = await withSettings(w, { tokenExpires: "2027-11-25" });
-    await press({ ...w, context: renewed }, "done", id);
-    w.clock.now += DAY;
-    expect(await runSchedule(renewed)).toEqual([]);
-    expect((await renewed.store.get(id))?.state).toBe("done");
   });
 
   it("is over when ⏰ Later put it aside and the token got a new day", async () => {
@@ -715,7 +737,7 @@ describe("the reminder of a token's day", () => {
     expect(await runSchedule(renewed)).toEqual([next]);
     expect(await renewed.store.get(id)).toMatchObject({
       state: "done",
-      note: null,
+      note: expect.stringContaining("CLAUDE_TOKEN_EXPIRES"),
     });
     await renewed.store.forget(next);
     const again = await withSettings(w, { tokenExpires: "2027-11-25" });

@@ -345,6 +345,8 @@ export const de: Catalog = {
   "note.albumFailed": "Telegram hat die Bilder abgelehnt: {detail}",
   "note.tokenRenewed":
     "🔑 Das Token wurde erneuert oder entfernt, also ist diese Erinnerung erledigt.",
+  "note.claudeRenewed":
+    "🔑 Trag seinen neuen Tag in CLAUDE_TOKEN_EXPIRES von wrangler.jsonc ein, sonst kann die nächste Erinnerung nicht kommen.",
   "note.appComplete": "✅ Die GitHub-App hat jetzt alles, was sie braucht.",
   "note.appAside":
     "🔕 Beiseitegelegt, bis etwas anderes fehlt; /status zeigt es weiter.",
@@ -466,6 +468,8 @@ export const de: Catalog = {
     "⚠️ {token}: ist am {date} abgelaufen. Erneuere es, wie „Später“ in docs/setup.md sagt.",
   "status.tokenRefused":
     "⚠️ {token}: GitHub lehnt es seit dem {date} ab, weil es abgelaufen ist oder widerrufen wurde. Erstell ein neues, wie Schritt 3 von docs/setup.md sagt.",
+  "status.noSuchDay":
+    "⚠️ In CLAUDE_TOKEN_EXPIRES steht {value}, und das ist kein Tag, also liest der Pager es als {date}. Schreib den Tag hinein, an dem das Token abläuft, etwa 2027-10-07.",
   "status.tokenForever":
     "✅ {token}: GitHub nennt keinen Tag, an dem es abläuft.",
   "status.noUserToken":

@@ -323,6 +323,8 @@ export const en = {
   "note.albumFailed": "Telegram refused the pictures: {detail}",
   "note.tokenRenewed":
     "🔑 The token was renewed or removed, so this reminder is over.",
+  "note.claudeRenewed":
+    "🔑 Put its new day into CLAUDE_TOKEN_EXPIRES of wrangler.jsonc, or the next reminder can't come.",
   "note.appComplete": "✅ The GitHub App has all that it needs now.",
   "note.appAside":
     "🔕 Put aside until something else is missing; /status still shows it.",
@@ -451,6 +453,8 @@ export const en = {
     "⚠️ {token}: expired on {date}. Renew it, as Later on in docs/setup.md says.",
   "status.tokenRefused":
     "⚠️ {token}: GitHub refuses it since {date}, as it expired or was revoked. Make a new one, as step 3 of docs/setup.md says.",
+  "status.noSuchDay":
+    "⚠️ CLAUDE_TOKEN_EXPIRES says {value}, which is no day, so the pager takes it for {date}. Write the day on which the token expires, such as 2027-10-07.",
   "status.tokenForever": "✅ {token}: GitHub names no day on which it expires.",
   "status.noUserToken":
     "ℹ️ GITHUB_USER_TOKEN of the Worker isn't set, so ✅ Send and 🤖 Assistant again say what is missing, and the rest works. Step 3 of docs/setup.md sets it.",

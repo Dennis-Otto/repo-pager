@@ -181,6 +181,11 @@ export interface Contribution extends Base {
   /** Counts the drafts, so that "Send" posts the one that its message showed. */
   draftVersion: number;
   /**
+   * The comment that the job asked for last drafts for, as commentOf() names it, so
+   * that a comment whose event GitHub delivers again doesn't ask for a second one.
+   */
+  askedFor?: string;
+  /**
    * Set once the draft is the maintainer's own, written with ✏️ Edit: no draft of
    * the control repository replaces it, and a new comment on a discussion keeps it.
    */

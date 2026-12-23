@@ -121,6 +121,16 @@ describe("/status", () => {
     );
   });
 
+  it("says how it reads a day of CLAUDE_TOKEN_EXPIRES that the calendar doesn't have", async () => {
+    const w = await world({
+      tokenExpires: "2027-02-28",
+      tokenExpiresAs: "2027-02-30",
+    });
+    expect(await asked(w)).toContain(
+      "⚠️ CLAUDE_TOKEN_EXPIRES says 2027-02-30, which is no day, so the pager takes it for 2027-02-28. Write the day on which the token expires, such as 2027-10-07.",
+    );
+  });
+
   it("tells a new instance the step of the setup that each missing piece needs", async () => {
     const w = await world({ userToken: null });
     w.net.on("GET", "/app", () =>

@@ -56,6 +56,8 @@ export interface Settings {
   controlRepository: string;
   laterHours: number;
   tokenExpires: string | null;
+  /** What CLAUDE_TOKEN_EXPIRES says when that is no day, such as 2027-02-30, which /status tells. */
+  tokenExpiresAs?: string;
   /** The language of every text that the pager sends. */
   language: Language;
   /** The time zone of the IANA in which the pager writes each moment, such as Europe/Berlin. */
@@ -207,6 +209,36 @@ export function inWords(wrong: readonly Wrong[], t: Texts): string[] {
   );
 }
 
+/** Whether a value is a day that the calendar has, such as 2026-12-03 and not 2026-02-30. */
+export function isDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return (
+    !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value
+  );
+}
+
+/**
+ * The day of CLAUDE_TOKEN_EXPIRES, or null for what names none. A day that the calendar
+ * doesn't have, such as 2027-02-30, is the last one of its month, so that the reminder
+ * comes too early rather than too late, and a month such as 2027-10 its first: a pager
+ * that ran with such a value goes on, and /status says what it reads.
+ */
+export function expiryDayOf(value: string): string | null {
+  if (isDay(value)) {
+    return value;
+  }
+  const time = Date.parse(`${value}T00:00:00Z`);
+  if (Number.isNaN(time)) {
+    return null;
+  }
+  const [year, month] = String(value).split("-").map(Number);
+  const last = Date.UTC(year as number, month as number, 0);
+  return new Date(Math.min(time, last)).toISOString().slice(0, 10);
+}
+
 /** The id of the maintainer's chat, or null when it is missing or no number. */
 export function chatOf(value: string | undefined): number | null {
   const text = optional(value);
@@ -234,8 +266,9 @@ export function readSettings(
   if (!(laterHours > 0 && laterHours <= 24 * 14)) {
     takes("LATER_HOURS", { key: "setting.later" });
   }
-  const expires = optional(env.CLAUDE_TOKEN_EXPIRES);
-  if (expires !== null && Number.isNaN(Date.parse(`${expires}T00:00:00Z`))) {
+  const expiresAs = optional(env.CLAUDE_TOKEN_EXPIRES);
+  const expires = expiresAs === null ? null : expiryDayOf(expiresAs);
+  if (expiresAs !== null && expires === null) {
     takes("CLAUDE_TOKEN_EXPIRES", { key: "setting.expires" });
   }
   const language = languageOf(env.LANGUAGE);
@@ -311,6 +344,7 @@ export function readSettings(
       controlRepository: optional(env.CONTROL_REPOSITORY) ?? "",
       laterHours,
       tokenExpires: expires,
+      ...(expires === expiresAs ? {} : { tokenExpiresAs: String(expiresAs) }),
       language,
       timeZone,
       pictures,

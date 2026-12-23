@@ -67,6 +67,12 @@ export async function askForDraft(
     item.jobStarted = context.now();
     // The job just asked for answers the newest comment.
     delete answering(item)?.redraft;
+    const asked = commentOf(item);
+    if (asked === null) {
+      delete item.askedFor;
+    } else {
+      item.askedFor = asked;
+    }
     await noteJob(context, { event: "pager-draft", since, item: item.id });
   }
   return failed;
@@ -413,6 +419,10 @@ export async function contributionEdited(
 async function redraft(context: Context, known: Contribution): Promise<string> {
   switch (known.state) {
     case "drafting":
+      if (known.askedFor === commentOf(known)) {
+        // Asked for already, by a delivery of the same comment whose notice failed.
+        return ", its draft is on its way";
+      }
       // The control repository runs one job per thing at a time; the hour that
       // the schedule waits counts from now, for both jobs.
       (known.comment as IssueComment).redraft = true;
