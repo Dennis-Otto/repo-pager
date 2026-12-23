@@ -150,17 +150,23 @@ const jwts = new Map<string, { jwt: string; until: number }>();
 const tokens = new Map<string, { token: string; until: number }>();
 /** The required checks of a branch, by repository and branch, for ten minutes. */
 const required = new Map<string, { checks: string[]; until: number }>();
+/** Whether GitHub started no check for a commit, by repository and commit. */
+const unchecked = new Map<string, boolean>();
 
 /** Forget every token and every cached answer, as a new isolate would. */
 export function forget(): void {
   jwts.clear();
   tokens.clear();
   required.clear();
+  unchecked.clear();
 }
 
 export interface PullRequest {
   number: number;
+  /** Its id in the GraphQL API, which turns its auto-merge on and off. */
+  node_id?: string;
   state?: string;
+  merged?: boolean;
   title?: string;
   /** The description, which holds the notes of a release pull request. */
   body?: string | null;
@@ -320,6 +326,32 @@ const HEART = `mutation($subject: ID!) {
     reaction { content }
   }
 }`;
+
+/** Auto-merge for a pull request, squashed as every merge of the pager is. */
+const AUTO_MERGE_ON = `mutation($pull: ID!) {
+  enablePullRequestAutoMerge(input: {pullRequestId: $pull, mergeMethod: SQUASH}) {
+    clientMutationId
+  }
+}`;
+
+const AUTO_MERGE_OFF = `mutation($pull: ID!) {
+  disablePullRequestAutoMerge(input: {pullRequestId: $pull}) {
+    clientMutationId
+  }
+}`;
+
+/**
+ * The words in the message of a commit at which GitHub starts no run for it. The
+ * release bot of the blueprint ends the last commit of its pull request with them
+ * until the release is about to merge, so that its checks run once.
+ */
+const NO_RUNS = "[skip ci]";
+
+/** The first line of the comment with which the release bot says that it releases once a day. */
+const DAILY_RELEASE = "<!-- The daily release of the release bot -->";
+
+/** The most commits whose answer checksWait() keeps in memory. */
+const MAX_COMMITS = 200;
 
 /** How long a job is in the queue before it counts as one that waits for a runner. */
 const QUEUED_FOR = 60_000;
@@ -598,6 +630,78 @@ export class GitHub {
         merge_method: "squash",
         sha,
       }),
+    );
+  }
+
+  /**
+   * Have GitHub squash-merge a pull request by itself once its checks pass, as the app
+   * and with what it may do already. GitHub refuses it where the app lacks the right,
+   * where the repository doesn't allow auto-merge or has no rule that a merge waits
+   * for, and for a pull request that is green already.
+   */
+  async autoMerge(
+    installation: number,
+    repo: string,
+    pull: string,
+    on: boolean,
+  ): Promise<void> {
+    const token = await this.token(installation, repo, { contents: "write" });
+    await this.graphql(token, on ? AUTO_MERGE_ON : AUTO_MERGE_OFF, { pull });
+  }
+
+  /**
+   * Whether GitHub started no check for a commit since its message says so, as that of
+   * the release pull request whose checks wait: required checks that are missing are
+   * neither green nor a failure then. The message of a commit never changes, so one
+   * look at it is enough.
+   */
+  async checksWait(
+    installation: number,
+    repo: string,
+    sha: string,
+  ): Promise<boolean> {
+    const cacheKey = `${repo}|${sha}`;
+    const known = unchecked.get(cacheKey);
+    if (known !== undefined) {
+      return known;
+    }
+    const token = await this.token(installation, repo, { contents: "read" });
+    const commit = await this.json<{ message?: string }>(
+      await this.call(token, "GET", `/repos/${repo}/git/commits/${sha}`),
+    );
+    const waits = (commit.message ?? "").includes(NO_RUNS);
+    if (unchecked.size >= MAX_COMMITS) {
+      unchecked.clear();
+    }
+    unchecked.set(cacheKey, waits);
+    return waits;
+  }
+
+  /**
+   * Whether the release bot of the blueprint says in its pull request that it releases
+   * it by itself, once a day. Only a comment of a bot says so: anyone may write one on
+   * a public pull request.
+   */
+  async releasesDaily(
+    installation: number,
+    repo: string,
+    number: number,
+  ): Promise<boolean> {
+    const token = await this.token(installation, repo, {
+      pull_requests: "read",
+    });
+    const comments = await this.json<
+      { body?: string | null; user?: { type?: string } | null }[]
+    >(
+      await this.call(
+        token,
+        "GET",
+        `/repos/${repo}/issues/${number}/comments?per_page=50`,
+      ),
+    );
+    return comments.some(
+      ({ body, user }) =>
+        user?.type === "Bot" && (body ?? "").startsWith(DAILY_RELEASE),
     );
   }
 
@@ -1191,18 +1295,38 @@ export class GitHub {
     const repository = await this.json<{ default_branch: string }>(
       await this.asUser("GET", `/repos/${repo}`),
     );
+    await this.startWorkflow(
+      repo,
+      "issue-assistant.yml",
+      repository.default_branch,
+      {
+        issue: String(issue),
+        mode: "triage",
+        override: "true",
+        dry_run: "false",
+      },
+    );
+  }
+
+  /**
+   * Start the release bot of the blueprint in the maintainer's name: it runs the checks
+   * of its pull request only in a run that a person started, and an app is none.
+   */
+  startRelease(repo: string, branch: string): Promise<void> {
+    return this.startWorkflow(repo, "release.yml", branch);
+  }
+
+  /** Start a workflow in the maintainer's name, on the default branch of its repository. */
+  private async startWorkflow(
+    repo: string,
+    file: string,
+    ref: string,
+    inputs?: Record<string, string>,
+  ): Promise<void> {
     const response = await this.asUser(
       "POST",
-      `/repos/${repo}/actions/workflows/issue-assistant.yml/dispatches`,
-      {
-        ref: repository.default_branch,
-        inputs: {
-          issue: String(issue),
-          mode: "triage",
-          override: "true",
-          dry_run: "false",
-        },
-      },
+      `/repos/${repo}/actions/workflows/${file}/dispatches`,
+      { ref, ...(inputs === undefined ? {} : { inputs }) },
     );
     if (!response.ok) {
       await this.json(response);

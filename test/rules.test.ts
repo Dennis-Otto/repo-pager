@@ -2762,6 +2762,20 @@ describe("the end of a run of GitHub Actions", () => {
         head_branch: "release-please--branches--main",
         pull_requests: [{ number: 30 }],
       }),
-    ).toEqual({ signal: { ...at, type: "release-check", numbers: [30] } });
+    ).toEqual({
+      signal: { ...at, type: "release-check", numbers: [30], suite: 600 },
+    });
+  });
+
+  it("names the run of a release that failed, which may stop it, and no other", () => {
+    const branch = {
+      head_branch: "release-please--branches--main",
+      pull_requests: [{ number: 30 }],
+    };
+    const looks = { signal: { ...at, type: "release-check", numbers: [30] } };
+    expect(ended({ ...branch, conclusion: "success" })).toEqual(looks);
+    expect(ended({ ...branch, conclusion: null })).toEqual(looks);
+    expect(ended({ ...branch, app: { slug: "renovate" } })).toEqual(looks);
+    expect(ended({ ...branch, id: "600" })).toEqual(looks);
   });
 });

@@ -7,7 +7,7 @@
  * visual change.
  */
 import { keyboard } from "./buttons.ts";
-import { excerpt, type ReleaseNotes, releaseNotes } from "./content.ts";
+import { excerpt, type ReleaseNotes } from "./content.ts";
 import { describe, type Local } from "./context.ts";
 import {
   type GitHub,
@@ -18,7 +18,7 @@ import {
   type RunJob,
   type WorkflowRun,
 } from "./github.ts";
-import { endFailure, failing, heldRun, mergesItself } from "./patience.ts";
+import { endFailure, failing, heldRun } from "./patience.ts";
 import {
   type Album,
   ARTIFACT,
@@ -29,6 +29,12 @@ import {
   MAX_LISTED,
   readArtifact,
 } from "./pictures.ts";
+import {
+  afterPush,
+  releaseCheck,
+  releasePublished,
+  settled,
+} from "./releases.ts";
 import {
   ACKNOWLEDGE_DAYS,
   html,
@@ -45,8 +51,6 @@ import {
   finishedRun,
   isRequired,
   picturesBlocker,
-  releaseBlocker,
-  releaseVersion,
   type Signal,
   timeOf,
   type Where,
@@ -82,7 +86,7 @@ import {
   TelegramError,
   type Thread,
 } from "./telegram.ts";
-import { type Texts, texts } from "./texts.ts";
+import type { Texts } from "./texts.ts";
 import { showFailing } from "./together.ts";
 import {
   moveIntoTopic,
@@ -96,7 +100,6 @@ import {
 import {
   NOTES_LANGUAGE,
   notesKey,
-  type Translation,
   toTranslate,
   translates,
 } from "./translations.ts";
@@ -120,9 +123,6 @@ export interface Context {
   /** How many calls to Telegram and GitHub this request or run made so far. */
   subrequests: () => number;
 }
-
-/** The words of the log, which stays in English. */
-const english = texts("en");
 
 /** How often to ask again while GitHub still works out whether a pull request can merge. */
 export const MERGEABLE_TRIES = 3;
@@ -335,7 +335,7 @@ export async function draftOrWhyNot(
   }
 }
 
-function base(id: string, repo: string, installation: number) {
+export function base(id: string, repo: string, installation: number) {
   return {
     id,
     repo,
@@ -376,7 +376,7 @@ function newsOf(
 }
 
 /** Whether two notes of a release are the same, such as before and after an edit of its title alone. */
-function sameNotes(
+export function sameNotes(
   one: ReleaseNotes | undefined,
   other: ReleaseNotes | undefined,
 ): boolean {
@@ -1260,7 +1260,7 @@ async function activity(
   return `${signal.what} shown in place`;
 }
 
-async function releaseItem(
+export async function releaseItem(
   context: Context,
   repo: string,
 ): Promise<Release | null> {
@@ -1587,7 +1587,7 @@ async function pullClosed(
  * headings, and notes asked for already ask nothing; an ask that can't go leaves the
  * English, and the log says why.
  */
-async function askForTranslation(
+export async function askForTranslation(
   context: Context,
   item: Release,
 ): Promise<void> {
@@ -1600,7 +1600,16 @@ async function askForTranslation(
     return;
   }
   const of = notesKey(item.notes);
-  if (translates(item.translation, of, context.t.language)) {
+  const known = translates(item.translation, of, context.t.language)
+    ? item.translation
+    : undefined;
+  // Asked for already, or a release that nobody wants yet, whose notes change with
+  // each merge into main.
+  if (
+    known !== undefined &&
+    (known.due === undefined ||
+      (item.state !== "ready" && context.now() < known.due))
+  ) {
     return;
   }
   // The log stays in English, without the words of the catalog that toControl() answers.
@@ -1628,7 +1637,12 @@ async function askForTranslation(
     );
     return;
   }
-  item.translation = { of, language: context.t.language };
+  item.translation = {
+    of,
+    language: context.t.language,
+    ...(known?.kept === undefined ? {} : { kept: known.kept }),
+    at: context.now(),
+  };
   await context.store.put(item);
 }
 
@@ -1658,112 +1672,6 @@ export async function settledPull(
   return pull;
 }
 
-/** Look at each release pull request whose checks finished: is it ready to merge? */
-async function releaseCheck(
-  context: Context,
-  signal: Extract<Signal, { type: "release-check" }>,
-): Promise<string> {
-  const outcomes: string[] = [];
-  for (const number of signal.numbers) {
-    const pull = await settledPull(
-      context,
-      signal.installation,
-      signal.repo,
-      number,
-    );
-    const blocker = releaseBlocker(
-      pull,
-      pull.base?.repo?.default_branch ?? "main",
-    );
-    if (blocker !== null) {
-      outcomes.push(`#${number} not ready: ${english.phrase(blocker)}`);
-      continue;
-    }
-    const version = releaseVersion(String(pull.title)) as string;
-    const sha = pull.head?.sha ?? "";
-    const notes = releaseNotes(pull.body, version);
-    const known = await releaseItem(context, signal.repo);
-    const ofVersion =
-      known !== null && known.version === version ? known : null;
-    // A release whose pull request was closed without a merge, and is open again
-    // or has a new one: it comes as a new message, in the topic that it had.
-    const reopened = ofVersion?.state === "done" ? ofVersion : null;
-    const same = reopened === null ? ofVersion : null;
-    // A new version of a release that is still shown, such as 0.10.0 after a feat
-    // on top of 0.9.0: its message replaces the old one, which goes, buttons and all.
-    const replaced =
-      known !== null && same === null && !isClosed(known) ? known : null;
-    if (same?.state === "ignored") {
-      outcomes.push(`#${number} ignored`);
-      continue;
-    }
-    if (
-      same !== null &&
-      (isClosed(same) ||
-        (same.state === "ready" &&
-          same.sha === sha &&
-          sameNotes(same.notes, notes)))
-    ) {
-      // An ask for its translation that failed, such as on a broken network, goes
-      // again with the event that GitHub delivers again, or the next check.
-      await askForTranslation(context, same);
-      outcomes.push(`#${number} shown already`);
-      continue;
-    }
-    // One with auto-merge on waits for nobody: GitHub merges it in this moment, so its
-    // message would offer 🔀 Merge for something that is over when it is read. One that
-    // the chat shows follows in place, and one that GitHub leaves open shows after all.
-    const itself = (pull.auto_merge ?? null) !== null && signal.waited !== true;
-    if (itself) {
-      await mergesItself(context, signal, number);
-      if (same === null && replaced === null) {
-        outcomes.push(`#${number} merges by itself`);
-        continue;
-      }
-    }
-    // A translation of the same notes stays, so that no edit asks for it again.
-    const key = notes === undefined ? null : notesKey(notes);
-    const translation: Translation | undefined = [ofVersion, replaced]
-      .map((release) => release?.translation)
-      .find((kept) => translates(kept, key, context.t.language));
-    const formers = formerTopics(
-      context,
-      known,
-      ofVersion === null && replaced === null,
-    );
-    const item: Release = {
-      ...base(
-        await itemId(keys.release(signal.repo)),
-        signal.repo,
-        signal.installation,
-      ),
-      kind: "release",
-      state: "ready",
-      number,
-      version,
-      sha,
-      url: pull.html_url ?? "",
-      ...(notes === undefined ? {} : { notes }),
-      ...(translation === undefined ? {} : { translation }),
-      // The message of the pictures of the pull request stays, for its next head.
-      ...(known?.pictures === undefined ? {} : { pictures: known.pictures }),
-      ...(formers.length === 0 ? {} : { formers }),
-      // The same release, ready again after an update, keeps its message; a new
-      // version keeps the topic of the one that it replaces, renamed.
-      messageId: same?.messageId ?? replaced?.messageId ?? null,
-      snoozedUntil: same?.snoozedUntil ?? null,
-      topic: ofVersion?.topic ?? replaced?.topic ?? null,
-    };
-    if (signal.waited === true && (pull.auto_merge ?? null) !== null) {
-      item.note = context.t("note.autoMerge");
-    }
-    await show(context, item, replaced !== null && !itself);
-    await askForTranslation(context, item);
-    outcomes.push(`#${number} ready`);
-  }
-  return outcomes.join("; ");
-}
-
 /**
  * The most topics of its earlier versions that a release keeps, the newest: where
  * the instance keeps its done topics, only /clear and 🗑 Delete topic take them.
@@ -1777,7 +1685,7 @@ export const MAX_FORMERS = 50;
  * is done, such as published, the topic of that one, which no record would know any
  * more.
  */
-function formerTopics(
+export function formerTopics(
   context: Context,
   known: Release | null,
   follows: boolean,
@@ -1835,6 +1743,8 @@ async function releaseEnded(
   } else if (isDone(known) && !(merged && known.state === "done")) {
     outcome = "release unchanged";
   } else {
+    const asked = known.asked === true;
+    settled(known);
     if (!merged) {
       known.note = context.t("note.closed");
     } else if (known.state === "done") {
@@ -1842,7 +1752,15 @@ async function releaseEnded(
       known.note = null;
     }
     known.state = merged ? "merged" : "done";
+    if (merged && asked) {
+      // The chat says when it is out, not only that it is on its way.
+      known.asked = true;
+    }
     await show(context, known);
+    if (!merged && asked) {
+      // What the maintainer asked for doesn't happen: that notifies.
+      await postBelow(context, known, context.t("message.closedWanted"));
+    }
     outcome = merged ? "release merged" : "release closed";
   }
   return pictured === "pictures done" ? `${outcome}, ${pictured}` : outcome;
@@ -1880,7 +1798,10 @@ function isNewer(signal: Ran, known: Workflow): boolean {
 }
 
 /** The jobs of an attempt of a run, or null when GitHub doesn't list them. */
-async function jobsOf(context: Context, signal: Ran): Promise<RunJob[] | null> {
+export async function jobsOf(
+  context: Context,
+  signal: Pick<Ran, "installation" | "repo" | "run" | "attempt">,
+): Promise<RunJob[] | null> {
   try {
     return await context.github.jobs(
       signal.installation,
@@ -1895,6 +1816,18 @@ async function jobsOf(context: Context, signal: Ran): Promise<RunJob[] | null> {
     console.error("The jobs of a run can't be read:", error.message);
     return null;
   }
+}
+
+/** The jobs of a run that failed, as many as a message names. */
+export function failedOf(jobs: readonly RunJob[]): Job[] {
+  return jobs
+    .filter((job) => FAILED.has(job.conclusion))
+    .slice(0, MAX_JOBS)
+    .map(({ name, url, step }) => ({
+      name,
+      url,
+      ...(step === undefined ? {} : { step }),
+    }));
 }
 
 /**
@@ -1950,14 +1883,7 @@ async function workflowFailed(context: Context, signal: Ran): Promise<string> {
   if (fresh || signal.run > item.run) {
     item.count += 1;
   }
-  const failed: Job[] = ((await jobsOf(context, signal)) ?? [])
-    .filter((job) => FAILED.has(job.conclusion))
-    .slice(0, MAX_JOBS)
-    .map(({ name, url, step }) => ({
-      name,
-      url,
-      ...(step === undefined ? {} : { step }),
-    }));
+  const failed = failedOf((await jobsOf(context, signal)) ?? []);
   Object.assign(item, {
     name: signal.name,
     run: signal.run,
@@ -2313,14 +2239,11 @@ export async function apply(context: Context, signal: Signal): Promise<string> {
       return releaseCheck(context, signal);
     case "release-updated":
       return releaseState(context, signal.repo, (item) => {
-        if (
-          item.number !== signal.number ||
-          item.sha === signal.sha ||
-          item.state !== "ready"
-        ) {
+        const next = afterPush(item, signal);
+        if (next === null) {
           return null;
         }
-        item.state = "updating";
+        item.state = next;
         item.sha = signal.sha;
         return "release updating";
       });
@@ -2331,17 +2254,7 @@ export async function apply(context: Context, signal: Signal): Promise<string> {
       // A release of the pager's own repository, which the schedule then looks
       // for in the Worker that runs (src/version.ts).
       await noteRelease(context, signal.repo, signal.tag, signal.published);
-      return releaseState(context, signal.repo, (item) => {
-        if (
-          signal.tag.replace(/^v/, "") !== item.version ||
-          item.state === "published"
-        ) {
-          return null;
-        }
-        item.state = "published";
-        item.note = null;
-        return "release published";
-      });
+      return releasePublished(context, signal);
     case "pictures":
       return pictures(context, signal);
     case "pull-closed":

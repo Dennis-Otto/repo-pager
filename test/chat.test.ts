@@ -449,6 +449,28 @@ function scenes(language: Language): Record<string, Scene> {
       subtitle: "Repo Pager",
       messages: [message(release(language), t, "09:15")],
     },
+    wanted: {
+      title: topicName(release(language), t),
+      subtitle: "Repo Pager",
+      messages: [
+        message({ ...release(language), state: "waits" }, t, "09:15"),
+        { service: words.same.replace("{button}", t("button.release")) },
+        message(
+          { ...release(language), state: "wanted" },
+          t,
+          `${words.edited} 09:15`,
+        ),
+        { service: words.later.replace("{button}", t("button.release")) },
+        {
+          text: t("message.out", {
+            version: release(language).version,
+            link: "<a>v1.7.0</a>",
+          }),
+          buttons: [],
+          time: "09:28",
+        },
+      ],
+    },
     answer: {
       title: topicName(release(language), t),
       subtitle: "Repo Pager",
@@ -582,6 +604,14 @@ describe("the pictures of the chat", () => {
       ]);
       expect(labels("release")).toEqual([
         expect.arrayContaining([t("button.merge")]),
+      ]);
+      // One whose checks wait goes out with 🚀 Release, until ✋ Hold back.
+      expect(labels("wanted")).toEqual([
+        [t("button.release"), t("button.later"), t("button.ignore")],
+        [],
+        [t("button.hold")],
+        [],
+        [],
       ]);
       expect(labels("fix")).toEqual([
         expect.arrayContaining([t("button.fix")]),

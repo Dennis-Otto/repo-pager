@@ -1,0 +1,36 @@
+---
+config:
+  flowchart:
+    wrappingWidth: 400
+---
+flowchart TB
+    accTitle: Wie ein Release erscheint
+    accDescr: Ein Merge in main gibt dem Release-Pull-Request einen neuen Head, dessen letzter Commit keinen Check startet, denn der Release-Bot des Blueprints lässt sie einmal laufen, bevor das Release gemergt wird. Veröffentlicht der Bot von selbst, einmal am Tag oder für bloße Updates von Abhängigkeiten, sagt der Pager nichts. Sonst kommt seine Nachricht nach einer halben Stunde, einmal, mit dem, was im Release steckt, und dem Knopf Veröffentlichen, und jeder weitere Merge ändert sie an Ort und Stelle. Ein Druck schaltet Auto-Merge ein; wo GitHub das der App verweigert, startet der Pager die Checks im Namen des Maintainers und mergt selbst. Die Checks laufen. Sind sie grün, erscheint das Release, und eine leise Zeile sagt es. Scheitert ein Check, den es braucht, auch beim Neustart, benachrichtigt die Nachricht, mit dem, was kaputt ist, und mit Neu starten und Fix starten.
+
+    head["`**🔀** Ein Merge in main gibt dem Release-Pull-Request einen neuen Head: Seine Checks warten`"]
+    itself{"Veröffentlicht ihn der Release-Bot von selbst?"}
+    silent["`**🤫** Der Pager sagt nichts`"]
+    waits["`**📦** Nach einer halben Stunde eine Nachricht: was darin steckt, mit 🚀 Veröffentlichen`"]
+    press["`**🚀** Du drückst ihn: Auto-Merge ist an, oder der Pager bringt das Release selbst heraus`"]
+    checks["`**⏳** Seine Checks laufen, einmal`"]
+    out["`**🎉** Das Release ist erschienen, sagt eine leise Zeile`"]
+    stopped["`**⛔** Ein Check, den es braucht, ist gescheitert: was kaputt ist, mit 🔁 Neu starten und 🛠 Fix starten, was benachrichtigt`"]
+
+    head --> itself
+    itself -- "ja: einmal am Tag, oder bloße Updates von Abhängigkeiten" --> silent
+    itself -- "nein" --> waits
+    waits -- "noch ein Merge: an Ort und Stelle geändert" --> waits
+    waits --> press
+    press --> checks
+    checks -- "grün" --> out
+    checks -- "rot, auch beim Neustart" --> stopped
+    stopped -- "er läuft erneut, oder der nächste Head" --> checks
+
+    classDef you fill:#f59e0b2e,stroke:#f59e0b,stroke-width:2px
+    classDef bot fill:#526cfe2e,stroke:#526cfe,stroke-width:2px
+    classDef done fill:#16a34a2e,stroke:#16a34a,stroke-width:2px
+    classDef warn fill:#dc26262e,stroke:#dc2626,stroke-width:2px
+    class press you
+    class head,itself,waits,checks bot
+    class silent,out done
+    class stopped warn

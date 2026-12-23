@@ -49,7 +49,23 @@ export interface Translation {
    * scope; none while the control repository translates them.
    */
   lines?: string[];
+  /**
+   * The lines of the notes before them that are still in them, translated, and the
+   * others in English, which the message shows until its own lines come.
+   */
+  kept?: string[];
+  /** When the pager asked for them, in milliseconds since 1970; none in a record from before it. */
+  at?: number;
+  /** From when the pager may ask for them, while it hasn't. */
+  due?: number;
 }
+
+/**
+ * How long the pager waits between two translations of a release that nobody wants yet,
+ * in milliseconds: each merge into main changes its notes, and each translation is a
+ * run of Claude.
+ */
+export const TRANSLATE_EVERY = 3 * 60 * 60_000;
 
 /**
  * The headings of the kinds of change, in lower case, and the key of each in the
@@ -230,6 +246,43 @@ export function checked(
   return length > MAX_TRANSLATED ? null : lines;
 }
 
+/**
+ * The translation of notes that changed, before the pager asks for it: the lines that
+ * the notes before them had already stay translated, so that a release to which a
+ * change is added doesn't turn into English. None when no line stays.
+ */
+export function keptOver(
+  before: { notes?: ReleaseNotes; translation?: Translation },
+  notes: ReleaseNotes,
+  language: Language,
+): Translation | undefined {
+  const { translation } = before;
+  const translated = translation?.lines ?? translation?.kept;
+  if (
+    before.notes === undefined ||
+    translated === undefined ||
+    !translates(translation, notesKey(before.notes), language)
+  ) {
+    return undefined;
+  }
+  const known = new Map(
+    toTranslate(before.notes).map((line, at) => [line, translated[at]]),
+  );
+  const lines = toTranslate(notes);
+  const kept = checked(
+    notes,
+    lines.map((line) => known.get(line) ?? line),
+  );
+  return kept === null || !lines.some((line) => known.has(line))
+    ? undefined
+    : {
+        of: notesKey(notes),
+        language,
+        kept,
+        due: (translation.at ?? 0) + TRANSLATE_EVERY,
+      };
+}
+
 /** Whether a translation is one of these notes, by notesKey(), into this language. */
 export function translates(
   translation: Translation | undefined,
@@ -250,11 +303,9 @@ export function shownNotes(
   translation: Translation | undefined,
   t: Texts,
 ): NoteLine[] {
-  const words =
-    translates(translation, notesKey(notes), t.language) &&
-    translation.lines !== undefined
-      ? translation.lines
-      : [];
+  const words = translates(translation, notesKey(notes), t.language)
+    ? (translation.lines ?? translation.kept ?? [])
+    : [];
   let at = 0;
   return notes.lines.map((line) => {
     if ("heading" in line) {

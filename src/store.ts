@@ -341,11 +341,36 @@ export interface Alert extends Base {
   noticed?: number;
 }
 
+/** The check that keeps a release from going out: it failed, also when it ran again. */
+export interface Stop {
+  /** The head of the release pull request on which it failed. */
+  sha: string;
+  /** Its runs that failed, which 🔁 Rerun runs again. */
+  runs: number[];
+  /** The address of the attempt that failed first. */
+  url: string;
+  /** The jobs that failed, as many as the message names. */
+  jobs: Job[];
+  /** The first error of the first of them, if one says more than an exit code. */
+  error?: string;
+  /** Somebody wants the release, so this is what stops it; without it, it only waits. */
+  wanted?: true;
+}
+
 /** The release pull request of a repository. */
 export interface Release extends Base {
   kind: "release";
-  /** done: its pull request was closed without a merge. */
+  /**
+   * waits: its checks run once somebody wants it; wanted: it goes out by itself once
+   * they are green; stopped: a check that it needs failed, or it is still open hours
+   * after it was wanted; fixing: 🛠 Start fix gave that check to the control repository;
+   * done: its pull request was closed without a merge.
+   */
   state:
+    | "waits"
+    | "wanted"
+    | "stopped"
+    | "fixing"
     | "ready"
     | "updating"
     | "merging"
@@ -381,6 +406,19 @@ export interface Release extends Base {
    * record from before it.
    */
   formers?: Former[];
+  /** When somebody first wanted it, in milliseconds since 1970, until it is out. */
+  wantedAt?: number;
+  /** The maintainer wanted it with 🚀 Release, so the chat says when it is out. */
+  asked?: true;
+  /**
+   * The pager merges it once its checks are green, since GitHub didn't let the app
+   * turn auto-merge on (src/wanted.ts).
+   */
+  carried?: true;
+  /** The head whose checks the pager had started for a release that it carries. */
+  started?: string;
+  /** What stops it, kept over a new head until it is wanted anew, so that the same failure notifies once. */
+  stopped?: Stop;
 }
 
 /** The topic of an earlier version of a release, done and due to go. */
@@ -610,6 +648,7 @@ const RUNNING: Partial<Record<string, Item["state"]>> = {
   "alarm:fixing": "open",
   "alert:fixing": "open",
   "workflow:fixing": "failing",
+  "release:fixing": "stopped",
 };
 
 /** The state of a thing before the job of the control repository that runs for it, if one runs. */

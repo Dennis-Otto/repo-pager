@@ -34,7 +34,7 @@ Der Worker prüft die Signatur einer Zustellung und liest die Regeln selbst, sod
 | Ein Lauf ist auf einem Pull Request an seinem Head grün, womöglich sein Visual Check | 1 | 1 | 0 | 0 |
 | Ein Lauf eines Pull Requests, der scheiterte | 1 | 0 | 0 | 0 |
 | Ein Lauf eines Tags oder eines Branches ohne Pull Request, der scheiterte oder grün wurde, etwa die Prüfung eines Releases | 1 | 1 | 2 | 0 |
-| Ein Lauf eines Releases, das noch nicht gemergt werden kann | 1 | 1 | 0 | 0 |
+| Ein Lauf eines Releases, das noch nicht gemergt werden kann | 1 | 1 | 1 | 0 |
 | Ein Pull Request des Maintainers oder eines Bots, außer seinem Ende | 1 | 0 | 0 | 0 |
 | Das Ende eines Pull Requests des Maintainers oder eines Bots, das seine Bilder beendet | 1 | 1 | 1 | 0 |
 | Ein Kommentar des Maintainers oder eines Bots zu einem eigenen | 1 | 0 | 0 | 0 |
@@ -43,7 +43,7 @@ Der Worker prüft die Signatur einer Zustellung und liest die Regeln selbst, sod
 
 Ein Lauf kommt als Ende seiner Check-Suite: Dieses Ereignis sendet GitHub einmal pro Lauf, wo *Workflow run* dreimal pro Lauf kommt und *Check run* zweimal für jeden Job, etwa 14 Zustellungen pro Lauf mit fünf Jobs. Der Pager liest den Lauf einer Suite, die etwas bedeuten kann, mit einem Aufruf von GitHub, der nichts von den Limits von Cloudflare kostet.
 
-Ein Fehlschlag, der sich zeigt, nachdem sein Neustart nicht half, schreibt seine Sache und die Verknüpfung seines Themas, zwei Schreibzugriffe, und eine Zeile im Speicher des Durable Objects, der die scheiternden Workflows kennt. Auch der erste Fehlschlag eines Releases und ein Release, das von selbst gemergt wird, warten dort, je zwei Zeilen, ohne ein Schreiben von Workers KV. Gelesen wird auch ein Lauf eines Tags oder eines Branches ohne Pull Request, denn dort läuft ein Workflow eines Releases, etwa die Prüfung eines Releases, das von Hand veröffentlicht wurde; eine Flotte, deren Checks auf Pull Requests laufen, hat davon wenige.
+Ein Fehlschlag, der sich zeigt, nachdem sein Neustart nicht half, schreibt seine Sache und die Verknüpfung seines Themas, zwei Schreibzugriffe, und eine Zeile im Speicher des Durable Objects, der die scheiternden Workflows kennt. Auch der erste Fehlschlag eines Releases, ein Release, das von selbst erscheint, und eines, dessen Checks warten, stehen dort, je zwei Zeilen, ohne ein Schreiben von Workers KV. Gelesen wird auch ein Lauf eines Tags oder eines Branches ohne Pull Request, denn dort läuft ein Workflow eines Releases, etwa die Prüfung eines Releases, das von Hand veröffentlicht wurde; eine Flotte, deren Checks auf Pull Requests laufen, hat davon wenige.
 
 Ohne *Check run* sieht der Pager einen scheiternden Check einer anderen App als GitHub Actions auf `main` nicht mehr, etwa eines externen CI: Die Läufe von GitHub Actions rufen über ihre Check-Suites, die Checks anderer Apps nicht. Hake *Check run* an, wenn dich ein solcher Check rufen soll; es kostet zwei Anfragen an den Worker pro Job jedes Laufs.
 
@@ -97,7 +97,7 @@ Die Themen, die vor 0.11.0 erledigt waren, gehen einmal, mit einem Durchgang des
 | Jeder Lauf, höchstens | Ein Tag, höchstens | Mit dem vollen Tag |
 | --- | --- | --- |
 | 1 Auflistung von 20 Verknüpfungen | 96 Auflistungen | 120 von 1.000 Auflistungen |
-| 40 Lesevorgänge, die Sache jeder Verknüpfung und ihr Eintrag | 3.840 Lesevorgänge | 10.754 von 100.000 Lesevorgängen |
+| 40 Lesevorgänge, die Sache jeder Verknüpfung und ihr Eintrag | 3.840 Lesevorgänge | 11.184 von 100.000 Lesevorgängen |
 | 3 Schreibvorgänge, einer für jede Sache, deren Thema ging | 288 Schreibvorgänge | 316 von 1.000 Schreibvorgängen |
 | 10 Aufrufe von `deleteForumTopic` bei Telegram | 960 Löschungen | kein Limit von Cloudflare |
 | 1 Zeile im Speicher des Durable Objects, wo er steht | 96 Zeilen | 318 von 100.000 Zeilen |

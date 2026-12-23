@@ -13,17 +13,19 @@ import { texts } from "../src/texts.ts";
 import {
   checked,
   heading,
+  keptOver,
   links,
   MAX_TRANSLATED_LINE,
   notesKey,
   shownNotes,
+  TRANSLATE_EVERY,
+  type Translation,
   toTranslate,
 } from "../src/translations.ts";
 import {
   base,
   json,
   REPO,
-  START,
   type World,
   withControl,
   withTopics,
@@ -113,7 +115,7 @@ async function pager(language: "en" | "de" = "de"): Promise<World> {
 
 async function send(w: World, value: unknown) {
   const body = JSON.stringify(value);
-  const stamp = String(START / 1000);
+  const stamp = String(w.clock.now / 1000);
   const response = await handleControl(
     w.context,
     new Request("https://pager.example/control", {
@@ -262,6 +264,77 @@ describe("the lines of a translation", () => {
     ).toBeNull();
   });
 
+  it("keep the lines that the notes before them had, in the same language", () => {
+    const notes = (...items: string[]): ReleaseNotes => ({
+      lines: items.map((item) => ({ item })),
+      more: 0,
+      breaking: false,
+    });
+    const before = notes("deps: one", "two");
+    const translation: Translation = {
+      of: notesKey(before),
+      language: "de",
+      lines: ["eins", "zwei"],
+    };
+    const now = notes("two", "three", "ci: one");
+    const kept = keptOver({ notes: before, translation }, now, "de");
+    expect(kept).toEqual({
+      of: notesKey(now),
+      language: "de",
+      kept: ["zwei", "three", "eins"],
+      due: TRANSLATE_EVERY,
+    });
+    expect(shownNotes(now, kept, de)).toEqual([
+      { item: "zwei" },
+      { item: "three" },
+      { item: "ci: eins" },
+    ]);
+    // What was kept once is kept again, and counts from when it was asked for.
+    expect(
+      keptOver(
+        { notes: now, translation: { ...(kept as Translation), at: 5 } },
+        notes("two"),
+        "de",
+      ),
+    ).toMatchObject({ kept: ["zwei"], due: 5 + TRANSLATE_EVERY });
+    for (const [each, language] of [
+      [{ notes: before }, "de"],
+      [{ translation }, "de"],
+      [{ notes: before, translation }, "en"],
+      [{ notes: now, translation }, "de"],
+      [
+        {
+          notes: before,
+          translation: { of: notesKey(before), language: "de" },
+        },
+        "de",
+      ],
+    ] as const) {
+      expect(keptOver(each as object, now, language)).toBeUndefined();
+    }
+    expect(
+      keptOver({ notes: before, translation }, notes("four"), "de"),
+    ).toBeUndefined();
+    // As long as a message has room for them.
+    const long = notes(
+      ...Array.from({ length: 6 }, (_, index) => `item ${index}`),
+    );
+    expect(
+      keptOver(
+        {
+          notes: long,
+          translation: {
+            of: notesKey(long),
+            language: "de",
+            lines: long.lines.map(() => "y".repeat(MAX_TRANSLATED_LINE)),
+          },
+        },
+        long,
+        "de",
+      ),
+    ).toBeUndefined();
+  });
+
   it("show in English what has no translation of these notes, with the headings of the catalog", () => {
     const notes: ReleaseNotes = {
       lines: [{ heading: "Features" }, { item: "deps: one" }, { text: "two" }],
@@ -370,6 +443,64 @@ describe("a release in a German pager", () => {
     ]);
   });
 
+  it("keeps what was translated while a release waits and grows, and asks for the rest once in three hours", async () => {
+    const w = await pager();
+    w.net.on("GET", /\/git\/commits\/\w+$/, () =>
+      json({ message: "chore: write the changelog\n\nLater. [skip ci]" }),
+    );
+    const grows = (sha: string, ...more: string[]) =>
+      w.net.on("GET", PULL, () =>
+        json(
+          pull({
+            mergeable_state: "blocked",
+            body: BODY.replace(
+              /(### Bug [Ff]ixes\n\n)/,
+              `$1${more.map((line) => `* ${line}\n`).join("")}`,
+            ),
+            head: { ref: "release-please--branches--main", sha },
+          }),
+        ),
+      );
+    grows("abc");
+    await apply(w.context, { ...check, waited: true } as Signal);
+    expect(asked(w)).toHaveLength(1);
+    const [{ item: id, of }] = asked(w).map(
+      ({ body }) => body.client_payload,
+    ) as [{ item: string; of: string }];
+    await send(w, { type: "translation", item: id, of, lines: GERMAN });
+    const text = () =>
+      String(w.net.telegram("editMessageText").at(-1)?.body.text);
+
+    grows("def", "a new line");
+    await apply(w.context, check);
+    expect(text()).toContain("die wöchentliche Auffrischung");
+    expect(text()).toContain("• a new line");
+    expect(asked(w)).toHaveLength(1);
+
+    w.clock.now += TRANSLATE_EVERY;
+    grows("ghi", "a new line", "and another");
+    await apply(w.context, check);
+    expect(text()).toContain("die wöchentliche Auffrischung");
+    expect(asked(w)).toHaveLength(2);
+    const second = asked(w)[1]?.body.client_payload;
+    const lines = [
+      ...GERMAN.slice(0, 2),
+      "eine neue Zeile",
+      "und noch eine",
+      ...GERMAN.slice(2),
+    ];
+    await send(w, { type: "translation", item: id, of: second.of, lines });
+    expect(text()).toContain("• und noch eine");
+    expect(
+      ((await w.context.store.get(id)) as Release).translation,
+    ).toStrictEqual({
+      of: second.of,
+      language: "de",
+      lines,
+      at: w.clock.now,
+    });
+  });
+
   it("asks nothing for notes without items, or without notes", async () => {
     const w = await pager();
     w.net.on("GET", PULL, () =>
@@ -445,7 +576,7 @@ describe("a release in a German pager", () => {
     expect(
       ((await w.context.store.get(await itemId(keys.release(REPO)))) as Release)
         .translation,
-    ).toEqual({ of: notesKey(NOTES), language: "de" });
+    ).toMatchObject({ of: notesKey(NOTES), language: "de" });
     // And no more once it went.
     expect(await apply(w.context, check)).toBe("#30 shown already");
     expect(asked(w)).toHaveLength(2);
@@ -524,6 +655,15 @@ describe("the answer with a translation", () => {
     expect(w.net.telegram("editMessageText")).toHaveLength(0);
   });
 
+  it("completes a record from before the pager kept when it asked", async () => {
+    const w = await pager();
+    await w.context.store.put(release);
+    expect((await send(w, answer)).status).toBe(200);
+    expect(
+      ((await w.context.store.get(release.id)) as Release).translation,
+    ).toStrictEqual({ of: notesKey(NOTES), language: "de", lines: GERMAN });
+  });
+
   it("changes nothing when it doesn't fit the notes", async () => {
     const w = await pager();
     await w.context.store.put(release);
@@ -533,6 +673,6 @@ describe("the answer with a translation", () => {
     });
     expect(
       ((await w.context.store.get(release.id)) as Release).translation,
-    ).toEqual({ of: notesKey(NOTES), language: "de" });
+    ).toMatchObject({ of: notesKey(NOTES), language: "de" });
   });
 });

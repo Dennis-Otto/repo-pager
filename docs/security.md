@@ -31,6 +31,8 @@ Releases up to 0.7.0 were built while the repository was called `dennis-otto-pag
 | An issue, a comment or a log steers Claude | Claude reads them as data, with tools that only read, behind a firewall; both sides check its answer against the allowlist, and only a press acts |
 | Someone else installs the GitHub App, once the maintainer made it public to watch an organization | The app holds no secret, and the Worker ends each event of a repository of anyone but `MAINTAINER_LOGIN` and `OWNERS` at once, without a message or a record |
 | A forged answer of the control repository | The Worker takes only a body signed with `CONTROL_SECRET` within five minutes; a proposal gets a button only while its thing offers the action |
+| A comment on a public release pull request keeps the pager quiet about the release | Only the comment of a bot counts, and the release shows after two days all the same |
+| A press releases another version than its message showed | The button names the version, and the pager reads the pull request again first |
 | Someone else asks a question in the maintainer's name, or an answer runs | The private control repository forwards only the events of its owner; an option is a label and an answer a file that the agent reads, and neither acts on GitHub |
 | A private vulnerability report leaks through the chat before its advisory is published | The pager keeps only its id, severity and day: its summary and description reach no message, record, log, answer to GitHub or the control repository |
 | A secret that secret scanning found reaches the chat | It is named by its kind and its file, from the places of the alert, which carry no secret; the pager never reads the alert itself |

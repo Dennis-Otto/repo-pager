@@ -67,9 +67,9 @@ The end of a run of GitHub Actions comes as the end of its check suite, `check_s
 - **`repository_advisory` published**
     - *Counts when:* It is a report that the pager shows
     - *Becomes:* The same message: *✅ Published*
-- **`check_suite` completed on a branch of release-please, or its `pull_request` edited or auto_merge_disabled**
-    - *Counts when:* GitHub calls the pull request clean: open, of the repository itself, no draft, into the default branch, every required check green and up to date; and auto-merge is off, since GitHub merges it by itself otherwise ([below](#what-notifies-and-what-waits))
-    - *Becomes:* The release message with its notes and 🔀 **Merge**; new notes at the same head edit it in place
+- **`check_suite` completed on a branch of release-please, or its `pull_request` edited, auto_merge_enabled or auto_merge_disabled**
+    - *Counts when:* The pull request is a release: open, of the repository itself, no draft, into the default branch; and GitHub calls it clean, with every required check green and up to date, or its checks run only once it is wanted ([below](#how-a-release-goes-out))
+    - *Becomes:* The release message with its notes and 🔀 **Merge**, or 🚀 **Release** while its checks wait; new notes edit it in place. One with auto-merge on says nothing, since GitHub merges it by itself ([below](#what-notifies-and-what-waits)), unless a check that it needs fails: *⛔ Release 1.2.3 is stopped*
 - **`pull_request` synchronize, closed and merged or not; `release` published**
     - *Counts when:* It is the release that the message shows
     - *Becomes:* The same message: *updated*, *merged*, *✅ published*, or, closed without a merge, *✅ Done* without 🔀 Merge; once it is open and green again, or a new one is, a new message comes
@@ -113,7 +113,8 @@ A pager that speaks another language than English shows them in its own, as [the
 
 A message is worth its notification when something is left for you to do once you read it. So the pager gives what mostly ends by itself a moment, and tells of one cause once ([decision 0362](decisions/0362-only-what-waits-for-the-maintainer-notifies.md)):
 
-- **A release that merges by itself says nothing.** GitHub merges a pull request with auto-merge on within seconds of its last check, so its message would offer 🔀 Merge for something that is over. When it is still open half an hour later, the message comes after all, with the note that auto-merge is on; and it comes at once when auto-merge is turned off.
+- **A release that merges by itself says nothing.** GitHub merges a pull request with auto-merge on within seconds of its last check, so its message would offer 🔀 Merge for something that is over. When it is still open half an hour later, the message comes after all, with the note that auto-merge is on; and it comes at once when auto-merge is turned off. Neither does one that the release bot of the blueprint releases by itself in its daily run: where it says so in its pull request, or a release of nothing but updates of dependencies. Such a release shows when it is still open two days later.
+- **A release whose checks wait gets half an hour,** in which it may be wanted on GitHub already. Then its message comes once, and grows in place with each merge ([below](#how-a-release-goes-out)).
 - **A release that fails waits for its rerun,** as the failure of any other workflow does: ten minutes for one to start, and as long as it runs. A rerun that failed too pages at once.
 - **A failure waits for a newer run of its workflow** that is queued or runs already, such as that of the push with the fix, for an hour after it failed first at most.
 - **A workflow that comes and goes gets an hour.** When it was green less than twelve hours before, you saw its last failure today: the next one is news only if it stays.
@@ -123,6 +124,27 @@ A message is worth its notification when something is left for you to do once yo
 
 Nothing is lost: what came quietly is in its topic, and [/open](#open-in-the-chat) lists whatever still waits.
 
+## How a release goes out
+
+A release bot may run the checks of its pull request with every push, or, as that of the blueprint does since [its decision 1472](https://github.com/Dennis-Otto/repo-blueprint/blob/main/docs/decisions/1472-the-checks-run-once-for-a-release-and-once-for-a-merge.md), only once somebody wants the release: until then its last commit ends with `[skip ci]`, the required checks are missing, and nothing can merge it. The pager reads that commit, so it takes missing checks neither for green nor for a failure ([decision 0366](decisions/0366-a-release-whose-checks-wait-goes-out-with-one-press.md)). In any other repository, a release shows once it is green, with 🔀 **Merge**.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/diagrams/how-a-release-goes-out.dark.svg">
+  <img src="images/diagrams/how-a-release-goes-out.svg" alt="How a release goes out: A merge into main gives the release pull request another head, whose last commit starts no check, since the release bot of the blueprint runs them once, before the release merges. When the bot releases by itself, once a day or for updates of dependencies alone, the pager says nothing. Otherwise its message comes after half an hour, once, with what is in the release and the button Release, and each further merge edits it in place. A press turns auto-merge on; where GitHub refuses that to the app, the pager starts the checks in the maintainer's name and merges itself. The checks run. Green, the release goes out, and a quiet line says so. When a check that it needs fails, also in its rerun, the message notifies, with what broke and with Rerun and Start fix.">
+</picture>
+
+- **It waits:** its message says what is in it and offers 🚀 **Release**. It notifies once; every merge that joins the release edits it, also when that makes another version of it. The daily run of the release bot may run its checks as well, and then it is green and offers 🔀 **Merge**.
+- **🚀 Release** turns GitHub's auto-merge on, as the app and with the permissions that it has. The release bot then runs the checks, GitHub merges once they are green, and what is merged into `main` until then goes along. The message says *🚀 On its way*, and `/open` no longer lists it.
+- **Where GitHub refuses that to the app,** whose permission *Pull requests* only reads, or where the repository doesn't allow auto-merge, the pager carries the release itself: it starts the workflow *Release* in your name with `GITHUB_USER_TOKEN`, whose run brings the checks, again for each head that a merge into `main` makes, and merges the head that is green. Without the token, the button says that you turn auto-merge on in the pull request.
+- **✋ Hold back** takes it back while it is on its way: auto-merge goes off, or the pager lets go of it, and it waits again.
+- **Out:** the message says *✅ Published*, and a line below it, *🎉 Release 1.2.3 is out*, comes quietly when you pressed 🚀 Release.
+- **Stopped:** when a check that the rules of `main` require fails, and its rerun too, the message becomes *⛔ Release 1.2.3 is stopped* with the job, its step and its first error, and notifies, also for a release with auto-merge that the chat didn't show. 🔁 **Rerun** runs the check again, and 🛠 **Start fix** gives it to Claude. The same failure on the next head only edits the message. A release that is still open six hours after it was wanted, one that GitHub leaves open though it is green, and one whose pull request was closed say so as well.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-wanted-en.dark.png">
+  <img src="images/screenshots/chat-wanted-en.png" alt="The release 1.7.0 of Dennis-Otto/paperless-sync in its topic: its notes under Features, that its checks wait until you want it out, and the buttons Release, Later and Ignore. After Release, the same message says that it is on its way and goes out by itself once its checks are green, with the button Hold back, and twelve minutes later a line says that the release 1.7.0 is out">
+</picture>
+
 ## The notes of a release in your language
 
 The repositories write their changelogs in English, and GitHub keeps them so. A pager in German shows the notes of a release in German all the same ([decision 0020](decisions/0020-the-notes-of-a-release-come-in-the-language-of-the-pager.md)):
@@ -130,7 +152,7 @@ The repositories write their changelogs in English, and GitHub keeps them so. A 
 - **The headings at once,** from the catalog of the pager: the kinds of change of release-please, of the blueprint and of Keep a Changelog, such as *Neue Funktionen* for *Features*, *Fehlerbehebungen* for *Bug fixes* or *Bug Fixes*, and *⚠ Inkompatible Änderungen* for *⚠ BREAKING CHANGES*. A heading that names no kind of change stays as it is.
 - **The items a minute later,** from the control repository: once the message went out in English, the pager sends `pager-translate` with the words of each item and text, without its scope, such as `deps:`, which stays as it is, and the control repository's Claude translates them with the maintainer's subscription, never with an API key. Its answer edits the message in place, which notifies no one.
 - **Checked, line by line:** a translated line that lost a reference, such as #791, or a name of code, such as `anchore/syft`, `v1.56.0`, `node_modules` or `.github`, that adds a link that its English line doesn't have, such as a URL, a host such as `example.com`, an address of e-mail, a mention such as `@a_bot` or a command such as `/start`, which Telegram would link by itself, that says nothing or is longer than 450 characters keeps its English; an answer with another number of lines, or longer than 2400 characters in all, changes nothing.
-- **Once per notes:** the record of the release keeps the translation, so a later change of its message, such as *merged* or a new head with the same notes, asks nothing again. Notes that change, such as by an edit of the pull request, ask anew, and so does a pager that speaks another language since; until its answer comes, it shows the English. An ask that failed, such as on a broken network, goes again with the event that GitHub delivers again, or with the next check of the release.
+- **Once per notes:** the record of the release keeps the translation, so a later change of its message, such as *merged* or a new head with the same notes, asks nothing again. Notes that change, such as by an edit of the pull request, ask anew, and so does a pager that speaks another language since; until its answer comes, it shows the English. While a release waits or is on its way, each merge changes its notes: the lines that it had stay translated, new ones show in English, and the pager asks for them once in three hours, or when the release is ready to merge. An ask that failed, such as on a broken network, goes again with the event that GitHub delivers again, or with the next check of the release.
 - **English when it doesn't come:** a control repository that doesn't answer, or one without the job for `pager-translate`, leaves the English, and so does a pager in English, which asks for nothing.
 
 <picture>
@@ -162,6 +184,10 @@ The repositories write their changelogs in English, and GitHub keeps them so. A 
 - **Workflow**, *failing*: 🔁 Rerun, 🛠 Start fix, ✖ Ignore
 - **Workflow**, *rerunning, fixing*: ✖ Ignore
 - **Release**, *ready*: 🔀 Merge, ⏰ Later, ✖ Ignore
+- **Release**, *waits*: 🚀 Release, ⏰ Later, ✖ Ignore
+- **Release**, *wanted*: ✋ Hold back
+- **Release**, *stopped*: 🔁 Rerun, 🛠 Start fix, ⏰ Later, ✖ Ignore; without a check that failed: ✋ Hold back, ⏰ Later, ✖ Ignore
+- **Release**, *fixing*: ⏰ Later, ✖ Ignore
 - **Pictures**, *open*: ✖ Ignore
 - **Reminder**, *open*: ✅ Renewed, ⏰ Later
 - **Question of an agent**, *open*: One button per option (no ⏰ Later, no ✖ Ignore)
@@ -174,6 +200,7 @@ A thing that ⏰ Later put aside offers two more buttons until it comes back, �
 A new comment of someone else opens a contribution that was *sent* or *done* again: an issue or a pull request with the buttons of *new*, a discussion with its draft at once (*drafting*). Claude can't fix two kinds of entries of an alarm: an event of GitHub that fails and the upload of the social preview.
 
 - **🔀 Merge** asks GitHub for the pull request again and squash-merges it only at the head that the message showed, while it is still clean; a changed release goes back to waiting for its checks. While GitHub works out whether it can merge, the press waits a few seconds and asks again, and one that can't merge says why: a check that isn't green, a branch that is behind, or a conflict.
+- **🚀 Release** and **✋ Hold back** let a release go whose checks wait, and take it back ([above](#how-a-release-goes-out)). The button names the version that its message showed, so an old one never releases another. A second press, and one after somebody else merged it, change nothing and say what became of the release.
 - **✅ Send** posts the draft whose version its button carries, exactly as the message showed it, in the maintainer's name, and in a discussion as the app; an older button of the same thing refuses. **✏️ Edit** asks for the new text in reply to its prompt, and shows it as the next draft, which is the maintainer's own from then on: no draft of the control repository replaces it, not even that of a job which still runs.
     - Each prompt waits a day for its answer, apart from the others, so prompts of several drafts, or two of one draft, can wait at once, and a reply to any of them becomes the draft of its own thing, never a question to the control repository.
 - **❤️ React** puts a ❤️ on the comment that the message shows, in your name, or in a discussion as the app, as ✅ Send posts. It is all the answer that thanks need, so the thing is done with it ([decision 0359](decisions/0359-a-comment-waits-whatever-becomes-of-its-question.md)). Its button names the comment, so a ❤️ never lands on a newer one that the message didn't show.
@@ -745,7 +772,7 @@ Two things tell the maintainer before that: the reminders of the tokens that exp
     - It comes once per token and day, so a renewed token with a new day reminds again three weeks before that day, and once more on the day itself, as a new message that notifies and says that the token has expired: whether the first is still open, put aside by ⏰ Later, or closed by ✅ Renewed while the day stayed the same.
     - A token without a day, or a header that the pager can't read, reminds of nothing.
 - **Once a day,** by the day in UTC, the schedule asks GitHub about `GITHUB_USER_TOKEN` with `GET /rate_limit`, which counts against no limit of the API, and reads the header of its answer: a fine-grained token expires after 30 days unless its maintainer chose another day. A new token is asked about at once, which the pager tells by a short hash of it in the storage of the Durable Object; the token itself is kept nowhere but in the secrets of Cloudflare. When GitHub fails to answer, the log says so and the next run asks again.
-- **A token that GitHub refuses** with `401`, because it expired or was revoked, gets a reminder of its own, once until GitHub takes it again, which closes it. It takes the place of the reminder of the token's day, if that is still open. ✅ Send and 🤖 Assistant again then answer *GitHub refuses GITHUB_USER_TOKEN: it expired or was revoked*, instead of a bare refusal.
+- **A token that GitHub refuses** with `401`, because it expired or was revoked, gets a reminder of its own, once until GitHub takes it again, which closes it. It takes the place of the reminder of the token's day, if that is still open. ✅ Send, 🤖 Assistant again and a 🚀 Release that the pager carries then answer *GitHub refuses GITHUB_USER_TOKEN: it expired or was revoked*, instead of a bare refusal.
 
 ### What the GitHub App lacks
 

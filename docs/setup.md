@@ -166,7 +166,7 @@ Each secret goes to Cloudflare with `npx wrangler secret put NAME`, which asks f
 | `TELEGRAM_CHAT_ID` | Your chat id, from step 1: the only chat that the pager serves |
 | `TELEGRAM_WEBHOOK_SECRET` | A random text that Telegram sends with every update, made below |
 | `CONTROL_SECRET` | A random text with which the control repository signs its answers, made below |
-| `GITHUB_USER_TOKEN` | Your fine-grained token, for the two things in your name, made below |
+| `GITHUB_USER_TOKEN` | Your fine-grained token, for the three things in your name, made below |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET` | The GitHub App: step 4 sets them |
 
 The two random secrets, each kept in a variable of the shell for the steps that need it again:
@@ -183,19 +183,19 @@ printf %s "$CONTROL_SECRET" | gh secret set PAGER_CONTROL_SECRET -R "${CONTROL:?
 
 The lines of a random secret make it anew and set it, in the Worker and, for `CONTROL_SECRET`, in the control repository too: for a secret that a new shell has forgotten, run them again, and then the step that needs it.
 
-**`GITHUB_USER_TOKEN`** acts in your name for two buttons only: ✅ **Send**, which posts a reply that you approved on an issue or a pull request, and 🤖 **Assistant again**, which starts the issue assistant past its rule of one comment; the issue assistant asks GitHub for the role of the person who started it, and an app has none. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for your account and your repositories, with these permissions and no others:
+**`GITHUB_USER_TOKEN`** acts in your name for three buttons only: ✅ **Send**, which posts a reply that you approved on an issue or a pull request, 🤖 **Assistant again**, which starts the issue assistant past its rule of one comment, and 🚀 **Release**, which starts the workflow *Release* where GitHub refuses auto-merge to the app; the issue assistant and the release bot ask GitHub who started them, and an app is no person. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for your account and your repositories, with these permissions and no others:
 
 | Permission | Access | For |
 | --- | --- | --- |
 | Issues | Read and write | ✅ Send on an issue |
 | Pull requests | Read and write | ✅ Send on a pull request |
-| Actions | Read and write | 🤖 Assistant again |
+| Actions | Read and write | 🤖 Assistant again, 🚀 Release |
 
 ```sh
 npx wrangler secret put GITHUB_USER_TOKEN
 ```
 
-Without it, the pager works as well, and those two buttons say what is missing. A fine-grained token expires, after 30 days unless you choose another day: the pager reads its day from GitHub once a day and reminds you three weeks before, as [Later on](#later-on) says.
+Without it, the pager works as well, and those buttons say what is missing. A fine-grained token expires, after 30 days unless you choose another day: the pager reads its day from GitHub once a day and reminds you three weeks before, as [Later on](#later-on) says.
 
 ## 4. The GitHub App
 
@@ -220,7 +220,7 @@ The app is private, so only the account that owns it can install it: yours, or t
 - **Actions** (Read and write): A workflow that fails on `main`, and the jobs that failed in it; 🔁 Rerun, which reads a run that failed and runs its failed jobs again; the pictures of a visual check
 - **Checks** (Read): The end of each run of a workflow, as the end of its check suite, and the error of one that failed; a release whose checks finished; with the event *Check run*, which only you tick, a required check of another app than GitHub Actions that fails on `main`
 - **Code scanning alerts** (Read): An alert of severity high or critical
-- **Contents** (Read and write): 🔀 Merge of a release; the events to the control repository; whether a release is still a draft after a failed release, which GitHub lists only to a token that may write the contents
+- **Contents** (Read and write): 🔀 Merge of a release, and its auto-merge with 🚀 Release where GitHub takes that from the app; the last commit of a release pull request, which says whether its checks wait; the events to the control repository; whether a release is still a draft after a failed release, which GitHub lists only to a token that may write the contents
 - **Discussions** (Read and write): A new discussion or a comment on one; ✅ Send of a reply in a discussion, as the app
 - **Issues** (Read): A new issue, a comment on one or on a pull request, a reopen, and its end; a `bot-failure` issue
 - **Metadata** (Read): Required by GitHub; the required checks of `main`
@@ -242,6 +242,8 @@ The pager works in any repository where its app is installed, but a few of its m
     - *Needs:* The features of GitHub that find them: code scanning, secret scanning and private vulnerability reporting, turned on in the settings of the repository
 - The release message with 🔀 **Merge**
     - *Needs:* [release-please](https://github.com/googleapis/release-please), whose release pull request comes from a branch `release-please--…` of the repository itself, with a title such as `chore: release 1.2.3`
+- A release whose checks run once it is wanted, with 🚀 **Release**
+    - *Needs:* The release bot of the blueprint from its release after 1.35.0, whose last commit ends with `[skip ci]` until then; with any other, the release shows once it is green
 - A release that fails, as an entry of the alarm
     - *Needs:* The release workflows of the blueprint, `.github/workflows/release.yml` and `verify-release.yml`, with the build `build-release.yml`, which fails as the run of `release.yml` that calls it; a release workflow of another name pages only when it fails on `main`
 - The pictures of a pull request that changes how something looks

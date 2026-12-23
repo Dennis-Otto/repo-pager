@@ -33,7 +33,7 @@ Er schreibt nie, um zu sagen, dass alles gut ist. [Was zählt][what counts] hat 
 
 ## Was du mit einem Knopf tust
 
-- 🔀 **Mergen** veröffentlicht ein grünes Release, und 🔁 **Neu starten** startet die gescheiterten Jobs noch einmal.
+- 🚀 **Veröffentlichen** lässt ein Release von selbst erscheinen, sobald seine Checks grün sind, 🔀 **Mergen** veröffentlicht ein grünes, und 🔁 **Neu starten** startet die gescheiterten Jobs noch einmal.
 - ✍️ **Antwort entwerfen** lässt Claude eine in deiner Stimme schreiben. ✅ **Senden** postet sie genau so, wie sie dasteht, und ✏️ **Bearbeiten** macht sie vorher zu deiner.
 - 🛠 **Fix starten** lässt Claude die Logs lesen und einen Pull Request mit dem Fix eröffnen.
 - ⏰ **Später** bringt die Nachricht nach vier Stunden, morgen früh oder in einer Woche zurück, ✖ **Ignorieren** schließt sie, und ↩️ **Zurückholen** öffnet sie wieder.
@@ -107,7 +107,7 @@ npm run dev
 
 - **Nur du:** Der Worker bedient einen Chat und dessen einen Nutzer. Jede Anfrage beweist zuerst, woher sie kommt, mit dem geheimen Header von Telegram oder der Signatur von GitHub oder des Steuer-Repositorys.
 - **Knöpfe statt Befehle:** Ein Knopf führt eine Aktion einer festen Liste aus, und nur, solange seine Sache sie noch anbietet. Was ein Issue sagt, sind Daten: Es wird angezeigt, maskiert, und nie ausgeführt.
-- **Geringste Rechte:** Jedes Token der GitHub-App gilt für ein Repository und die Rechte eines Aufrufs. Nur zwei Knöpfe handeln in deinem Namen, mit einem Token von dir: ✅ **Senden** bei einem Issue oder Pull Request und 🤖 **Assistent nochmal**.
+- **Geringste Rechte:** Jedes Token der GitHub-App gilt für ein Repository und die Rechte eines Aufrufs. Nur drei Knöpfe handeln in deinem Namen, mit einem Token von dir: ✅ **Senden** bei einem Issue oder Pull Request, 🤖 **Assistent nochmal** und 🚀 **Veröffentlichen**, wo GitHub der App den Auto-Merge verweigert.
 - **Kein Geheimnis im Repository oder in den Logs:** Die Geheimnisse liegen in Cloudflare, und das Steuer-Repository hält seine eigenen.
 - **Telegram kann den Chat lesen,** wie jeden Chat mit einem Bot: Titel von Issues, den Anfang ihrer Texte und Antwortentwürfe. Claude läuft nur im **privaten** Steuer-Repository, weil die Logs von Actions in einem öffentlichen öffentlich sind.
 
