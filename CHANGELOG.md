@@ -7,6 +7,29 @@ requests when there is none.
 
 ## Unreleased
 
+## [0.17.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.16.0...v0.17.0) (2026-12-23)
+
+### Features
+
+- **Your phone rings for what waits for you, and for nothing that ends by itself.** A replay of two busy weeks of ten repositories brings half as many notifications as before, and none of those from people is missing:
+  - A release with auto-merge on says nothing any more: GitHub merges it in the moment in which its checks pass. If it is still open half an hour later, its message comes, and says so.
+  - A release that fails waits for its rerun, as every other workflow does, and any failure waits while a newer run of its workflow is on its way.
+  - A workflow that was green a few hours ago gets an hour before it rings again.
+  - The same workflow in several repositories, or several workflows of one push, ring once. The others come quietly, with their own buttons, and name the first.
+  - The pictures of your own pull request that merges by itself come quietly, and so does a second comment on a discussion within ten minutes.
+- **A failing workflow says what broke:** the step, the first error that says more than an exit code, and the change after which it failed. More often than not, that is all that you would have opened the log for.
+- **🛠 Start fix** is there for every failing workflow now, beside 🔁 Rerun. It needs no change in your control repository.
+- **Ask about a contribution from anywhere in the chat:** *what can I answer in paperless-sync#724?* in General, or the address of its page, is about that thing now, as in its own topic, and brings the reply as a draft with ✅ **Send**. A reply to a message that names one works as well. Your control repository needs nothing new.
+- **What waits for long comes back once a week,** if you want it: set `WAITING_DAYS` in `wrangler.jsonc`, such as `7`, and one message each Monday morning lists what has waited for you for longer than that. Empty, as it comes, nothing changes.
+- **🗑 Delete topic** is there in a topic that a thing left as well, *↪️ Moved*, which only went by hand before.
+
+### Bug fixes
+
+- **The daily health check notices that you blocked the bot:** Telegram still takes its token then, so the check passed while no message could reach you.
+- **The notes of a release can no longer be translated twice:** a second write of a record within a second, which Cloudflare refuses, waits for its second. The event failed before and came again, and with it a second run of Claude for the same notes.
+- **A press that waited too long for its answer** tells you why it did nothing, in a message, and takes its button away all the same.
+- **A German line of the notes with a link before a comma** stays German.
+
 ## [0.16.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.15.0...v0.16.0) (2026-12-23)
 
 ### Features
