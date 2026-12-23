@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { press } from "../src/actions.ts";
 import { allowed, headTag } from "../src/buttons.ts";
 import { MAX_EXCERPT, NOTES_MARK } from "../src/content.ts";
-import { LATE } from "../src/contributions.ts";
+import { askForDraft, LATE } from "../src/contributions.ts";
 import { apply, QUIET, show } from "../src/pager.ts";
 import { runSchedule } from "../src/schedule.ts";
 import type { Signal } from "../src/signals.ts";
@@ -340,6 +340,34 @@ describe("discussions", () => {
       messageId: 102,
       discussion: { comment: "DC_8" },
     });
+  });
+
+  it("whose event comes late show only while they wait for an answer", async () => {
+    const late: Signal = { ...opened, time: START - LATE - 1 } as Signal;
+    const answers = (w: World, answer: object) =>
+      w.net.on("POST", "/graphql", () => json(answer));
+    const open = await chat();
+    answers(open, { data: { node: { closed: false, isAnswered: false } } });
+    expect(await apply(open.context, late)).toBe("discussion shown");
+    expect(open.net.github("/graphql")[0]?.body.variables).toEqual({
+      discussion: "D_1",
+    });
+    for (const answer of [
+      { data: { node: { closed: true, isAnswered: null } } },
+      { data: { node: { closed: false, isAnswered: true } } },
+      { data: { node: null }, errors: [{ type: "NOT_FOUND" }] },
+    ]) {
+      const w = await chat();
+      answers(w, answer);
+      expect(await apply(w.context, late)).toBe("discussion closed since");
+      expect(await thing(w)).toBeNull();
+      expect(w.net.telegram("sendMessage")).toEqual([]);
+    }
+    // A comment waits, however late it comes, and one in time asks GitHub nothing.
+    const w = await chat();
+    await apply(w.context, { ...commented, time: START - LATE - 1 } as Signal);
+    expect(await thing(w)).toMatchObject({ discussion: { comment: "DC_7" } });
+    expect(w.net.github("/graphql")).toEqual([]);
   });
 
   it("wait with the draft of a new comment while the draft of an older one is written", async () => {
@@ -1242,6 +1270,21 @@ describe("comments on issues and pull requests", () => {
       "contribution edited",
     );
     expect(await thing(w)).toMatchObject({ title: "Crash", excerpt: "Me too" });
+    // The comment itself was edited, and an older one, which the message doesn't quote.
+    const { comment } = await thing(w);
+    expect(
+      await apply(w.context, {
+        ...changed("Crash", "Me too, with 1.6.2"),
+        of: `issueComment:${comment?.id}`,
+      } as Signal),
+    ).toBe("contribution edited");
+    expect(
+      await apply(w.context, {
+        ...changed("Crash", "Another one"),
+        of: "issueComment:1",
+      } as Signal),
+    ).toBe("contribution unchanged");
+    expect(await thing(w)).toMatchObject({ excerpt: "Me too, with 1.6.2" });
     // One that is done, ignored or unknown stays as it is.
     for (const state of ["done", "ignored"] as const) {
       await w.context.store.put({ ...(await thing(w)), state });
@@ -1469,6 +1512,31 @@ describe("reviews and what else someone does to a pull request or an issue", () 
     );
   });
 
+  it("keep the thread of a comment in the code, and tell the draft that the reply goes there", async () => {
+    const w = await shown();
+    await apply(w.context, { ...remark(5, "reviewComment"), thread: 3 });
+    expect((await thing(w)).comment).toEqual({
+      id: 5,
+      kind: "reviewComment",
+      thread: 3,
+      noticed: START,
+    });
+    await askForDraft(w.context, await thing(w));
+    const [asked] = w.net.github("/control/dispatches");
+    expect(asked?.body.client_payload).toMatchObject({
+      reviewComment: 5,
+      inThread: true,
+    });
+    // GitHub takes ten fields at most.
+    expect(Object.keys(asked?.body.client_payload).length).toBeLessThan(11);
+    // A review has no thread.
+    await apply(w.context, remark(8, "review"));
+    await askForDraft(w.context, await thing(w));
+    expect(
+      w.net.github("/control/dispatches")[1]?.body.client_payload,
+    ).not.toHaveProperty("inThread");
+  });
+
   it("compare the ids of comments only within their kind", async () => {
     const w = await shown();
     await apply(w.context, remark(99));
@@ -1539,6 +1607,7 @@ describe("reviews and what else someone does to a pull request or an issue", () 
         number: 12,
         pull: true,
         [kind]: 7,
+        ...(kind === "review" ? {} : { inThread: true }),
         language: "en",
       });
     }

@@ -80,6 +80,11 @@ const THREAD = `query($comment: ID!) {
   node(id: $comment) { ... on DiscussionComment { replyTo { id } } }
 }`;
 
+/** Whether a discussion was closed or answered. */
+const DISCUSSION = `query($discussion: ID!) {
+  node(id: $discussion) { ... on Discussion { closed isAnswered } }
+}`;
+
 /** A comment on a discussion, or a reply in the thread of one of its comments. */
 const REPLY = `mutation($discussion: ID!, $replyTo: ID, $body: String!) {
   addDiscussionComment(input: {discussionId: $discussion, replyToId: $replyTo, body: $body}) {
@@ -1143,6 +1148,54 @@ export class GitHub {
       }),
     );
     return answer.html_url;
+  }
+
+  /**
+   * Post the reply to a contribution in the maintainer's name: into the thread of the
+   * comment in the code that it answers, where whoever wrote it looks for the answer, or
+   * else as a comment of its own. Returns whether it went into a thread. A thread that
+   * takes no reply, such as one whose comment is gone, or a token that may write issues
+   * alone, leaves the approved reply for the conversation, rather than losing it.
+   */
+  async answer(
+    {
+      repo,
+      number,
+      comment,
+    }: Pick<Contribution, "repo" | "number" | "comment">,
+    body: string,
+  ): Promise<boolean> {
+    if (comment?.kind === "reviewComment") {
+      // GitHub nests one level only, so a reply names the first comment of its thread.
+      const first = comment.thread ?? comment.id;
+      const response = await this.asUser(
+        "POST",
+        `/repos/${repo}/pulls/${number}/comments/${first}/replies`,
+        { body },
+      );
+      if (![403, 404, 422].includes(response.status)) {
+        await this.json(response);
+        return true;
+      }
+    }
+    await this.comment(repo, number, body);
+    return false;
+  }
+
+  /**
+   * Whether a discussion still waits for an answer: neither closed nor gone, and
+   * without one that was marked.
+   */
+  async discussionWaits(
+    installation: number,
+    repo: string,
+    discussion: string,
+  ): Promise<boolean> {
+    const token = await this.token(installation, repo, { discussions: "read" });
+    const { node } = await this.graphql<{
+      node: { closed: boolean; isAnswered: boolean | null } | null;
+    }>(token, DISCUSSION, { discussion }, "NOT_FOUND");
+    return node !== null && !node.closed && node.isAnswered !== true;
   }
 
   /**

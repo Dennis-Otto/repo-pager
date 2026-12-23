@@ -908,6 +908,72 @@ describe("buttons", () => {
       expect(empty.answer.text).toContain("out of date");
     });
 
+    it("posts the reply to a comment in the code into its thread", async () => {
+      const w = await world();
+      w.net.on("POST", /\/pulls\/12\/comments\/\d+\/replies$/, () =>
+        json({ id: 6 }, 201),
+      );
+      const code = {
+        ...drafted,
+        pull: true,
+        comment: { id: 5, kind: "reviewComment" as const, noticed: START },
+      };
+      const sent = await pressing(w, code, `send:${ID}:2`);
+      expect(sent.item).toMatchObject({
+        state: "sent",
+        note: "Posted in your name, in the thread of the comment.",
+      });
+      // A reply in a thread names its first comment, since GitHub nests one level.
+      await pressing(
+        w,
+        { ...code, comment: { ...code.comment, thread: 3 } },
+        `send:${ID}:2`,
+      );
+      expect(
+        w.net.calls
+          .filter((call) => call.url.endsWith("/replies"))
+          .map(({ url, body, headers }) => [
+            url.slice("https://api.github.com".length),
+            body,
+            headers.authorization,
+          ]),
+      ).toEqual(
+        [5, 3].map((id) => [
+          `/repos/Dennis-Otto/demo/pulls/12/comments/${id}/replies`,
+          { body: "Thanks!" },
+          "Bearer user-token",
+        ]),
+      );
+    });
+
+    it("posts it on the pull request when the thread takes no reply, and nothing when GitHub fails", async () => {
+      const code = {
+        ...drafted,
+        pull: true,
+        comment: { id: 5, kind: "reviewComment" as const, noticed: START },
+      };
+      // The comment is gone, its thread is locked, or the token may write issues alone.
+      for (const status of [404, 422, 403]) {
+        const w = await world();
+        w.net
+          .on("POST", /\/replies$/, () => json({ message: "No" }, status))
+          .on("POST", "/repos/Dennis-Otto/demo/issues/12/comments", () =>
+            json({ html_url: "https://github.com/c" }, 201),
+          );
+        const { item } = await pressing(w, code, `send:${ID}:2`);
+        expect(item).toMatchObject({
+          state: "sent",
+          note: "Posted in your name.",
+        });
+      }
+      const down = await world();
+      down.net.on("POST", /\/replies$/, () => json({ message: "Down" }, 503));
+      const { answer, item } = await pressing(down, code, `send:${ID}:2`);
+      expect(answer.text).toBe("GitHub refused: Down");
+      expect(item?.state).toBe("draft");
+      expect(down.net.github("/issues/12/comments")).toEqual([]);
+    });
+
     it("replies in a discussion as the app, without the maintainer's token", async () => {
       const w = await world({ userToken: null });
       const answers = [

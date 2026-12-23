@@ -359,11 +359,11 @@ async function send(
   if (version !== item.draftVersion || item.draft === null) {
     return refused(context.t("answer.draftOutdated"));
   }
-  // A discussion takes the reply in its thread, as the app; an issue or a pull
-  // request a comment in the maintainer's name.
+  // A discussion takes the reply in its thread, as the app; an issue or a pull request a
+  // comment in the maintainer's name, which goes into the thread of one in the code.
   if (item.discussion === undefined) {
-    await context.github.comment(item.repo, item.number, item.draft);
-    item.note = context.t("note.sent");
+    const threaded = await context.github.answer(item, item.draft);
+    item.note = context.t(threaded ? "note.sentInThread" : "note.sent");
   } else {
     await context.github.reply(
       item.installation,

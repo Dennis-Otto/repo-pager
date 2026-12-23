@@ -36,6 +36,9 @@ The end of a run of GitHub Actions comes as the end of its check suite, `check_s
 - **`issues`, `pull_request` or `discussion` edited, by anyone**
     - *Counts when:* It is neither of the maintainer nor of a bot
     - *Becomes:* Its open thing shows the new title and text, edited in place, which notifies nobody; the quote of a comment and a draft stay
+- **`issue_comment`, `pull_request_review`, `pull_request_review_comment` or `discussion_comment` edited**
+    - *Counts when:* Its author is neither the maintainer nor a bot, on an issue, a pull request or a discussion of neither
+    - *Becomes:* The message that quotes it follows, in place, such as when its author adds the log that he forgot; an edit of an older comment changes nothing
 - **`check_run` completed on the default branch, for an app that keeps the event *Check run*, which `github-app.json` no longer asks for**
     - *Counts when:* The check is required by the rulesets of the branch and failed, timed out or didn't start, and isn't a job of GitHub Actions, whose run pages as its workflow
     - *Becomes:* An entry of the alarm of the repository; a pass of the same check takes it out

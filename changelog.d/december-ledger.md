@@ -1,9 +1,12 @@
 ### Features
 
 - **`/releases` lists every release that could go out,** of every repository that the pager watches, each with a 🚀 of its own: also one that the chat doesn't show yet, and one that its release bot would publish by itself only once a day. One tap runs its checks and publishes it once they are green.
+- **✅ Send answers a comment in the code in its own thread,** where whoever wrote it looks for the answer, in place of a new comment on the pull request. Where the thread takes no reply, such as after the comment was deleted, it goes onto the pull request as before.
+- **A message follows the comment that it quotes** when its author edits it, such as to add the log that he forgot.
 
 ### Bug fixes
 
+- **A new discussion whose event failed comes again,** also when another discussion was busy in the meantime, as a new issue and a new pull request do.
 - **An answered reminder stays answered:** ✅ Renewed on the reminder of Claude's token is the last word for that day. The same reminder came once more on the day itself, although the token was new, when `CLAUDE_TOKEN_EXPIRES` still had the old day. The message now says to write the new one.
 - **A failure no longer hides behind a rerun that waits,** such as for an approval that nobody knows of: it shows after six hours.
 - **One draft per comment:** when Telegram refused the notice of a comment, the comment came again and asked Claude for a second draft, from your weekly limit.

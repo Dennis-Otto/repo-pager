@@ -66,7 +66,7 @@ A review comes the same way ([decision 0026](decisions/0026-a-review-new-commits
 
 A review that says nothing itself, as GitHub makes one for each reply in the thread of a review comment, comes as that comment, while an approval or a request for changes without words is news as it is.
 
-A review or a comment in the code of the maintainer is his reply on GitHub, which makes the thing done, so the usual way of a review, his request for changes, ends it until the contributor answers. A review and a comment in the code have ids of their own, so the pager compares each with the newest of its kind, and the draft names it as `review` or `reviewComment` in place of `issueComment`.
+A review or a comment in the code of the maintainer is his reply on GitHub, which makes the thing done, so the usual way of a review, his request for changes, ends it until the contributor answers. A review and a comment in the code have ids of their own, so the pager compares each with the newest of its kind, and the draft names it as `review` or `reviewComment` in place of `issueComment`. ✅ Send posts the reply to a comment in the code into its thread.
 
 All this needs the events *Pull request review* and *Pull request review comment* of the app, which its permission *Pull requests* covers.
 

@@ -317,6 +317,7 @@ export const de: Catalog = {
 
   "note.assistant": "🤖 Der Issue-Assistent antwortet noch einmal.",
   "note.sent": "In deinem Namen gepostet.",
+  "note.sentInThread": "In deinem Namen gepostet, im Thread des Kommentars.",
   "note.hearted": "❤️ am Kommentar, in deinem Namen.",
   "note.heartedAsApp": "❤️ am Kommentar, als App des Pagers.",
   "note.replied": "In der Diskussion als App des Pagers gepostet.",

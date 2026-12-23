@@ -742,6 +742,29 @@ describe("an event that the pager failed to handle", () => {
     expect(redelivered(w)).toEqual([events[0]?.id, events[3]?.id]);
   });
 
+  it("lets no opening of a discussion be overtaken either, but its end", async () => {
+    const [opened, closed, other] = [
+      attempt("created", 40, 500, {
+        event: "discussion",
+        action: "created",
+        repository: 1,
+      }),
+      attempt("closed", 38, 500, {
+        event: "discussion",
+        action: "closed",
+        repository: 1,
+      }),
+      attempt("labeled", 30, 200, {
+        event: "discussion",
+        action: "labeled",
+        repository: 1,
+      }),
+    ] as const;
+    const w = listing(await world(), [[other, closed, opened]]);
+    await failedEvents(w.context);
+    expect(redelivered(w)).toEqual([opened.id]);
+  });
+
   it("counts a passing redelivery of a newer event as newer, and of an older one not", async () => {
     const suite = (
       guid: string,
@@ -1465,6 +1488,19 @@ describe("each signal applied twice", () => {
       "edited",
       [contribution],
       { ...at, type: "edited", number: 12, title: "New", time: START },
+    ],
+    [
+      "edited: a comment",
+      [contribution, { ...issueComment, number: 12, comment: 99 }],
+      {
+        ...at,
+        type: "edited",
+        number: 12,
+        title: "New",
+        of: "issueComment:99",
+        excerpt: "With the log",
+        time: START,
+      },
     ],
     ["failing", [], failing("bot:1")],
     [

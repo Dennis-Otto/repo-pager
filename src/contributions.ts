@@ -61,6 +61,9 @@ export async function askForDraft(
     ...(comment === undefined
       ? {}
       : { [comment.kind ?? "issueComment"]: comment.id }),
+    // ✅ Send posts the reply to a comment in the code into its thread, so the draft
+    // needs no words to say which line it is about.
+    ...(comment?.kind === "reviewComment" ? { inThread: true } : {}),
   });
   if (failed === null) {
     item.state = "drafting";
@@ -153,6 +156,18 @@ export async function discussion(
       isOutdated(signal.time, known))
   ) {
     return "discussion shown already";
+  }
+  if (
+    known === null &&
+    signal.comment === undefined &&
+    isLate(context, signal.time) &&
+    !(await context.github.discussionWaits(
+      signal.installation,
+      signal.repo,
+      signal.node,
+    ))
+  ) {
+    return "discussion closed since";
   }
   const open = known !== null && !isClosed(known);
   // A second comment within minutes of the first replaces its message quietly, as the
@@ -374,8 +389,9 @@ export async function contributionDone(
 
 /**
  * A new title or a changed text of an issue, a pull request or a discussion of
- * someone else: its open thing shows them, in place, which notifies nobody. The
- * quote of a comment, which the reply answers, stays, and so does a draft.
+ * someone else, or of the comment on it that its message quotes: its open thing shows
+ * them, in place, which notifies nobody. The quote of a comment stays when the text of
+ * the thing itself changed, or that of an older comment, and so does a draft.
  */
 export async function contributionEdited(
   context: Context,
@@ -393,9 +409,8 @@ export async function contributionEdited(
   ) {
     return "contribution edited again since";
   }
-  const quotesComment =
-    known.comment !== undefined || known.discussion?.comment !== undefined;
-  const excerpt = quotesComment ? known.excerpt : signal.excerpt;
+  const quoted = commentOf(known) ?? undefined;
+  const excerpt = quoted === signal.of ? signal.excerpt : known.excerpt;
   if (known.title === signal.title && known.excerpt === excerpt) {
     return "contribution unchanged";
   }
@@ -574,6 +589,7 @@ function issueComment(
   return {
     id: signal.comment,
     ...(signal.kind === undefined ? {} : { kind: signal.kind }),
+    ...(signal.thread === undefined ? {} : { thread: signal.thread }),
     ...(Object.keys(seen).length > 1 ? { seen } : {}),
     noticed,
   };

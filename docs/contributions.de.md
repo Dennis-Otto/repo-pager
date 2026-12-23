@@ -64,7 +64,7 @@ Ein Review kommt ebenso ([Entscheidung 0026](decisions/0026-a-review-new-commits
 
 Ein Review, das selbst nichts sagt, wie GitHub eines für jede Antwort im Thread eines Review-Kommentars macht, kommt als dieser Kommentar, während eine Zustimmung oder eine Bitte um Änderungen ohne Worte als solche eine Neuigkeit ist. Ein Review oder ein Kommentar im Code des Maintainers ist seine Antwort auf GitHub, die die Sache erledigt, sodass der übliche Weg eines Reviews, seine Bitte um Änderungen, sie beendet, bis der Beitragende antwortet.
 
-Ein Review und ein Kommentar im Code haben eigene IDs, also vergleicht der Pager jeden mit dem neuesten seiner Art, und der Entwurf nennt ihn als `review` oder `reviewComment` statt `issueComment`. All das braucht die Ereignisse *Pull request review* und *Pull request review comment* der App, die ihre Berechtigung *Pull requests* abdeckt.
+Ein Review und ein Kommentar im Code haben eigene IDs, also vergleicht der Pager jeden mit dem neuesten seiner Art, und der Entwurf nennt ihn als `review` oder `reviewComment` statt `issueComment`. ✅ Senden postet die Antwort auf einen Kommentar im Code in dessen Thread. All das braucht die Ereignisse *Pull request review* und *Pull request review comment* der App, die ihre Berechtigung *Pull requests* abdeckt.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/diagrams/the-comments-of-a-contribution.de.dark.svg">

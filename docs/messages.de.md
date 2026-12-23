@@ -36,6 +36,9 @@ Das Ende eines Laufs von GitHub Actions kommt als Ende seiner Check-Suite, `chec
 - **`issues`, `pull_request` oder `discussion` edited, von wem auch immer**
     - *Zählt, wenn:* Es ist weder des Maintainers noch eines Bots
     - *Wird zu:* Ihre offene Sache zeigt den neuen Titel und Text, an Ort und Stelle bearbeitet, was niemanden benachrichtigt; das Zitat eines Kommentars und ein Entwurf bleiben
+- **`issue_comment`, `pull_request_review`, `pull_request_review_comment` oder `discussion_comment` edited**
+    - *Zählt, wenn:* Der Autor ist weder der Maintainer noch ein Bot, bei einem Issue, einem Pull Request oder einer Diskussion von keinem von beiden
+    - *Wird zu:* Die Nachricht, die ihn zitiert, folgt an Ort und Stelle, etwa wenn sein Autor das vergessene Log ergänzt; eine Änderung eines älteren Kommentars ändert nichts
 - **`check_run` completed auf dem Standard-Branch, für eine App, die das Ereignis *Check run* behält, das `github-app.json` nicht mehr verlangt**
     - *Zählt, wenn:* Die Rulesets des Branches verlangen den Check, er ist fehlgeschlagen, abgelaufen oder nicht gestartet, und er ist kein Job von GitHub Actions, dessen Lauf sich als sein Workflow meldet
     - *Wird zu:* Ein Eintrag im Alarm des Repositorys; ein Erfolg desselben Checks nimmt ihn heraus

@@ -295,6 +295,7 @@ export const en = {
 
   "note.assistant": "🤖 The issue assistant answers again.",
   "note.sent": "Posted in your name.",
+  "note.sentInThread": "Posted in your name, in the thread of the comment.",
   "note.hearted": "❤️ on the comment, in your name.",
   "note.heartedAsApp": "❤️ on the comment, as the app of the pager.",
   "note.replied": "Posted in the discussion as the app of the pager.",
