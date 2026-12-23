@@ -9,36 +9,26 @@
  * Release gives (src/wanted.ts). In any other repository the checks run with each push,
  * and the release shows once they are green.
  */
-
-import { errorOf } from "./broken.ts";
 import { NOTES_MARK, type ReleaseNotes, releaseNotes } from "./content.ts";
-import { GitHubError, type PullRequest, type WorkflowRun } from "./github.ts";
-import {
-  askForTranslation,
-  base,
-  type Context,
-  failedOf,
-  formerTopics,
-  jobsOf,
-  releaseItem,
-  sameNotes,
-  settledPull,
-  show,
-  WAIT,
-} from "./pager.ts";
+import type { PullRequest } from "./github-answers.ts";
+import { GitHubError } from "./github-errors.ts";
+import { base, type Context, show, toControl } from "./pager.ts";
 import { givenTimeFor, giveTime, noMoreTime } from "./patience.ts";
-import { link, OUT_HOURS } from "./render.ts";
-import {
-  FAILED,
-  isRequired,
-  releaseBlocker,
-  releaseVersion,
-  type Signal,
-} from "./rules.ts";
-import { isClosed, itemId, keys, type Release, type Stop } from "./store.ts";
+import { settled } from "./release-ends.ts";
+import { requiredOf, stop } from "./release-stops.ts";
+import { OUT_HOURS } from "./render.ts";
+import { releaseBlocker, releaseVersion } from "./rules.ts";
+import type { Signal } from "./signals.ts";
+import { itemId, keys } from "./store.ts";
 import { type Phrase, texts } from "./texts.ts";
-import { postBelow } from "./topics.ts";
-import { keptOver, notesKey, translates } from "./translations.ts";
+import { type Former, isClosed, type Release } from "./things.ts";
+import {
+  keptOver,
+  NOTES_LANGUAGE,
+  notesKey,
+  toTranslate,
+  translates,
+} from "./translations.ts";
 
 const HOUR = 60 * 60_000;
 
@@ -64,7 +54,7 @@ export const OUT_WITHIN = OUT_HOURS * HOUR;
 /** How often the pager looks at a release that it merges itself, should an event of its checks be lost. */
 export const CARRY_LOOK = HOUR;
 
-type Check = Extract<Signal, { type: "release-check" }>;
+export type Check = Extract<Signal, { type: "release-check" }>;
 
 /** The words of the log, which stays in English. */
 const english = texts("en");
@@ -115,38 +105,8 @@ export async function checksWait(
   }
 }
 
-/** The checks that the rules of the base of a release require, or none when GitHub doesn't tell. */
-async function requiredOf(
-  context: Context,
-  { installation, repo }: Check,
-  pull: PullRequest,
-): Promise<string[]> {
-  try {
-    return await context.github.requiredChecks(
-      installation,
-      repo,
-      baseOf(pull),
-    );
-  } catch (error) {
-    if (!(error instanceof GitHubError)) {
-      throw error;
-    }
-    console.warn(`The required checks of ${repo}: ${error.message}`);
-    return [];
-  }
-}
-
-/** A release is over, or starts anew: forget who wanted it and what stopped it. */
-export function settled(item: Release): void {
-  delete item.wantedAt;
-  delete item.asked;
-  delete item.carried;
-  delete item.started;
-  delete item.stopped;
-}
-
 /** What one look at a release pull request knows of it. */
-interface Look {
+export interface Look {
   context: Context;
   signal: Check;
   number: number;
@@ -165,7 +125,7 @@ interface Look {
 }
 
 /** The release as this look finds it, in a state. */
-async function release(
+export async function release(
   {
     context,
     signal,
@@ -479,112 +439,6 @@ async function underWay(look: Look, waits: boolean): Promise<string> {
   return onItsWay(look);
 }
 
-/** The attempt of a run, from 1 on. */
-function attemptOf(run: WorkflowRun): number {
-  return Number(run.run_attempt ?? 1);
-}
-
-/** Whether two stops name the same jobs: the same failure, on another head. */
-function sameJobs(one: Stop | undefined, other: Stop): boolean {
-  const names = (stop: Stop) =>
-    stop.jobs
-      .map((job) => job.name)
-      .sort()
-      .join("\n");
-  return one !== undefined && names(one) === names(other);
-}
-
-/**
- * A run of the checks of a release pull request that failed. Once its rerun didn't
- * help, a check that the release needs stops it: that notifies when somebody wants the
- * release, since it doesn't go out then, and only edits its message otherwise. Returns
- * null when the failure stops nothing.
- */
-async function stop(
-  look: Look,
-  suite: number,
-  wanted: boolean,
-): Promise<string | null> {
-  const { context, signal, number, sha, same, shown } = look;
-  const { installation, repo } = signal;
-  if (!wanted && shown === null) {
-    return null;
-  }
-  const run = await context.github.runOfSuite(installation, repo, suite);
-  if (run === null || run.head_sha !== sha) {
-    return null;
-  }
-  const reruns = run.status !== "completed";
-  if (!reruns && !FAILED.has(run.conclusion ?? "")) {
-    return null;
-  }
-  const attempt = attemptOf(run);
-  if (reruns || (attempt === 1 && signal.waited !== true)) {
-    await giveTime(context, signal, "rerun", WAIT);
-    return "a check failed, which waits for its rerun";
-  }
-  const failed = failedOf(
-    (await jobsOf(context, {
-      installation,
-      repo,
-      run: Number(run.id),
-      attempt,
-    })) ?? [],
-  );
-  const required = await requiredOf(context, signal, look.pull);
-  if (
-    required.length > 0 &&
-    failed.length > 0 &&
-    !failed.some(({ name }) => isRequired(name, required))
-  ) {
-    return null;
-  }
-  await noMoreTime(context, repo, number, suite);
-  const item = await release(look, "stopped");
-  const known =
-    same?.state === "stopped" && same.sha === sha ? same.stopped : undefined;
-  if (known?.runs.includes(Number(run.id)) === true) {
-    return "stopped by that run already";
-  }
-  const now = await stopOf(context, look, run, failed, known);
-  const news = wanted && known === undefined && !sameJobs(item.stopped, now);
-  item.stopped = { ...now, ...(wanted ? { wanted } : {}) };
-  if (wanted) {
-    item.wantedAt ??= context.now();
-    item.snoozedUntil = null;
-  }
-  await show(context, item, news && item.messageId !== null, !news);
-  return `stopped by run ${run.id} of ${repo}#${number}`;
-}
-
-/** What stops a release: the run that failed, with those that failed on its head before. */
-async function stopOf(
-  context: Context,
-  { signal, sha }: Look,
-  run: WorkflowRun,
-  failed: Stop["jobs"],
-  known: Stop | undefined,
-): Promise<Stop> {
-  const id = Number(run.id);
-  if (known !== undefined) {
-    const others = known.jobs.filter(
-      (job) => !failed.some(({ name }) => name === job.name),
-    );
-    return {
-      ...known,
-      runs: [...new Set([...known.runs, id])],
-      jobs: [...others, ...failed],
-    };
-  }
-  return {
-    sha,
-    runs: [id],
-    url: `${run.html_url}/attempts/${attemptOf(run)}`,
-    jobs: failed,
-    ...(await errorOf(context, signal, failed)),
-  };
-}
-
 /** Look at one release pull request. */
 async function lookAt(
   context: Context,
@@ -700,61 +554,142 @@ export async function releaseCheck(
   return outcomes.join("; ");
 }
 
-/**
- * The state of a release whose pull request got another head, or null when it keeps its
- * own: one that is green waits for its checks again, and one that a check stopped is on
- * its way again. A fix that is still under way ends with its answer.
- */
-export function afterPush(
-  item: Release,
-  { number, sha }: { number: number; sha: string },
-): Release["state"] | null {
-  if (item.number !== number || item.sha === sha) {
-    return null;
-  }
-  switch (item.state) {
-    case "ready":
-      return "updating";
-    case "fixing":
-      if (item.jobStarted !== undefined) {
-        return null;
-      }
-      return item.stopped?.wanted === true ? "wanted" : "updating";
-    case "stopped":
-      return item.wantedAt !== undefined ? "wanted" : "updating";
-    default:
-      return null;
-  }
+/** How often to ask again while GitHub still works out whether a pull request can merge. */
+export const MERGEABLE_TRIES = 3;
+
+/** Whether two notes of a release are the same, such as before and after an edit of its title alone. */
+export function sameNotes(
+  one: ReleaseNotes | undefined,
+  other: ReleaseNotes | undefined,
+): boolean {
+  return JSON.stringify(one) === JSON.stringify(other);
+}
+
+export async function releaseItem(
+  context: Context,
+  repo: string,
+): Promise<Release | null> {
+  const known = await context.store.get(await itemId(keys.release(repo)));
+  return known?.kind === "release" ? known : null;
 }
 
 /**
- * A release that is out: its message says so in place, and a line below it tells the
- * maintainer who wanted it with 🚀 Release, quietly, since nothing is left to do.
+ * Ask the control repository for the notes of a release in the language of the
+ * pager, once for each notes: its message shows them in English until the answer
+ * edits it in place (src/control.ts). A pager in English, notes with nothing but
+ * headings, and notes asked for already ask nothing; an ask that can't go leaves the
+ * English, and the log says why.
  */
-export async function releasePublished(
+export async function askForTranslation(
   context: Context,
-  signal: Extract<Signal, { type: "release-published" }>,
-): Promise<string> {
-  const { repo, tag } = signal;
-  const item = await releaseItem(context, repo);
-  if (item === null) {
-    return "no release shown";
+  item: Release,
+): Promise<void> {
+  const lines = toTranslate(item.notes);
+  if (
+    context.t.language === NOTES_LANGUAGE ||
+    item.notes === undefined ||
+    lines.length === 0
+  ) {
+    return;
   }
-  if (tag.replace(/^v/, "") !== item.version || item.state === "published") {
-    return "release unchanged";
+  const of = notesKey(item.notes);
+  const known = translates(item.translation, of, context.t.language)
+    ? item.translation
+    : undefined;
+  // Asked for already, or a release that nobody wants yet, whose notes change with
+  // each merge into main.
+  if (
+    known !== undefined &&
+    (known.due === undefined ||
+      (item.state !== "ready" && context.now() < known.due))
+  ) {
+    return;
   }
-  const asked = item.asked === true;
-  settled(item);
-  item.state = "published";
-  item.note = null;
-  await show(context, item);
-  if (asked) {
-    const page = `https://github.com/${repo}/releases/tag/${encodeURIComponent(tag)}`;
-    const text = context.t("message.out", {
+  // The log stays in English, without the words of the catalog that toControl() answers.
+  let failed: string | null;
+  try {
+    const why = await toControl(context, "pager-translate", {
+      item: item.id,
+      repo: item.repo,
+      number: item.number,
       version: item.version,
-      link: link(tag, page),
+      of,
+      lines,
     });
-    await postBelow(context, item, text, [], true);
+    failed =
+      why === null ? null : "the app isn't installed on the control repository";
+  } catch (error) {
+    if (!(error instanceof GitHubError)) {
+      throw error;
+    }
+    failed = error.detail;
   }
-  return "release published";
+  if (failed !== null) {
+    console.warn(
+      `The notes of ${item.repo}#${item.number} stay in English: ${failed}`,
+    );
+    return;
+  }
+  item.translation = {
+    of,
+    language: context.t.language,
+    ...(known?.kept === undefined ? {} : { kept: known.kept }),
+    at: context.now(),
+  };
+  await context.store.put(item);
+}
+
+/**
+ * A pull request once GitHub worked out whether it can merge. GitHub does so only
+ * when it is asked, and answers "unknown" until then, so the pager asks again a
+ * moment later, as GitHub's docs advise. One that is closed stays "unknown".
+ */
+export async function settledPull(
+  context: Context,
+  installation: number,
+  repo: string,
+  number: number,
+): Promise<PullRequest> {
+  const read = () => context.github.pullRequest(installation, repo, number);
+  let pull = await read();
+  for (
+    let tries = 1;
+    pull.state === "open" &&
+    (pull.mergeable_state ?? "unknown") === "unknown" &&
+    tries < MERGEABLE_TRIES;
+    tries += 1
+  ) {
+    await context.sleep(2000 * tries);
+    pull = await read();
+  }
+  return pull;
+}
+
+/**
+ * The most topics of its earlier versions that a release keeps, the newest: where
+ * the instance keeps its done topics, only /clear and 🗑 Delete topic take them.
+ */
+export const MAX_FORMERS = 50;
+
+/**
+ * The topics of the earlier versions of a release that its new record keeps until
+ * the schedule (clearTopics() of src/schedule.ts) or /clear (src/clear.ts) deleted
+ * them: those that the record before kept, and, when a new version follows one that
+ * is done, such as published, the topic of that one, which no record would know any
+ * more.
+ */
+export function formerTopics(
+  context: Context,
+  known: Release | null,
+  follows: boolean,
+): Former[] {
+  if (known === null) {
+    return [];
+  }
+  const formers = [...(known.formers ?? [])];
+  const thread = known.topic?.thread;
+  if (follows && thread !== undefined) {
+    formers.push({ thread, doneAt: known.doneAt ?? context.now() });
+  }
+  return formers.slice(-MAX_FORMERS);
 }

@@ -18,6 +18,7 @@ import { REMIND_DAYS, type Token, type TokenState } from "./tokens.ts";
 import { DEPLOY_WITHIN } from "./version.ts";
 
 const HOUR = 60 * 60 * 1000;
+
 const DAY = 24 * HOUR;
 
 /**
@@ -27,6 +28,7 @@ const DAY = 24 * HOUR;
  * both say the same of one pager.
  */
 export const SCHEDULE_WITHIN = HOUR;
+
 export const WEBHOOK_WITHIN = DAY;
 
 /** The name of each token in a line, in the order of the lines. */

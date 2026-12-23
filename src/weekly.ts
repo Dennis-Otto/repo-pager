@@ -10,6 +10,7 @@ import { list, waiting } from "./open.ts";
 import type { Context } from "./pager.ts";
 
 const HOUR = 60 * 60_000;
+
 const DAY = 24 * HOUR;
 
 /** The key of the next Monday morning, in the storage of the Durable Object. */

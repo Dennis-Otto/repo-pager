@@ -19,23 +19,29 @@
  * few largest changes that the eye sees and that Telegram shows as photos.
  */
 import { how, html } from "./render.ts";
-import type { Changed } from "./store.ts";
 import { MAX_MEDIA, type Photo } from "./telegram.ts";
 import type { Texts } from "./texts.ts";
+import type { Changed } from "./things.ts";
 import { Zip } from "./zip.ts";
 
 /** The names of the artifacts of a visual check: one, or one per language. */
 export const ARTIFACT = /^visual(?:-[a-z]{2})?$/;
+
 /** The artifacts of one run that the pager reads at most. */
 export const MAX_ARTIFACTS = 4;
+
 /** The bytes of the artifacts of a run that the pager reads at most, together: those of the visual checks take a few MB. */
 export const MAX_ARTIFACT = 32 * 1024 * 1024;
+
 /** The largest report of a visual check that the pager reads. */
 export const MAX_REPORT = 256 * 1024;
+
 /** The largest file that goes as a photo; Telegram takes 10 MB. */
 export const MAX_PHOTO = 5 * 1024 * 1024;
+
 /** The pictures that a message lists at most; the report of the check has them all. */
 export const MAX_LISTED = 5;
+
 /**
  * The pictures that an album shows at most: the few largest changes, so that the
  * album says what changed, and the report of the check has the rest. PICTURES in
@@ -51,8 +57,10 @@ const STATUSES: ReadonlyMap<unknown, Changed["status"]> = new Map([
   ["deleted", "deleted"],
   ["removed", "deleted"],
 ]);
+
 /** A path of plain names inside the repository or the artifact, as the checks let through. */
 const PATH = /^(?!.*(^|\/)\.\.?(\/|$))[A-Za-z0-9_.][A-Za-z0-9._/-]*$/;
+
 const LONGEST_PATH = 300;
 
 /** A picture of a report, with the files of the artifact that hold it, before and after. */
@@ -237,8 +245,10 @@ const PNG_START = [
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44,
   0x52,
 ];
+
 /** Telegram's limits of a photo: width and height together, and how much longer than wide. */
 const MAX_SIDES = 10000;
+
 const MAX_RATIO = 20;
 
 function ascii(bytes: Uint8Array, start: number, end: number): string {

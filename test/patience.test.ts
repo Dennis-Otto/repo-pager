@@ -5,12 +5,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SUBREQUESTS } from "../src/deliveries.ts";
-import { apply, WAIT } from "../src/pager.ts";
+import { apply } from "../src/pager.ts";
 import { HELD, type Held } from "../src/patience.ts";
 import { MERGES_WITHIN } from "../src/releases.ts";
-import type { Signal } from "../src/rules.ts";
 import { runSchedule } from "../src/schedule.ts";
-import { type Alarm, itemId, keys, type Release } from "../src/store.ts";
+import type { Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
+import type { Alarm, Release } from "../src/things.ts";
+import { WAIT } from "../src/workflows.ts";
 import { json, REPO, START, type World, world } from "./helpers.ts";
 
 afterEach(() => {

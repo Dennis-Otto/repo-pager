@@ -13,7 +13,7 @@
  */
 import { noteError } from "./broken.ts";
 import { type Context, show } from "./pager.ts";
-import type { Along, Workflow } from "./store.ts";
+import type { Along, Workflow } from "./things.ts";
 
 /** The key of the workflows that fail, in the storage of the Durable Object. */
 export const FAILING = "failingWorkflows";

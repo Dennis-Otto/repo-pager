@@ -5,14 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CLEAR, MAX_CLEARED } from "../src/clear.ts";
 import { SUBREQUESTS } from "../src/deliveries.ts";
-import {
-  type Contribution,
-  type Item,
-  itemId,
-  keys,
-  type Release,
-} from "../src/store.ts";
+import { itemId, keys } from "../src/store.ts";
 import { texts } from "../src/texts.ts";
+import type { Contribution, Item, Release } from "../src/things.ts";
 import { handleUpdate } from "../src/updates.ts";
 import {
   CHAT,

@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { named, namesIn } from "../src/named.ts";
 import { show } from "../src/pager.ts";
-import { type Contribution, itemId, keys } from "../src/store.ts";
+import { itemId, keys } from "../src/store.ts";
+import type { Contribution } from "../src/things.ts";
 import { handleUpdate } from "../src/updates.ts";
 import {
   base,

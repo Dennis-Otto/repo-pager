@@ -8,20 +8,15 @@ import { describe, expect, it, vi } from "vitest";
 import { press } from "../src/actions.ts";
 import { allowed } from "../src/buttons.ts";
 import { SUBREQUESTS } from "../src/deliveries.ts";
-import { apply, MAX_JOBS, RELAPSE, WAIT } from "../src/pager.ts";
-import type { Signal } from "../src/rules.ts";
+import { apply } from "../src/pager.ts";
 import { runSchedule } from "../src/schedule.ts";
-import {
-  type Alarm,
-  type Item,
-  itemId,
-  keys,
-  type Workflow,
-} from "../src/store.ts";
+import type { Signal } from "../src/signals.ts";
+import { itemId, keys } from "../src/store.ts";
 import { TOPIC_COLORS } from "../src/telegram.ts";
 import { texts } from "../src/texts.ts";
+import type { Alarm, Item, Workflow } from "../src/things.ts";
 import { about } from "../src/topics.ts";
-import { SETTLE } from "../src/workflows.ts";
+import { MAX_JOBS, RELAPSE, SETTLE, WAIT } from "../src/workflows.ts";
 import { json, REPO, START, type World, withTopics, world } from "./helpers.ts";
 
 const at = { repo: REPO, installation: 9 };

@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { makeContext } from "../src/context.ts";
 import { DEADLINES, inTime, NO_ANSWER, timedOut } from "../src/deadlines.ts";
-import { forget, GitHubError, NoAnswer } from "../src/github.ts";
+import { forget } from "../src/github.ts";
+import { GitHubError, NoAnswer } from "../src/github-errors.ts";
 import type { PagerEnv } from "../src/settings.ts";
 import { type Fetch, TelegramError } from "../src/telegram.ts";
 import { Net, never, START, settings } from "./helpers.ts";

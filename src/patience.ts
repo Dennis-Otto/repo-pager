@@ -12,26 +12,17 @@
  * waits then shows as it would have at once.
  */
 import { errorOf } from "./broken.ts";
+import { addEntry } from "./bundles.ts";
 import { SUBREQUESTS } from "./deliveries.ts";
-import { GitHubError, type WorkflowRun } from "./github.ts";
-import {
-  addEntry,
-  apply,
-  type Context,
-  failedOf,
-  jobsOf,
-  WAIT,
-} from "./pager.ts";
-import { finishedRun, type Signal } from "./rules.ts";
+import type { WorkflowRun } from "./github-answers.ts";
+import { GitHubError } from "./github-errors.ts";
+import { apply, type Context } from "./pager.ts";
+import { finishedRun } from "./rules-runs.ts";
 import type { Apart } from "./schedule.ts";
-import {
-  type Alarm,
-  type Broke,
-  type Entry,
-  isClosed,
-  itemId,
-  keys,
-} from "./store.ts";
+import type { Signal } from "./signals.ts";
+import { itemId, keys } from "./store.ts";
+import { type Alarm, type Broke, type Entry, isClosed } from "./things.ts";
+import { failedOf, jobsOf, WAIT } from "./workflows.ts";
 
 /** The key of what is given a moment, in the storage of the Durable Object. */
 export const HELD = "held";
@@ -43,6 +34,7 @@ const MAX_HELD = 50;
 const LOOK = 16;
 
 type Failing = Extract<Signal, { type: "failing" }>;
+
 type Check = Extract<Signal, { type: "release-check" }>;
 
 /** A signal that is given a moment, by the name of what it is about, until a time. */
@@ -90,7 +82,7 @@ function failureName({ repo, key }: { repo: string; key: string }): string {
 
 /**
  * The run of a release workflow whose failure is given a moment, for a pass of the
- * workflow that may belong to it (releasePassed() of src/pager.ts).
+ * workflow that may belong to it (releasePassed() of src/bundles.ts).
  */
 export async function heldRun(
   context: Context,

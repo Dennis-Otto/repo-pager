@@ -12,14 +12,11 @@
  */
 import { acted, type Reply } from "./actions.ts";
 import { releaseTag } from "./buttons.ts";
-import {
-  GitHubError,
-  NoAnswer,
-  type PullRequest,
-  UserTokenRefused,
-} from "./github.ts";
-import { type Context, settledPull, show } from "./pager.ts";
+import type { PullRequest } from "./github-answers.ts";
+import { GitHubError, NoAnswer, UserTokenRefused } from "./github-errors.ts";
+import { type Context, show } from "./pager.ts";
 import { giveTime, noMoreTime } from "./patience.ts";
+import { settled } from "./release-ends.ts";
 import {
   baseOf,
   CARRY_LOOK,
@@ -27,15 +24,16 @@ import {
   isOpenRelease,
   mergesByItself,
   OUT_WITHIN,
-  settled,
+  settledPull,
 } from "./releases.ts";
 import { releaseBlocker, releaseVersion } from "./rules.ts";
-import type { Release } from "./store.ts";
+import type { Release } from "./things.ts";
 
 /** What GitHub says of auto-merge for a pull request that it could merge now. */
 const GREEN = /clean status/i;
 
 const done = (text: string): Reply => ({ text, alert: false });
+
 const refused = (text: string): Reply => ({ text, alert: true });
 
 /** The answer of a release that somebody else merged before the press, whose message says so now, or null. */

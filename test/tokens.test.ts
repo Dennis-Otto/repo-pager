@@ -10,13 +10,8 @@ import { hmacHex } from "../src/crypto.ts";
 import type { Context } from "../src/pager.ts";
 import { runSchedule } from "../src/schedule.ts";
 import type { PagerEnv, Settings } from "../src/settings.ts";
-import {
-  type Contribution,
-  type Item,
-  itemId,
-  keys,
-  type Reminder,
-} from "../src/store.ts";
+import { itemId, keys } from "../src/store.ts";
+import type { Contribution, Item, Reminder } from "../src/things.ts";
 import {
   dayOf,
   expiryOf,

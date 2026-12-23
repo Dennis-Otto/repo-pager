@@ -13,8 +13,8 @@
  */
 import { describe } from "./context.ts";
 import { type Context, show } from "./pager.ts";
-import { beforeJob } from "./store.ts";
 import type { Thread } from "./telegram.ts";
+import { beforeJob } from "./things.ts";
 
 const MINUTE = 60_000;
 

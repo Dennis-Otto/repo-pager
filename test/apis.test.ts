@@ -2,14 +2,9 @@
 // GitHub App, each call of GitHub, and the Bot API of Telegram with its errors.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  appJwt,
-  forget,
-  GitHub,
-  GitHubError,
-  pemToPkcs8,
-  pkcs1ToPkcs8,
-} from "../src/github.ts";
+import { appJwt, pemToPkcs8, pkcs1ToPkcs8 } from "../src/app-key.ts";
+import { forget, GitHub } from "../src/github.ts";
+import { GitHubError } from "../src/github-errors.ts";
 import {
   MAX_RETRY_AFTER,
   REACTIONS,

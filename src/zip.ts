@@ -28,18 +28,26 @@ export class ZipError extends Error {
 }
 
 const END = 0x06054b50;
+
 const CENTRAL = 0x02014b50;
+
 const LOCAL = 0x04034b50;
+
 /** The end of the central directory without its comment, which may take 65535 bytes. */
 const END_SIZE = 22;
+
 const MAX_COMMENT = 0xffff;
+
 /** The marks of a value that only ZIP64 holds. */
 const ZIP64_COUNT = 0xffff;
+
 const ZIP64_SIZE = 0xffffffff;
+
 /** Bit 0 of the flags: the file is encrypted. */
 const ENCRYPTED = 1;
 
 const STORED = 0;
+
 const DEFLATED = 8;
 
 export class Zip {

@@ -6,6 +6,7 @@
  */
 import { MAX_BROKE } from "./broken.ts";
 import { cut, MAX_EXCERPT, type ReleaseNotes } from "./content.ts";
+import type { Texts } from "./texts.ts";
 import {
   type Advisory,
   type Change,
@@ -22,8 +23,7 @@ import {
   type Pictures,
   type Release,
   type Workflow,
-} from "./store.ts";
-import type { Texts } from "./texts.ts";
+} from "./things.ts";
 import { MAX_SHOWN_LINE, shownNotes } from "./translations.ts";
 
 /** A text escaped for the HTML of Telegram, and cut to at most max characters. */
@@ -84,6 +84,7 @@ export function visible(text: string): number {
 
 /** The most entries that a bundle lists, and the most characters they take. */
 export const MAX_ENTRIES = 20;
+
 const MAX_ENTRIES_LENGTH = 3000;
 
 /** The jobs that failed, each linked to its log and with its step. */
@@ -453,6 +454,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /** The days within which SECURITY.md promises to acknowledge a vulnerability report. */
 export const ACKNOWLEDGE_DAYS = 7;
+
 /** The days within which SECURITY.md promises to assess a vulnerability report. */
 export const ASSESS_DAYS = 14;
 

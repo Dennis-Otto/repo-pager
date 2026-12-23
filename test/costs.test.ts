@@ -29,7 +29,6 @@ import {
 import { forget } from "../src/github.ts";
 import worker from "../src/index.ts";
 import { LIMITS } from "../src/limits.ts";
-import { WAIT } from "../src/pager.ts";
 import { type Delivered, deliver, schedule, serve } from "../src/routes.ts";
 import { ANSWER_WITHIN } from "../src/schedule.ts";
 import {
@@ -37,7 +36,7 @@ import {
   type PagerEnv,
   type Settings,
 } from "../src/settings.ts";
-import { type Item, itemId, keys } from "../src/store.ts";
+import { itemId, keys } from "../src/store.ts";
 import {
   LINK_LIFE,
   SWEEP,
@@ -47,8 +46,10 @@ import {
   type Sweep,
 } from "../src/sweep.ts";
 import { languageOf, texts } from "../src/texts.ts";
+import type { Item } from "../src/things.ts";
 import { remindTokens } from "../src/tokens.ts";
 import { topicName } from "../src/topics.ts";
+import { WAIT } from "../src/workflows.ts";
 import wrangler from "../wrangler.jsonc?raw";
 import {
   appKey,
