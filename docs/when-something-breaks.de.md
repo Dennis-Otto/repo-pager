@@ -140,7 +140,7 @@ Die Prüfung kostet etwa eine Minute der Actions-Minuten des privaten Repository
 
 ### /status im Chat
 
-`/status` fragt den Pager sofort dasselbe, aus dem Chat: `src/status.ts` ruft dasselbe `health()` auf und formuliert die Antwort in der Sprache des Pagers, eine Zeile je Teil, ✅ für das, was geht, ⚠️ für das, was scheitert, und ℹ️ für das, was fehlt, aber freiwillig ist, mit dem Schritt von [Einrichten](setup.de.md), der es behebt.
+`/status` fragt den Pager sofort dasselbe, aus dem Chat: `src/status.ts` ruft dasselbe `health()` auf und formuliert die Antwort in der Sprache des Pagers, eine Zeile je Teil, ✅ für das, was geht, ⚠️ für das, was scheitert, und ℹ️ für das, was fehlt, aber freiwillig ist, mit einem Link zu dem Schritt von [Einrichten](setup.de.md), der es behebt.
 
 Sie sagt, welche Version läuft, und ein Release des Pagers, das auf dem Weg durch Workers Builds ist oder nach 30 Minuten nicht live ging; wann der Zeitplan zuletzt bis zu seinem Ende lief, den letzten Fehlschlag eines Laufs, über den die Läufe seitdem nicht hinauskamen, ob Telegram den Bot annimmt und ein Webhook gesetzt ist, und einen Fehler des Webhooks am letzten Tag; eine Woche lang das letzte Tageslimit des kostenlosen Tarifs von Cloudflare, das aufgebraucht war; ob GitHub den Schlüssel der App annimmt, was der App [fehlt](#was-der-github-app-fehlt), und ob sie auf `CONTROL_REPOSITORY` installiert ist, wie freier Text es braucht; ob `GITHUB_USER_TOKEN` gesetzt ist, und die Tage, bis jedes Token abläuft, mit ⚠️ ab drei Wochen davor, wenn seine Erinnerung kommt.
 

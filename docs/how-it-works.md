@@ -15,6 +15,10 @@ Each part has a page of its own. This is the short of it, with the way to the re
 
 ## Which messages come, and when
 
+### Every message
+
+Each message that the pager sends, when it comes, whether it notifies and what there is to do. **[Every message](messages.md#every-message)**
+
 ### What counts
 
 The rules take an event of GitHub only when it needs you: what other people write, what fails on the default branch, a release that is ready, and the security of a repository. What you and your bots do yourselves means nothing. **[Every event, and what becomes of it](messages.md#what-counts)**

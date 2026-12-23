@@ -2123,7 +2123,7 @@ describe("messages", () => {
       ),
     ).toBe("free text without a control repository");
     expect(w.net.telegram("sendMessage")[0]?.body.text).toContain(
-      "isn't installed yet",
+      "Nobody read this: the GitHub App isn't installed on",
     );
   });
 

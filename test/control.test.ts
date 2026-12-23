@@ -1394,7 +1394,7 @@ describe("the schedule", () => {
         [ID, fixing.id].sort(),
       );
       const note =
-        "⌛ No answer from the control repository within the hour: its run in its Actions tab says why.";
+        "⌛ No answer came within the hour: press again, or look at the run in the Actions tab of the control repository.";
       for (const [id, state] of [
         [fixing.id, "open"],
         [ID, "new"],
@@ -1475,7 +1475,7 @@ describe("the schedule", () => {
     const expired = await world({ tokenExpires: "2026-11-01" });
     await runSchedule(expired.context);
     expect(expired.net.telegram("sendMessage")[0]?.body.text).toContain(
-      "on 2026-11-01: it has expired",
+      "on 2026-11-01",
     );
     const tomorrow = await world({ tokenExpires: "2026-11-05" });
     await runSchedule(tomorrow.context);

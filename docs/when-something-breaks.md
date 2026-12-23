@@ -145,7 +145,7 @@ The check takes about a minute of the private repository's Actions minutes a day
 
 ### /status in the chat
 
-`/status` asks the pager the same at once, from the chat: `src/status.ts` calls the same `health()` and words its answer in the language of the pager, one line each, ✅ for what works, ⚠️ for what fails and ℹ️ for what is missing but optional, with the step of [Set up](setup.md) that fixes it.
+`/status` asks the pager the same at once, from the chat: `src/status.ts` calls the same `health()` and words its answer in the language of the pager, one line each, ✅ for what works, ⚠️ for what fails and ℹ️ for what is missing but optional, with a link to the step of [Set up](setup.md) that fixes it.
 
 It says which version runs, and a release of the pager that is on its way through Workers Builds or, after 30 minutes, didn't go live; when the schedule last ran to its end, the last failure of a run that the runs since haven't got past, whether Telegram takes the bot and a webhook is set, and an error of the webhook in the last day; for a week, the last daily limit of the free plan of Cloudflare that was used up; whether GitHub takes the key of the app, what the app [lacks](#what-the-github-app-lacks), and whether it is installed on `CONTROL_REPOSITORY`, as free text needs; whether `GITHUB_USER_TOKEN` is set, and the days until each token expires, with ⚠️ from three weeks before, when its reminder comes.
 

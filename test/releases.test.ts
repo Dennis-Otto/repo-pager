@@ -293,7 +293,7 @@ describe("a release whose checks wait", () => {
     expect(sent(w)).toEqual([
       {
         text: expect.stringMatching(
-          /^📦 <b>Release 1\.2\.3<\/b>[\s\S]*• a fix[\s\S]*🕐 Its checks wait until you want it out: "Release" turns auto-merge on, and it goes out by itself once they are green\.$/,
+          /^📦 <b>Release 1\.2\.3<\/b>[\s\S]*• a fix[\s\S]*🕐 Waits for you: "Release" runs its checks, and it goes out by itself once they are green\.$/,
         ),
         rings: true,
         buttons: ["🚀 Release", "⏰ Later", "✖ Ignore"],
@@ -439,9 +439,7 @@ describe("a release whose checks wait", () => {
     });
     expect(await release(w)).toMatchObject({ state: "updating" });
     await apply(w.context, check);
-    expect(edited(w).at(-1)).toContain(
-      "🕐 Its checks wait until you want it out",
-    );
+    expect(edited(w).at(-1)).toContain("🕐 Waits for you");
     expect(sent(w)).toHaveLength(1);
   });
 

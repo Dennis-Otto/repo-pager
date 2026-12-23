@@ -40,7 +40,7 @@ const TEXT = [
   "🛑 <b>The pager stands still: a setting is missing or wrong</b>",
   "• <b>GITHUB_APP_ID</b> isn't set",
   "• <b>LATER_HOURS</b> takes hours, from 1 to 336",
-  "Until that is fixed, it handles no event and no button. Set a secret with “npx wrangler secret put NAME”, change any other setting in wrangler.jsonc, and deploy; docs/setup.md lists them all. The events of GitHub of the last three hours come again after that.",
+  'Set a secret with <code>npx wrangler secret put NAME</code>, change any other setting in wrangler.jsonc, and deploy: <a href="https://dennis-otto.github.io/repo-pager/setup.html#your-copy">all settings</a>. Until then no event and no button works, and the events of the last three hours come again after that.',
 ].join("\n");
 
 function wrongOf(settings: PagerEnv): Wrong[] {

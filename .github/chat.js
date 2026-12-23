@@ -115,7 +115,7 @@ window.CHAT = {
       "subtitle": "Repo Pager",
       "messages": [
         {
-          "text": "📦 <b>Release 1.7.0</b> of <a>Dennis-Otto/paperless-sync</a>: <a>#312</a>\n\n<b>Features</b>\n• Tags renamed in Paperless follow in Nextcloud (<a>#305</a>)\n• A share link for every synced document (<a>#309</a>)\n\n🕐 Its checks wait until you want it out: \"Release\" turns auto-merge on, and it goes out by itself once they are green.",
+          "text": "📦 <b>Release 1.7.0</b> of <a>Dennis-Otto/paperless-sync</a>: <a>#312</a>\n\n<b>Features</b>\n• Tags renamed in Paperless follow in Nextcloud (<a>#305</a>)\n• A share link for every synced document (<a>#309</a>)\n\n🕐 Waits for you: \"Release\" runs its checks, and it goes out by itself once they are green.",
           "buttons": [
             [
               "🚀 Release",
@@ -512,7 +512,7 @@ window.CHAT = {
       "subtitle": "Repo Pager",
       "messages": [
         {
-          "text": "📦 <b>Release 1.7.0</b> von <a>Dennis-Otto/paperless-sync</a>: <a>#312</a>\n\n<b>Neue Funktionen</b>\n• In Paperless umbenannte Tags folgen in Nextcloud (<a>#305</a>)\n• Ein Freigabelink für jedes synchronisierte Dokument (<a>#309</a>)\n\n🕐 Seine Checks laufen erst, wenn es erscheinen soll. „Veröffentlichen“ schaltet Auto-Merge ein, und es erscheint von selbst, sobald sie grün sind.",
+          "text": "📦 <b>Release 1.7.0</b> von <a>Dennis-Otto/paperless-sync</a>: <a>#312</a>\n\n<b>Neue Funktionen</b>\n• In Paperless umbenannte Tags folgen in Nextcloud (<a>#305</a>)\n• Ein Freigabelink für jedes synchronisierte Dokument (<a>#309</a>)\n\n🕐 Wartet auf dich: „Veröffentlichen“ startet seine Checks, und es erscheint von selbst, sobald sie grün sind.",
           "buttons": [
             [
               "🚀 Veröffentlichen",

@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import architecture from "../docs/architecture.md?raw";
+import { CATALOGS, LANGUAGES } from "../src/texts.ts";
 
 /** Every page of docs/, by its name without .md, such as messages or messages.de. */
 const PAGES = Object.fromEntries(
@@ -41,6 +42,39 @@ function anchor(heading: string): string {
     .replace(/[^\p{L}\p{N}_\- ]/gu, "")
     .replaceAll(" ", "-");
 }
+
+/** The heading of the list of every message, in each language. */
+const EVERY = { en: "Every message", de: "Jede Nachricht" } as const;
+
+describe("the list of every message", () => {
+  it("names each message by its own words, in each language", () => {
+    for (const language of LANGUAGES) {
+      const page = String(PAGES[`messages${language === "en" ? "" : ".de"}`]);
+      const start = page.indexOf(`\n## ${EVERY[language]}\n`);
+      const listed = page
+        .slice(start, page.indexOf("\n## ", start + 1))
+        .toLowerCase();
+      expect(start).toBeGreaterThan(0);
+      // A message begins with an emoji and what happened in bold.
+      const heads = Object.entries(CATALOGS[language]).filter(
+        ([key, text]) =>
+          /^\p{Extended_Pictographic}\u{FE0F}? <b>/u.test(text) &&
+          !key.endsWith(".one"),
+      );
+      expect(heads.length).toBeGreaterThan(25);
+      for (const [key, text] of heads) {
+        // The words in bold, or those after it where GitHub's name is in bold.
+        const [, bold = "", after = ""] =
+          /<b>(.*?)<\/b>([^\n]*)/.exec(text) ?? [];
+        const words = [bold, after]
+          .flatMap((part) => part.split(/\{\w+\}|<[^>]+>|[:,.]/))
+          .map((part) => part.trim().toLowerCase())
+          .filter((part) => /\p{L}{2}/u.test(part));
+        expect(listed, `${language} ${key}`).toContain(String(words[0]));
+      }
+    }
+  });
+});
 
 describe("the overview How it works", () => {
   it.each(["", ".de"])(

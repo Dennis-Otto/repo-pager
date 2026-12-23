@@ -7,7 +7,96 @@
 
 Was der Pager dir sagt und was er für sich behält: die Ereignisse von GitHub, die zählen, welche Nachrichten benachrichtigen und wann sie kommen.
 
-**Auf dieser Seite:** [Was zählt](#was-zählt) · [Was benachrichtigt und was wartet](#was-benachrichtigt-und-was-wartet) · [Ruhezeiten](#ruhezeiten) · [Was lange wartet](#was-lange-wartet) · [Texte und Sprachen](#texte-und-sprachen)
+**Auf dieser Seite:** [Jede Nachricht](#jede-nachricht) · [Was zählt](#was-zählt) · [Was benachrichtigt und was wartet](#was-benachrichtigt-und-was-wartet) · [Ruhezeiten](#ruhezeiten) · [Was lange wartet](#was-lange-wartet) · [Texte und Sprachen](#texte-und-sprachen)
+
+## Jede Nachricht
+
+🔔 benachrichtigt dich, 🔕 kommt still. In deinen [Ruhezeiten](#ruhezeiten) kommt alles still. Jede Sache hat eine Nachricht, die sich mit ihr an Ort und Stelle ändert; das benachrichtigt nie, außer wo es hier steht.
+
+**Was andere schreiben:**
+
+- 🔔 **🙋 Neues Issue, Neuer Pull Request, 💬 Neue Diskussion**
+    - *Wann:* Jemand, der weder du noch ein Bot ist, öffnet etwas davon
+    - *Zu tun:* ✍️ Antwort entwerfen oder ✖ Ignorieren; der Entwurf für eine Diskussion kommt von selbst
+- 🔔 **💬 Neuer Kommentar, Neues Review**
+    - *Wann:* Jemand anderes kommentiert etwas davon oder reviewt es, und es wartet noch auf nichts
+    - *Zu tun:* ✍️ Antwort entwerfen, oder ❤️ Reagieren, wenn es nur ein Dank ist
+- 🔔 **💬 … hat kommentiert, … hat ein Review geschrieben, 🔁 … hat neue Commits gepusht, 🔓 … hat wieder geöffnet, 👀 … hat ihn zum Review freigegeben**
+    - *Wann:* dasselbe bei einer Sache, die im Chat schon offen ist; ein paar binnen zehn Minuten benachrichtigen einmal
+    - *Zu tun:* ⬇️ Zeigen bringt die Nachricht mit ihren Knöpfen ans Ende des Themas
+- 🔔 **Der Entwurf einer Antwort,** in der Nachricht der Sache
+    - *Wann:* Das Steuer-Repository hat ihn geschrieben
+    - *Zu tun:* ✅ Senden oder ✏️ Bearbeiten
+    - Neben einem Text, den du selbst geschrieben hast, kommt er als **🤖 Ein weiterer Entwurf kam**, nur zum Lesen
+
+**Deine Repositorys:**
+
+- 🔔 **🔴 … scheitert auf main**
+    - *Wann:* Ein Workflow scheitert auf dem Standard-Branch, und ein Neustart half nicht
+    - *Zu tun:* 🔁 Neu starten bei einem Ausfall, 🛠 Fix starten beim Rest; sie wird von selbst ✅
+    - 🔕, wenn ein anderer Fehlschlag desselben Pushs oder derselbe Workflow anderswo schon benachrichtigt hat
+- 🔔 **🚨 … braucht dich**
+    - *Wann:* Ein Release scheitert, ein Bot des Repositorys, ein Check, den die Regeln verlangen, oder ein Ereignis, das der Pager nicht bearbeiten konnte
+    - *Zu tun:* 🔁 Neu starten oder 🛠 Fix starten; die Zeile eines Eintrags führt hin
+    - Ein weiterer benachrichtigt als **🚨 Neu in diesem Alarm**, einmal in zehn Minuten
+- 🔔 **📦 Release …**
+    - *Wann:* Ein Release wartet auf dich: grün, oder mit Checks, die laufen, sobald du es willst
+    - *Zu tun:* 🔀 Mergen oder 🚀 Veröffentlichen; **⚠️ Inkompatible Änderungen** steht über seinen Versionshinweisen, wenn es welche hat
+- 🔔 **⛔ Release … hängt fest**
+    - *Wann:* Ein Release, das erscheinen soll, kann es nicht: Ein Check scheiterte, oder es ist nach sechs Stunden noch offen
+    - *Zu tun:* 🔁 Neu starten oder 🛠 Fix starten
+- 🔕 **🎉 Release … ist erschienen**
+    - *Wann:* Ein Release, das du gehen ließest, wurde veröffentlicht
+- 🔔 **🖼 … Bilder sehen anders aus**
+    - *Wann:* Die visuelle Prüfung eines Pull Requests von dir oder von einem Bot zeigt eine Änderung, die das Auge sieht
+    - *Zu tun:* hinsehen; ✖ Ignorieren stoppt seine Bilder
+    - 🔕, wenn er sich von selbst mergt, und als **Bilder weichen ab, was niemand sieht** oder **Jedes Bild sieht wieder so aus wie committet**
+
+**Sicherheit:**
+
+- 🔔 **🛡 Sicherheit in …**
+    - *Wann:* Code Scanning findet etwas Hohes oder Kritisches, oder Secret Scanning ein Secret
+    - *Zu tun:* ein Secret zuallererst dort widerrufen, wo es ausgestellt wurde; 🛠 Fix starten für den Code
+    - Eine weitere benachrichtigt als **🛡 Neu in dieser Sicherheitsmeldung**, einmal in zehn Minuten
+- 🔔 **🔐 Sicherheitslücke gemeldet in …**
+    - *Wann:* Jemand meldet vertraulich eine Sicherheitslücke, und noch einmal am Tag, bevor du den Eingang bestätigen wolltest
+    - *Zu tun:* auf GitHub antworten, wo bleibt, was sie sagt
+
+**Deine Agenten und deine Texte:**
+
+- 🔔 **🤔 Eine Entscheidung für dich**
+    - *Wann:* Ein Agent von dir fragt
+    - *Zu tun:* eine Option drücken, oder deine Antwort ins Thema schreiben
+- 🔔 **🧾 Der Bericht eines Laufs**
+    - *Wann:* Ein Agent von dir hat seinen Lauf beendet
+- 🔔 **🤖 Die Antwort auf deinen Text,** mit ✅ Bestätigen, wenn sie eine Aktion vorschlägt
+- 🔕 **⏳ GitHub hat noch keinen freien Runner**
+    - *Wann:* Deine Frage wartet länger als zwei Minuten; sie geht, sobald die Antwort kommt
+- 🔔 **Was dein Knopf startete, sobald es endete:** die Sache noch einmal, mit ihrer Notiz, etwa dem Pull Request eines Fixes, warum es keinen gibt, oder *⌛ Innerhalb der Stunde kam keine Antwort*
+
+**Der Pager selbst:**
+
+- 🔔 **🔔 Das Token … läuft ab**
+    - *Wann:* drei Wochen vor seinem Tag, und am Tag selbst, wenn es nicht erneuert wurde
+    - *Zu tun:* Die Schritte stehen in der Nachricht; sie schließt sich von selbst oder mit ✅ Erneuert
+- 🔔 **🔔 GitHub hält etwas vom Pager fern**
+    - *Wann:* Der GitHub-App fehlt eine Berechtigung oder ein Ereignis, das diese Version nutzt
+    - *Zu tun:* Die Schritte stehen in der Nachricht; ✅ Erledigt hält sie still, bis etwas anderes fehlt
+- 🔔 **🌅 Kam in deinen Ruhezeiten und wartet noch auf dich**
+    - *Wann:* Die Ruhezeiten sind vorbei
+- 🔔 **📅 Wartet seit mehr als … Tagen auf dich**
+    - *Wann:* am Montagmorgen, mit [`WAITING_DAYS`](#was-lange-wartet)
+- 🔔 **⚠️ Version … des Pagers ist nicht live**
+    - *Wann:* Ihr Release wurde binnen einer halben Stunde nicht bereitgestellt, einmal gesagt
+- 🔔 **🪫 Ein Tageslimit von Cloudflare ist aufgebraucht**
+    - *Wann:* einmal an diesem Tag; zu tun ist nichts
+- 🔔 **🛑 Der Pager steht still: Eine Einstellung fehlt oder ist falsch**
+    - *Wann:* nach einem Deploy mit einer Einstellung, die er nicht nehmen kann
+    - *Zu tun:* Die Nachricht nennt die Einstellung und was sie nimmt
+
+**Nur wenn du fragst:** 📋 Was auf dich wartet (`/open`), 📦 Offene Releases (`/releases`), 🧹 Erledigte Sachen, die noch ein Thema haben (`/clear`), 🩺 Der Stand deines Pagers (`/status`) und 👋 Das ist dein Pager (`/help`).
+
+**Nie:** dass alles gut ist, zum zweiten Mal, was du beantwortet hast, und was ein Bot oder du selbst getan habt.
 
 ## Was zählt
 

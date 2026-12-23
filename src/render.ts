@@ -426,6 +426,11 @@ function releaseEnd(item: Release, t: Texts): string | null {
   }
 }
 
+/** A text whose commands, between backticks, are code, which Telegram copies at a tap. */
+function withCommands(text: string): string {
+  return text.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+}
+
 /** A release: its version, its breaking changes, its notes and what its button does. */
 function releaseText(item: Release, t: Texts): string {
   if (item.state === "stopped" || item.state === "fixing") {
@@ -584,7 +589,7 @@ function body(item: Item, t: Texts, room: number): string {
     case "pictures":
       return picturesText(item, t);
     case "reminder":
-      return `🔔 ${html(item.text, MAX_REMINDER)}`;
+      return `🔔 ${withCommands(html(item.text, MAX_REMINDER))}`;
     case "decision":
       return decisionText(item, t);
     case "report":

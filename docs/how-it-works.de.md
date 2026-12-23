@@ -15,6 +15,10 @@ Jeder Teil hat eine eigene Seite. Das hier ist die Kurzfassung, mit dem Weg zum 
 
 ## Welche Nachrichten kommen und wann
 
+### Jede Nachricht
+
+Jede Nachricht, die der Pager schickt, wann sie kommt, ob sie benachrichtigt und was zu tun ist. **[Jede Nachricht](messages.de.md#jede-nachricht)**
+
 ### Was zählt
 
 Die Regeln nehmen ein Ereignis von GitHub nur, wenn es dich braucht: was andere schreiben, was auf dem Standard-Branch scheitert, ein Release, das bereit ist, und die Sicherheit eines Repositorys. Was du und deine Bots selbst tun, bedeutet nichts. **[Jedes Ereignis und was daraus wird](messages.de.md#was-zählt)**

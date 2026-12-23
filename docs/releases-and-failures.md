@@ -28,7 +28,7 @@ A release bot may run the checks of its pull request with every push, or, as tha
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-wanted-en.dark.png">
-  <img src="images/screenshots/chat-wanted-en.png" alt="The release 1.7.0 of Dennis-Otto/paperless-sync in its topic: its notes under Features, that its checks wait until you want it out, and the buttons Release, Later and Ignore. After Release, the same message says that it is on its way and goes out by itself once its checks are green, with the button Hold back, and twelve minutes later a line says that the release 1.7.0 is out">
+  <img src="images/screenshots/chat-wanted-en.png" alt="The release 1.7.0 of Dennis-Otto/paperless-sync in its topic: its notes under Features, that it waits for you and Release runs its checks, and the buttons Release, Later and Ignore. After Release, the same message says that it is on its way and goes out by itself once its checks are green, with the button Hold back, and twelve minutes later a line says that the release 1.7.0 is out">
 </picture>
 
 ## The notes of a release in your language

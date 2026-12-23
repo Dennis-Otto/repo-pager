@@ -28,7 +28,7 @@ Ein Release-Bot kann die Checks seines Pull Requests mit jedem Push laufen lasse
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-wanted-de.dark.png">
-  <img src="images/screenshots/chat-wanted-de.png" alt="Das Release 1.7.0 von Dennis-Otto/paperless-sync in seinem Thema: seine Hinweise unter Neue Funktionen, dass seine Checks erst laufen, wenn es erscheinen soll, und die Knöpfe Veröffentlichen, Später und Ignorieren. Nach Veröffentlichen sagt dieselbe Nachricht, dass es unterwegs ist und von selbst erscheint, sobald seine Checks grün sind, mit dem Knopf Zurückhalten, und zwölf Minuten später sagt eine Zeile, dass das Release 1.7.0 erschienen ist">
+  <img src="images/screenshots/chat-wanted-de.png" alt="Das Release 1.7.0 von Dennis-Otto/paperless-sync in seinem Thema: seine Hinweise unter Neue Funktionen, dass es auf dich wartet und Veröffentlichen seine Checks startet, und die Knöpfe Veröffentlichen, Später und Ignorieren. Nach Veröffentlichen sagt dieselbe Nachricht, dass es unterwegs ist und von selbst erscheint, sobald seine Checks grün sind, mit dem Knopf Zurückhalten, und zwölf Minuten später sagt eine Zeile, dass das Release 1.7.0 erschienen ist">
 </picture>
 
 ## Die Versionshinweise in deiner Sprache

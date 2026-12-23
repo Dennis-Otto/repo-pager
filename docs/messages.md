@@ -7,7 +7,96 @@
 
 What the pager tells you and what it keeps to itself: the events of GitHub that count, which messages notify, and when they come.
 
-**On this page:** [What counts](#what-counts) · [What notifies, and what waits](#what-notifies-and-what-waits) · [Quiet hours](#quiet-hours) · [What waits for long](#what-waits-for-long) · [Texts and languages](#texts-and-languages)
+**On this page:** [Every message](#every-message) · [What counts](#what-counts) · [What notifies, and what waits](#what-notifies-and-what-waits) · [Quiet hours](#quiet-hours) · [What waits for long](#what-waits-for-long) · [Texts and languages](#texts-and-languages)
+
+## Every message
+
+🔔 notifies you, 🔕 comes quietly. In your [quiet hours](#quiet-hours) everything comes quietly. Each thing has one message, which changes in place as the thing does; that never notifies, except where it says so here.
+
+**What other people write:**
+
+- 🔔 **🙋 New issue, New pull request, 💬 New discussion**
+    - *When:* somebody who is neither you nor a bot opens one
+    - *To do:* ✍️ Draft a reply, or ✖ Ignore; the draft of a discussion comes by itself
+- 🔔 **💬 New comment, New review**
+    - *When:* somebody else comments on one of these or reviews it, and it waits for nothing yet
+    - *To do:* ✍️ Draft a reply, or ❤️ React when thanks are all it says
+- 🔔 **💬 … commented, … reviewed, 🔁 … pushed new commits, 🔓 … reopened, 👀 … made it ready for review**
+    - *When:* the same on a thing that is open in the chat already; a few within ten minutes notify once
+    - *To do:* ⬇️ Show brings the message with its buttons to the end of the topic
+- 🔔 **The draft of a reply,** in the message of the thing
+    - *When:* the control repository wrote it
+    - *To do:* ✅ Send or ✏️ Edit
+    - Beside a text that you wrote yourself it comes as **🤖 Another draft came**, only to read
+
+**Your repositories:**
+
+- 🔔 **🔴 … fails on main**
+    - *When:* a workflow fails on the default branch, and a rerun didn't help
+    - *To do:* 🔁 Rerun for an outage, 🛠 Start fix for the rest; it turns ✅ by itself
+    - 🔕 when another failure of the same push, or the same workflow elsewhere, notified already
+- 🔔 **🚨 … needs you**
+    - *When:* a release fails, a bot of the repository does, a check that the rules require, or an event that the pager couldn't handle
+    - *To do:* 🔁 Rerun or 🛠 Start fix; the line of an entry leads to it
+    - A further one notifies as **🚨 New in this alarm**, once in ten minutes
+- 🔔 **📦 Release …**
+    - *When:* a release waits for you: green, or with checks that run once you want it
+    - *To do:* 🔀 Merge or 🚀 Release; **⚠️ Breaking changes** stands above its notes when it has some
+- 🔔 **⛔ Release … is stopped**
+    - *When:* a release that is wanted can't go out: a check failed, or it is still open after six hours
+    - *To do:* 🔁 Rerun or 🛠 Start fix
+- 🔕 **🎉 Release … is out**
+    - *When:* a release that you let go was published
+- 🔔 **🖼 … pictures look different**
+    - *When:* the visual check of a pull request of yours or of a bot shows a change that the eye sees
+    - *To do:* look; ✖ Ignore stops its pictures
+    - 🔕 when it merges by itself, and as **pictures differ, which nobody sees** or **Every picture looks as committed again**
+
+**Security:**
+
+- 🔔 **🛡 Security in …**
+    - *When:* code scanning finds something high or critical, or secret scanning a secret
+    - *To do:* revoke a secret where it was issued, first of all; 🛠 Start fix for the code
+    - A further one notifies as **🛡 New in this security message**, once in ten minutes
+- 🔔 **🔐 Vulnerability report in …**
+    - *When:* somebody reports a vulnerability privately, and once more a day before you promised to acknowledge it
+    - *To do:* answer it on GitHub, where what it says stays
+
+**Your agents and your texts:**
+
+- 🔔 **🤔 A decision for you**
+    - *When:* an agent of yours asks
+    - *To do:* press an option, or write your answer in the topic
+- 🔔 **🧾 The report of a run**
+    - *When:* an agent of yours ended its run
+- 🔔 **🤖 The answer to your text,** with ✅ Confirm when it proposes an action
+- 🔕 **⏳ GitHub has no free runner**
+    - *When:* your question waits for more than two minutes; it goes once the answer comes
+- 🔔 **What your button started, once it ended:** the thing again, with its note, such as the pull request of a fix, why there is none, or *⌛ No answer came within the hour*
+
+**The pager itself:**
+
+- 🔔 **🔔 The token … expires**
+    - *When:* three weeks before its day, and on the day when it wasn't renewed
+    - *To do:* the steps are in the message; it closes by itself, or with ✅ Renewed
+- 🔔 **🔔 GitHub keeps something from the pager**
+    - *When:* the GitHub App lacks a permission or an event that this version uses
+    - *To do:* the steps are in the message; ✅ Done keeps it quiet until something else is missing
+- 🔔 **🌅 Came in your quiet hours, and still waits for you**
+    - *When:* the quiet hours are over
+- 🔔 **📅 Waiting for you for more than … days**
+    - *When:* on Monday morning, with [`WAITING_DAYS`](#what-waits-for-long)
+- 🔔 **⚠️ Version … of the pager isn't live**
+    - *When:* its release wasn't deployed within half an hour, told once
+- 🔔 **🪫 A daily limit of Cloudflare is used up**
+    - *When:* once on that day; nothing to do
+- 🔔 **🛑 The pager stands still: a setting is missing or wrong**
+    - *When:* after a deploy with a setting that it can't take
+    - *To do:* the message names the setting and what it takes
+
+**Only when you ask:** 📋 What waits for you (`/open`), 📦 Open releases (`/releases`), 🧹 Done things that still have a topic (`/clear`), 🩺 The status of your pager (`/status`) and 👋 This is your pager (`/help`).
+
+**Never:** that all is well, a second time what you answered, and what a bot or you did yourselves.
 
 ## What counts
 
