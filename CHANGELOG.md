@@ -7,6 +7,13 @@ requests when there is none.
 
 ## Unreleased
 
+## [0.18.1](https://github.com/Dennis-Otto/repo-pager/compare/v0.18.0...v0.18.1) (2026-12-23)
+
+
+### Bug fixes
+
+* ✅ Done on the reminder of the GitHub App holds, and it says how to add a missing event ([#373](https://github.com/Dennis-Otto/repo-pager/issues/373)) ([30607dc](https://github.com/Dennis-Otto/repo-pager/commit/30607dca848af09beb1f105f4649dbae07c9c6d4))
+
 ## [0.18.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.17.0...v0.18.0) (2026-12-23)
 
 ### Features
