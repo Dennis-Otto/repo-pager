@@ -364,6 +364,9 @@ export type Signal = Where &
         type: "failing";
         /** The attempt of the run of a release workflow that failed, whose first waits for its rerun. */
         attempt?: number;
+        /** The commit of that run, and the title of the change that a push brought with it. */
+        sha?: string;
+        change?: string;
       } & Failure &
         Patient)
     | ({ type: "still-failing" } & Failure)
@@ -1541,6 +1544,8 @@ export function finishedRun(
         ...(runId(run?.id) === undefined
           ? {}
           : { attempt: runId(run?.run_attempt) ?? 1 }),
+        ...(run?.head_sha === undefined ? {} : { sha: run.head_sha }),
+        ...changeOf(run as NonNullable<typeof run>),
       },
     };
   }

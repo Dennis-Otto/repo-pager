@@ -37,6 +37,7 @@ import {
 } from "./releases.ts";
 import {
   ACKNOWLEDGE_DAYS,
+  brokeLines,
   html,
   link,
   type PicturesView,
@@ -390,7 +391,8 @@ function sameEntry(one: Entry, other: Entry): boolean {
     one.url === other.url &&
     one.run === other.run &&
     one.rerun === other.rerun &&
-    one.upload === other.upload
+    one.upload === other.upload &&
+    JSON.stringify(one.broke) === JSON.stringify(other.broke)
   );
 }
 
@@ -487,7 +489,10 @@ export async function addEntry(
       context.t(
         kind === "alarm" ? "message.newAlarmEntry" : "message.newAlertEntry",
         {
-          link: link(entry.label, entry.url),
+          link: [
+            link(entry.label, entry.url),
+            ...brokeLines(entry, repo, context.t),
+          ].join("\n"),
         },
       ),
     );

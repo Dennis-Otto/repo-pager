@@ -8,6 +8,7 @@ import { MAX_BROKE } from "./broken.ts";
 import { cut, MAX_EXCERPT, type ReleaseNotes } from "./content.ts";
 import {
   type Advisory,
+  type Change,
   type Changed,
   type Contribution,
   type Decision,
@@ -85,12 +86,42 @@ export function visible(text: string): number {
 export const MAX_ENTRIES = 20;
 const MAX_ENTRIES_LENGTH = 3000;
 
+/** The jobs that failed, each linked to its log and with its step. */
+function jobsLine(jobs: readonly Job[], t: Texts): string {
+  return t("message.jobs", { jobs: jobs.map(jobText).join(", ") });
+}
+
+/** The change after which something failed, linked to its commit, or nothing. */
+function sinceLine(
+  change: Change | undefined,
+  repo: string,
+  t: Texts,
+): string[] {
+  if (change === undefined) {
+    return [];
+  }
+  const url = `https://github.com/${repo}/commit/${change.sha}`;
+  return [t("message.since", { change: link(change.title, url) })];
+}
+
+/** What broke an entry of an alarm, as lines below it: those of a release alone say so. */
+export function brokeLines({ broke }: Entry, repo: string, t: Texts): string[] {
+  return broke === undefined
+    ? []
+    : [
+        ...(broke.jobs.length === 0 ? [] : [jobsLine(broke.jobs, t)]),
+        ...errorText(broke.error),
+        ...sinceLine(broke.change, repo, t),
+      ];
+}
+
 /**
  * The entries of a bundle, as many as fit: Telegram takes 4096 characters at most,
  * and a message that is too long would fail every later change of the bundle. The
- * rest is a line with a link to where GitHub lists them all.
+ * rest is a line with a link to where GitHub lists them all. What broke them comes in
+ * the room that the entries themselves leave.
  */
-function entries(list: Entry[], all: string, t: Texts): string {
+function entries(list: Entry[], repo: string, all: string, t: Texts): string {
   const lines: string[] = [];
   let length = 0;
   for (const entry of list) {
@@ -105,11 +136,19 @@ function entries(list: Entry[], all: string, t: Texts): string {
     lines.push(line);
     length += line.length + 1;
   }
+  const said = lines.map((line, at) => {
+    const broke = brokeLines(list[at] as Entry, repo, t).join("\n");
+    if (broke === "" || length + broke.length > MAX_ENTRIES_LENGTH) {
+      return line;
+    }
+    length += broke.length + 1;
+    return `${line}\n${broke}`;
+  });
   const more = list.length - lines.length;
   if (more > 0) {
-    lines.push(link(t("message.more", { count: more }), all));
+    said.push(link(t("message.more", { count: more }), all));
   }
-  return lines.join("\n");
+  return said.join("\n");
 }
 
 /** How a picture changed, in words. */
@@ -341,11 +380,9 @@ function errorText(error: string | undefined): string[] {
     : [`<blockquote>${html(error, MAX_BROKE)}</blockquote>`];
 }
 
-/** The jobs that failed, each linked to its log and with its step, or their run where GitHub didn't list them. */
+/** The jobs that failed, or their run where GitHub didn't list them. */
 function jobsText(jobs: readonly Job[], run: string, t: Texts): string {
-  return jobs.length === 0
-    ? link(t("message.run"), run)
-    : t("message.jobs", { jobs: jobs.map(jobText).join(", ") });
+  return jobs.length === 0 ? link(t("message.run"), run) : jobsLine(jobs, t);
 }
 
 /**
@@ -462,17 +499,7 @@ function workflowText(item: Workflow, t: Texts): string {
   });
   const failed = jobsText(item.jobs, item.url, t);
   const error = errorText(item.error);
-  const since =
-    item.change === undefined
-      ? []
-      : [
-          t("message.since", {
-            change: link(
-              item.change.title,
-              `https://github.com/${item.repo}/commit/${item.change.sha}`,
-            ),
-          }),
-        ];
+  const since = sinceLine(item.change, item.repo, t);
   const when =
     item.count > 1
       ? t("message.failedTimes", {
@@ -533,6 +560,7 @@ function body(item: Item, t: Texts, room: number): string {
         repo: html(item.repo),
         entries: entries(
           item.entries,
+          item.repo,
           `https://github.com/${item.repo}/actions`,
           t,
         ),
@@ -542,7 +570,7 @@ function body(item: Item, t: Texts, room: number): string {
     case "alert":
       return t("message.alert", {
         repo: html(item.repo),
-        entries: entries(item.entries, securityPage(item.repo), t),
+        entries: entries(item.entries, item.repo, securityPage(item.repo), t),
       });
     case "advisory":
       return advisoryText(item, t);

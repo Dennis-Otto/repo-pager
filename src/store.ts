@@ -10,6 +10,22 @@ import type { Activity, ReviewKind, Severity } from "./rules.ts";
 import type { Thread } from "./telegram.ts";
 import type { Translation } from "./translations.ts";
 
+/** What broke a run: what a message says of it, so that it needs no visit to its log. */
+export interface Broke {
+  /** The jobs that failed, as many as a message names. */
+  jobs: Job[];
+  /** The first error of the first of them, if one says more than an exit code. */
+  error?: string;
+  /** The change after which it failed first: the title and the commit of a push. */
+  change?: Change;
+}
+
+/** A change that a push brought, by its title and its commit. */
+export interface Change {
+  title: string;
+  sha: string;
+}
+
 /** One part of a bundle, such as a failed check on main or a code-scanning alert. */
 export interface Entry {
   key: string;
@@ -24,6 +40,8 @@ export interface Entry {
    * preview, which no API offers: 🛠 Start fix leaves it out.
    */
   upload?: true;
+  /** What broke the run of a release; none for any other entry, and in a record from before it. */
+  broke?: Broke;
 }
 
 /**
@@ -305,7 +323,7 @@ export interface Workflow extends Base {
   /** The first error of the first job that failed in it (src/broken.ts), if one says more than an exit code. */
   error?: string;
   /** The change after which it failed first since it was green: the title and the commit of a push. */
-  change?: { title: string; sha: string };
+  change?: Change;
   /** The failure that it came with, quietly; none for one that notified itself. */
   along?: Along;
   /**

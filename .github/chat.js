@@ -6,7 +6,7 @@ window.CHAT = {
       "subtitle": "Repo Pager",
       "messages": [
         {
-          "text": "🚨 <b>Dennis-Otto/repo-blueprint needs you</b>\n• <a>The release fails: Release</a>\n• <a>Socket Security fails on main</a>",
+          "text": "🚨 <b>Dennis-Otto/repo-blueprint needs you</b>\n• <a>The release fails: Release</a>\nFailed: <a>build</a> › Scan the package\n<blockquote>tar 6.2.0: GHSA-f5x3-32g6-xq36, fixed in 6.2.1</blockquote>\nSince: <a>chore: release 1.29.0 (#1301)</a>\n• <a>Socket Security fails on main</a>",
           "buttons": [
             [
               "🔁 Rerun",
@@ -63,7 +63,7 @@ window.CHAT = {
       "subtitle": "Repo Pager",
       "messages": [
         {
-          "text": "🚨 <b>Dennis-Otto/repo-blueprint needs you</b>\n• <a>The release fails: Release</a>\n• <a>Socket Security fails on main</a>",
+          "text": "🚨 <b>Dennis-Otto/repo-blueprint needs you</b>\n• <a>The release fails: Release</a>\nFailed: <a>build</a> › Scan the package\n<blockquote>tar 6.2.0: GHSA-f5x3-32g6-xq36, fixed in 6.2.1</blockquote>\nSince: <a>chore: release 1.29.0 (#1301)</a>\n• <a>Socket Security fails on main</a>",
           "buttons": [
             [
               "🔁 Rerun",
@@ -80,7 +80,7 @@ window.CHAT = {
           "service": "Twelve minutes after 🛠 Start fix"
         },
         {
-          "text": "🚨 <b>Dennis-Otto/repo-blueprint needs you</b>\n• <a>The release fails: Release</a>\n• <a>Socket Security fails on main</a>\n🛠 A fix is under way in the control repository…\n<i>🛠 The lock file pinned tar 6.2.0, which Socket Security flags; the fix moves it to 7.4.3 and runs the release again. The pull request: https://github.com/Dennis-Otto/repo-blueprint/pull/482\n🧮 Opus 5.5 · extra high · 412,000 tokens</i>",
+          "text": "🚨 <b>Dennis-Otto/repo-blueprint needs you</b>\n• <a>The release fails: Release</a>\nFailed: <a>build</a> › Scan the package\n<blockquote>tar 6.2.0: GHSA-f5x3-32g6-xq36, fixed in 6.2.1</blockquote>\nSince: <a>chore: release 1.29.0 (#1301)</a>\n• <a>Socket Security fails on main</a>\n🛠 A fix is under way in the control repository…\n<i>🛠 The lock file pinned tar 6.2.0, which Socket Security flags; the fix moves it to 7.4.3 and runs the release again. The pull request: https://github.com/Dennis-Otto/repo-blueprint/pull/482\n🧮 Opus 5.5 · extra high · 412,000 tokens</i>",
           "buttons": [
             [
               "⏰ Later",
@@ -349,7 +349,7 @@ window.CHAT = {
         {
           "name": "🚨 repo-blueprint needs you",
           "color": "#fb6f5f",
-          "text": "🚨 <b>Dennis-Otto/repo-blueprint needs you</b>\n• <a>The release fails: Release</a>\n• <a>Socket Security fails on main</a>",
+          "text": "🚨 <b>Dennis-Otto/repo-blueprint needs you</b>\n• <a>The release fails: Release</a>\nFailed: <a>build</a> › Scan the package\n<blockquote>tar 6.2.0: GHSA-f5x3-32g6-xq36, fixed in 6.2.1</blockquote>\nSince: <a>chore: release 1.29.0 (#1301)</a>\n• <a>Socket Security fails on main</a>",
           "time": "10:42"
         },
         {
@@ -385,7 +385,7 @@ window.CHAT = {
       "subtitle": "Repo Pager",
       "messages": [
         {
-          "text": "🚨 <b>Dennis-Otto/repo-blueprint braucht dich</b>\n• <a>Das Release scheitert: Release</a>\n• <a>Socket Security scheitert auf main</a>",
+          "text": "🚨 <b>Dennis-Otto/repo-blueprint braucht dich</b>\n• <a>Das Release scheitert: Release</a>\nGescheitert: <a>build</a> › Scan the package\n<blockquote>tar 6.2.0: GHSA-f5x3-32g6-xq36, fixed in 6.2.1</blockquote>\nSeit: <a>chore: release 1.29.0 (#1301)</a>\n• <a>Socket Security scheitert auf main</a>",
           "buttons": [
             [
               "🔁 Neu starten",
@@ -442,7 +442,7 @@ window.CHAT = {
       "subtitle": "Repo Pager",
       "messages": [
         {
-          "text": "🚨 <b>Dennis-Otto/repo-blueprint braucht dich</b>\n• <a>Das Release scheitert: Release</a>\n• <a>Socket Security scheitert auf main</a>",
+          "text": "🚨 <b>Dennis-Otto/repo-blueprint braucht dich</b>\n• <a>Das Release scheitert: Release</a>\nGescheitert: <a>build</a> › Scan the package\n<blockquote>tar 6.2.0: GHSA-f5x3-32g6-xq36, fixed in 6.2.1</blockquote>\nSeit: <a>chore: release 1.29.0 (#1301)</a>\n• <a>Socket Security scheitert auf main</a>",
           "buttons": [
             [
               "🔁 Neu starten",
@@ -459,7 +459,7 @@ window.CHAT = {
           "service": "Zwölf Minuten nach 🛠 Fix starten"
         },
         {
-          "text": "🚨 <b>Dennis-Otto/repo-blueprint braucht dich</b>\n• <a>Das Release scheitert: Release</a>\n• <a>Socket Security scheitert auf main</a>\n🛠 Das Steuer-Repository arbeitet an einem Fix …\n<i>🛠 Die Lock-Datei pinnte tar 6.2.0, das Socket Security meldet; der Fix hebt es auf 7.4.3 und startet das Release neu. Der Pull Request: https://github.com/Dennis-Otto/repo-blueprint/pull/482\n🧮 Opus 5.5 · Extra Hoch · 412.000 Tokens</i>",
+          "text": "🚨 <b>Dennis-Otto/repo-blueprint braucht dich</b>\n• <a>Das Release scheitert: Release</a>\nGescheitert: <a>build</a> › Scan the package\n<blockquote>tar 6.2.0: GHSA-f5x3-32g6-xq36, fixed in 6.2.1</blockquote>\nSeit: <a>chore: release 1.29.0 (#1301)</a>\n• <a>Socket Security scheitert auf main</a>\n🛠 Das Steuer-Repository arbeitet an einem Fix …\n<i>🛠 Die Lock-Datei pinnte tar 6.2.0, das Socket Security meldet; der Fix hebt es auf 7.4.3 und startet das Release neu. Der Pull Request: https://github.com/Dennis-Otto/repo-blueprint/pull/482\n🧮 Opus 5.5 · Extra Hoch · 412.000 Tokens</i>",
           "buttons": [
             [
               "⏰ Später",
@@ -728,7 +728,7 @@ window.CHAT = {
         {
           "name": "🚨 repo-blueprint braucht dich",
           "color": "#fb6f5f",
-          "text": "🚨 <b>Dennis-Otto/repo-blueprint braucht dich</b>\n• <a>Das Release scheitert: Release</a>\n• <a>Socket Security scheitert auf main</a>",
+          "text": "🚨 <b>Dennis-Otto/repo-blueprint braucht dich</b>\n• <a>Das Release scheitert: Release</a>\nGescheitert: <a>build</a> › Scan the package\n<blockquote>tar 6.2.0: GHSA-f5x3-32g6-xq36, fixed in 6.2.1</blockquote>\nSeit: <a>chore: release 1.29.0 (#1301)</a>\n• <a>Socket Security scheitert auf main</a>",
           "time": "10:42"
         },
         {

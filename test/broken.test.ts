@@ -8,9 +8,16 @@ import { press } from "../src/actions.ts";
 import { type Annotation, firstError, MAX_BROKE } from "../src/broken.ts";
 import { handleControl } from "../src/control.ts";
 import { hmacHex } from "../src/crypto.ts";
-import { apply } from "../src/pager.ts";
+import { apply, QUIET } from "../src/pager.ts";
+import { render } from "../src/render.ts";
 import { classify, finishedRun, type Signal } from "../src/rules.ts";
-import { itemId, keys, type Workflow } from "../src/store.ts";
+import {
+  type Alarm,
+  type Entry,
+  itemId,
+  keys,
+  type Workflow,
+} from "../src/store.ts";
 import { texts } from "../src/texts.ts";
 import { about } from "../src/topics.ts";
 import {
@@ -35,6 +42,154 @@ const failure = (message: string, title = ""): Annotation => ({
   level: "failure",
   title,
   message,
+});
+
+describe("a release that fails", () => {
+  const RELEASE = ".github/workflows/release.yml";
+  const COMMIT = "b".repeat(40);
+  const run = (fields: object = {}) => ({
+    id: 3,
+    name: "Release",
+    path: RELEASE,
+    event: "push",
+    status: "completed",
+    conclusion: "failure",
+    run_attempt: 2,
+    html_url: `${RUNS}/3`,
+    head_sha: SHA,
+    head_commit: { message: "chore: release 1.2.3 (#30)\n\nBody" },
+    ...fields,
+  });
+  const signal = (fields: object = {}) =>
+    (
+      finishedRun(run(fields), { repo: REPO, installation: 9 }, "main") as {
+        signal: Signal;
+      }
+    ).signal;
+  /** GitHub names the jobs of each attempt, and the errors of a job. */
+  async function failing(): Promise<World> {
+    const w = await world();
+    withTopics(w.net)
+      .on("GET", /\/runs\/\d+\/attempts\/\d+\/jobs/, (call) =>
+        json({
+          jobs: [
+            {
+              name: "test",
+              conclusion: "success",
+              html_url: `${RUNS}/3/job/8`,
+            },
+            {
+              name: "publish",
+              conclusion: "failure",
+              html_url: `${RUNS}/${/runs\/(\d+)/.exec(call.url)?.[1]}/job/9`,
+              steps: [{ name: "Upload the package", conclusion: "failure" }],
+            },
+          ],
+        }),
+      )
+      .on("GET", /\/check-runs\/9\/annotations/, () =>
+        json([broken("The registry refused <1.2.3>")]),
+      );
+    return w;
+  }
+  const broken = (message: string) => ({
+    annotation_level: "failure",
+    message,
+  });
+  const alarm = async (w: World) =>
+    (await w.context.store.get(await itemId(keys.alarm(REPO)))) as Alarm;
+
+  it("says in its alarm what broke it: the job, its step, the first error and the change", async () => {
+    const w = await failing();
+    expect(await apply(w.context, signal())).toBe("alarm opened");
+    expect(w.net.telegram("sendMessage")[0]?.body.text).toBe(
+      [
+        `🚨 <b>${REPO} needs you</b>`,
+        `• <a href="${RUNS}/3/attempts/2">The release fails: Release</a>`,
+        `Failed: <a href="${RUNS}/3/job/9">publish</a> › Upload the package`,
+        "<blockquote>The registry refused &lt;1.2.3&gt;</blockquote>",
+        `Since: <a href="https://github.com/${REPO}/commit/${SHA}">chore: release 1.2.3 (#30)</a>`,
+      ].join("\n"),
+    );
+    // GitHub's second delivery of the same end changes nothing.
+    expect(await apply(w.context, signal())).toBe("alarm unchanged");
+    // The control repository reads the error on GitHub itself, and a fix gets the run alone.
+    const item = await alarm(w);
+    const told = JSON.stringify(about(item, START, w.context.t));
+    expect(told).not.toContain("registry");
+    expect(told).toContain("Upload the package");
+  });
+
+  it("keeps the change after which it failed first, with what the newest run says", async () => {
+    const w = await failing();
+    await apply(w.context, signal());
+    await apply(
+      w.context,
+      signal({
+        id: 4,
+        run_attempt: 1,
+        html_url: `${RUNS}/4`,
+        head_sha: COMMIT,
+        head_commit: { message: "docs: a page (#31)" },
+      }),
+    );
+    expect((await alarm(w)).entries).toMatchObject([
+      {
+        run: 4,
+        broke: {
+          jobs: [{ url: `${RUNS}/4/job/9` }],
+          change: { title: "chore: release 1.2.3 (#30)", sha: SHA },
+        },
+      },
+    ]);
+  });
+
+  it("says so in the notice of an alarm that is open already too", async () => {
+    const w = await failing();
+    const other: Signal = {
+      repo: REPO,
+      installation: 9,
+      type: "failing",
+      key: "bot:renovate",
+      label: { key: "entry.bot", values: { title: "Renovate logs problems" } },
+      url: `https://github.com/${REPO}/issues/5`,
+    };
+    await apply(w.context, other);
+    expect((await alarm(w)).entries[0]).not.toHaveProperty("broke");
+    w.clock.now += QUIET;
+    // Started by hand, it has no change of a push.
+    await apply(w.context, signal({ event: "workflow_dispatch" }));
+    expect(w.net.telegram("sendMessage").at(-1)?.body.text).toBe(
+      [
+        `🚨 New in this alarm: <a href="${RUNS}/3/attempts/2">The release fails: Release</a>`,
+        `Failed: <a href="${RUNS}/3/job/9">publish</a> › Upload the package`,
+        "<blockquote>The registry refused &lt;1.2.3&gt;</blockquote>",
+      ].join("\n"),
+    );
+  });
+
+  it("names the run alone where GitHub tells no more, and what fits of a long alarm", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const w = await world();
+    await apply(w.context, signal({ event: "schedule", head_sha: undefined }));
+    expect(w.net.telegram("sendMessage")[0]?.body.text).toBe(
+      `🚨 <b>${REPO} needs you</b>\n• <a href="${RUNS}/3/attempts/2">The release fails: Release</a>`,
+    );
+    const item = await alarm(w);
+    const [entry] = item.entries as [Entry];
+    const long = {
+      ...entry,
+      broke: { jobs: [], error: "x".repeat(MAX_BROKE) },
+    };
+    const text = render(
+      { ...item, entries: Array.from({ length: 12 }, () => long) },
+      START,
+      w.context.t,
+    );
+    // Each entry has its line before any says what broke it.
+    expect(text.match(/• /g)).toHaveLength(12);
+    expect(text.match(/<blockquote>/g)?.length).toBeLessThan(12);
+  });
 });
 
 describe("the first error of a job", () => {
