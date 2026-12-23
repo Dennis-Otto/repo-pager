@@ -14,6 +14,7 @@ import {
   type Entry,
   type Item,
   isClosed,
+  type Job,
   MAX_ANSWER,
   MAX_OPTION,
   MAX_QUESTION,
@@ -230,6 +231,7 @@ const STATES = [
   "recovered",
   "resolved",
   "updating",
+  "wanted",
   "merging",
   "merged",
   "done",
@@ -329,8 +331,65 @@ function notesText(
   return lines.length === 0 ? null : lines.join("\n");
 }
 
-/** A release: its version, its breaking changes, its notes and what "Merge" does. */
+/** The hours after which a release that is wanted says that it is still open. */
+export const OUT_HOURS = 6;
+
+/** The error of a job, as a quote, or nothing. */
+function errorText(error: string | undefined): string[] {
+  return error === undefined
+    ? []
+    : [`<blockquote>${html(error, MAX_BROKE)}</blockquote>`];
+}
+
+/** The jobs that failed, each linked to its log and with its step, or their run where GitHub didn't list them. */
+function jobsText(jobs: readonly Job[], run: string, t: Texts): string {
+  return jobs.length === 0
+    ? link(t("message.run"), run)
+    : t("message.jobs", { jobs: jobs.map(jobText).join(", ") });
+}
+
+/**
+ * A release that somebody wants and that doesn't go out: the check that stops it, or
+ * that it is still open. What it brings is of no use then, so its notes stay out.
+ */
+function stoppedText(item: Release, t: Texts): string {
+  const head = t("message.stopped", {
+    version: html(item.version, 50),
+    repo: repoLink(item.repo),
+    link: link(`#${item.number}`, item.url),
+  });
+  const { stopped } = item;
+  if (stopped === undefined) {
+    return `${head}\n${t("message.stoppedOpen", { hours: OUT_HOURS })}`;
+  }
+  return [
+    head,
+    t("message.stoppedCheck"),
+    jobsText(stopped.jobs, stopped.url, t),
+    ...errorText(stopped.error),
+    ...[stateOf(item, t)].filter((state) => state !== null),
+  ].join("\n");
+}
+
+/** What the end of the message of a release says: what its button does, or its state. */
+function releaseEnd(item: Release, t: Texts): string | null {
+  switch (item.state) {
+    case "ready":
+      return t("message.ready");
+    case "waits":
+      return t("message.waiting");
+    case "published":
+      return t("message.published");
+    default:
+      return stateOf(item, t);
+  }
+}
+
+/** A release: its version, its breaking changes, its notes and what its button does. */
 function releaseText(item: Release, t: Texts): string {
+  if (item.state === "stopped" || item.state === "fixing") {
+    return stoppedText(item, t);
+  }
   const head = [
     t("message.release", {
       version: html(item.version, 50),
@@ -343,13 +402,7 @@ function releaseText(item: Release, t: Texts): string {
   }
   const notes =
     item.notes === undefined ? null : notesText(item, item.notes, t);
-  const end =
-    item.state === "ready"
-      ? t("message.ready")
-      : item.state === "published"
-        ? t("message.published")
-        : null;
-  return [head.join("\n"), notes, end]
+  return [head.join("\n"), notes, releaseEnd(item, t)]
     .filter((part) => part !== null)
     .join(notes === null ? "\n" : "\n\n");
 }
@@ -407,16 +460,8 @@ function workflowText(item: Workflow, t: Texts): string {
     branch: html(item.branch, 100),
     repo: repoLink(item.repo),
   });
-  const failed =
-    item.jobs.length === 0
-      ? link(t("message.run"), item.url)
-      : t("message.jobs", {
-          jobs: item.jobs.map(jobText).join(", "),
-        });
-  const error =
-    item.error === undefined
-      ? []
-      : [`<blockquote>${html(item.error, MAX_BROKE)}</blockquote>`];
+  const failed = jobsText(item.jobs, item.url, t);
+  const error = errorText(item.error);
   const since =
     item.change === undefined
       ? []
@@ -442,7 +487,7 @@ function workflowText(item: Workflow, t: Texts): string {
 }
 
 /** A job that failed, linked to its log, and its step. */
-function jobText({ name, url, step }: Workflow["jobs"][number]): string {
+function jobText({ name, url, step }: Job): string {
   const job = link(name, url);
   return step === undefined ? job : `${job} › ${html(step, 100)}`;
 }
@@ -550,7 +595,8 @@ function decisionText(item: Decision, t: Texts): string {
  * the rest leaves, and the start of what a contribution says the room after that.
  */
 export function render(item: Item, now: number, t: Texts): string {
-  const state = stateOf(item, t);
+  // The text of a release has its state in a paragraph of its own, below its notes.
+  const state = item.kind === "release" ? null : stateOf(item, t);
   const waits =
     item.waits !== undefined && item.waits === item.jobStarted
       ? t("message.waits", { time: t.time(item.waits) })

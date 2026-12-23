@@ -166,7 +166,7 @@ Jedes Geheimnis kommt mit `npx wrangler secret put NAME` zu Cloudflare, das nach
 | `TELEGRAM_CHAT_ID` | Deine Chat-ID, aus Schritt 1: der einzige Chat, den der Pager bedient |
 | `TELEGRAM_WEBHOOK_SECRET` | Ein zufälliger Text, den Telegram mit jedem Update schickt, unten erzeugt |
 | `CONTROL_SECRET` | Ein zufälliger Text, mit dem das Steuer-Repository seine Antworten signiert, unten erzeugt |
-| `GITHUB_USER_TOKEN` | Dein fein granuliertes Token, für die zwei Dinge in deinem Namen, unten erzeugt |
+| `GITHUB_USER_TOKEN` | Dein fein granuliertes Token, für die drei Dinge in deinem Namen, unten erzeugt |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET` | Die GitHub-App: Schritt 4 setzt sie |
 
 Die zwei zufälligen Geheimnisse, jedes in einer Variablen der Shell für die Schritte, die es noch einmal brauchen:
@@ -183,19 +183,19 @@ printf %s "$CONTROL_SECRET" | gh secret set PAGER_CONTROL_SECRET -R "${CONTROL:?
 
 Die Zeilen eines zufälligen Geheimnisses erzeugen es neu und setzen es, im Worker und, für `CONTROL_SECRET`, auch im Steuer-Repository: Für ein Geheimnis, das eine neue Shell vergessen hat, führ sie noch einmal aus, und danach den Schritt, der es braucht.
 
-**`GITHUB_USER_TOKEN`** handelt nur für zwei Knöpfe in deinem Namen: ✅ **Senden**, das eine Antwort auf ein Issue oder einen Pull Request postet, die du freigegeben hast, und 🤖 **Assistent nochmal**, das den Issue-Assistenten über seine Ein-Kommentar-Regel hinaus startet; der Issue-Assistent fragt GitHub nach der Rolle der Person, die ihn gestartet hat, und eine App hat keine. Leg ein [fein granuliertes Token](https://github.com/settings/personal-access-tokens/new) für dein Konto und deine Repositorys an, mit diesen Rechten und keinen anderen:
+**`GITHUB_USER_TOKEN`** handelt nur für drei Knöpfe in deinem Namen: ✅ **Senden**, das eine Antwort auf ein Issue oder einen Pull Request postet, die du freigegeben hast, 🤖 **Assistent nochmal**, das den Issue-Assistenten über seine Ein-Kommentar-Regel hinaus startet, und 🚀 **Veröffentlichen**, das den Workflow *Release* startet, wo GitHub der App den Auto-Merge verweigert; der Issue-Assistent und der Release-Bot fragen GitHub, wer sie gestartet hat, und eine App ist keine Person. Leg ein [fein granuliertes Token](https://github.com/settings/personal-access-tokens/new) für dein Konto und deine Repositorys an, mit diesen Rechten und keinen anderen:
 
 | Recht | Zugriff | Für |
 | --- | --- | --- |
 | Issues | Read and write | ✅ Senden bei einem Issue |
 | Pull requests | Read and write | ✅ Senden bei einem Pull Request |
-| Actions | Read and write | 🤖 Assistent nochmal |
+| Actions | Read and write | 🤖 Assistent nochmal, 🚀 Veröffentlichen |
 
 ```sh
 npx wrangler secret put GITHUB_USER_TOKEN
 ```
 
-Ohne es arbeitet der Pager auch, und diese zwei Knöpfe sagen, was fehlt. Ein fein granuliertes Token läuft ab, nach 30 Tagen, wenn du keinen anderen Tag wählst: Der Pager liest seinen Tag einmal am Tag bei GitHub und erinnert dich drei Wochen vorher, wie [Später](#später) sagt.
+Ohne es arbeitet der Pager auch, und diese Knöpfe sagen, was fehlt. Ein fein granuliertes Token läuft ab, nach 30 Tagen, wenn du keinen anderen Tag wählst: Der Pager liest seinen Tag einmal am Tag bei GitHub und erinnert dich drei Wochen vorher, wie [Später](#später) sagt.
 
 ## 4. Die GitHub-App
 
@@ -220,7 +220,7 @@ Die App ist privat, nur das Konto, dem sie gehört, kann sie installieren: deins
 - **Actions** (Read and write): Ein Workflow, der auf `main` scheitert, und die Jobs, die in ihm scheiterten; 🔁 Neu starten, das einen gescheiterten Lauf liest und seine gescheiterten Jobs erneut startet; die Bilder eines Visual Checks
 - **Checks** (Read): Das Ende jedes Laufs eines Workflows, als Ende seiner Check-Suite, und der Fehler eines gescheiterten; ein Release, dessen Checks fertig sind; mit dem Ereignis *Check run*, das nur du ankreuzt, ein Pflicht-Check einer anderen App als GitHub Actions, der auf `main` scheitert
 - **Code scanning alerts** (Read): Ein Alarm mit Schweregrad high oder critical
-- **Contents** (Read and write): 🔀 Mergen eines Releases; die Ereignisse an das Steuer-Repository; ob ein Release nach einem gescheiterten Release noch ein Entwurf ist, was GitHub nur einem Token zeigt, das die Inhalte schreiben darf
+- **Contents** (Read and write): 🔀 Mergen eines Releases und sein Auto-Merge mit 🚀 Veröffentlichen, wo GitHub das von der App annimmt; der letzte Commit eines Release-Pull-Requests, der sagt, ob seine Checks warten; die Ereignisse an das Steuer-Repository; ob ein Release nach einem gescheiterten Release noch ein Entwurf ist, was GitHub nur einem Token zeigt, das die Inhalte schreiben darf
 - **Discussions** (Read and write): Eine neue Diskussion oder ein Kommentar zu einer; ✅ Senden einer Antwort in einer Diskussion, als App
 - **Issues** (Read): Ein neues Issue, ein Kommentar dazu oder zu einem Pull Request, ein erneutes Öffnen, und sein Ende; ein Issue mit `bot-failure`
 - **Metadata** (Read): Verlangt GitHub; die Pflicht-Checks von `main`
@@ -242,6 +242,8 @@ Der Pager arbeitet in jedem Repository, in dem seine App installiert ist, aber e
     - *Nötig:* Die Funktionen von GitHub, die sie finden: Code Scanning, Secret Scanning und Private Vulnerability Reporting, eingeschaltet in den Einstellungen des Repositorys
 - Die Release-Nachricht mit 🔀 **Mergen**
     - *Nötig:* [release-please](https://github.com/googleapis/release-please), dessen Release-Pull-Request von einem Branch `release-please--…` des Repositorys selbst kommt, mit einem Titel wie `chore: release 1.2.3`
+- Ein Release, dessen Checks erst laufen, wenn es erscheinen soll, mit 🚀 **Veröffentlichen**
+    - *Nötig:* Der Release-Bot des Blueprints ab seinem Release nach 1.35.0, dessen letzter Commit bis dahin mit `[skip ci]` endet; mit jedem anderen zeigt sich das Release, sobald es grün ist
 - Ein scheiterndes Release, als Eintrag des Alarms
     - *Nötig:* Die Release-Workflows des Blueprints, `.github/workflows/release.yml` und `verify-release.yml`, mit dem Build `build-release.yml`, der als Lauf des aufrufenden `release.yml` scheitert; ein Release-Workflow anderen Namens meldet sich nur, wenn er auf `main` scheitert
 - Die Bilder eines Pull Requests, der ändert, wie etwas aussieht

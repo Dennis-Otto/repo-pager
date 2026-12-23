@@ -665,7 +665,7 @@ describe("the text of a message", () => {
       ].join("\n"),
     );
     expect(render({ ...release, state: "merging" }, START, en)).toMatch(
-      /… and 3 more<\/a>\n🔀 Merging…$/,
+      /… and 3 more<\/a>\n\n🔀 Merging…$/,
     );
     // Notes without a line, and none at all, show the release as before.
     const bare = render(

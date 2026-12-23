@@ -2650,6 +2650,17 @@ describe("a release", () => {
     });
   });
 
+  it("leaves the new head of a release that it never showed alone", async () => {
+    const w = await world();
+    const updated: Signal = {
+      ...at,
+      type: "release-updated",
+      number: 30,
+      sha: "def",
+    };
+    expect(await apply(w.context, updated)).toBe("no release shown");
+  });
+
   it("knows no release that it never showed", async () => {
     const w = await world();
     expect(

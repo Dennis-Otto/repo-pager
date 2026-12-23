@@ -36,12 +36,14 @@ import {
   type Release,
   type Reminder,
   SECRET_ENTRY,
+  type Stop,
   unignored,
   type Workflow,
 } from "./store.ts";
 import type { Thread } from "./telegram.ts";
 import { clearLeftTopic, clearTopic } from "./topics.ts";
 import { noteJob } from "./waiting.ts";
+import { hold, overtaken, want } from "./wanted.ts";
 
 export interface Reply {
   text: string;
@@ -69,7 +71,7 @@ const refused = (text: string): Reply => ({ text, alert: true });
  * the answer of its action, and the next change of the thing shows the right
  * message.
  */
-async function acted(context: Context, item: Item): Promise<void> {
+export async function acted(context: Context, item: Item): Promise<void> {
   try {
     await show(context, item);
   } catch (error) {
@@ -96,6 +98,10 @@ async function merge(
     item.repo,
     item.number,
   );
+  const over = await overtaken(context, item, pull);
+  if (over !== null) {
+    return over;
+  }
   if (pull.head?.sha !== item.sha) {
     item.state = "updating";
     item.sha = pull.head?.sha ?? "";
@@ -122,15 +128,24 @@ async function merge(
   return done(context.t("answer.merging"));
 }
 
+/** The things that 🛠 Start fix gives to the control repository. */
+type Fixable = Alarm | Alert | Workflow | Release;
+
 /**
  * What of a thing goes to a fix, each entry by its label and its page. A failing
- * workflow goes as the alarm that it is, with the attempt that failed as its one entry,
- * so that every control repository can fix it.
+ * workflow and a check that stops a release go as the alarm that they are, with the
+ * attempt that failed as its one entry, so that every control repository can fix it.
  */
 function broken(
   context: Context,
-  item: Alarm | Alert | Workflow,
+  item: Fixable,
 ): Pick<Entry, "key" | "label" | "url" | "upload">[] {
+  if (item.kind === "release") {
+    const { url, jobs } = item.stopped as Stop;
+    const name = jobs.map((job) => job.name).join(", ") || url;
+    const label = context.t("entry.stopped", { version: item.version, name });
+    return [{ key: item.version, label, url }];
+  }
   if (item.kind !== "workflow") {
     return item.entries;
   }
@@ -141,10 +156,7 @@ function broken(
   return [{ key: item.path, label, url: item.url }];
 }
 
-async function fix(
-  context: Context,
-  item: Alarm | Alert | Workflow,
-): Promise<Reply> {
+async function fix(context: Context, item: Fixable): Promise<Reply> {
   // A secret that leaked is revoked where it was issued, which no change of the
   // code does, and Claude sees no alert of secret scanning; only a person can
   // upload the social preview, which no API offers. The control repository
@@ -182,18 +194,17 @@ async function fix(
 }
 
 /**
- * Run the failed jobs of each run that the entries name again, as GitHub's "Re-run
- * failed jobs" does, after a look at the run: one that still runs, or whose newer
- * attempt runs, and one that passed on a retry stay as they are. The entries of a
- * run that runs again say so, until it fails or passes; a pass closes the issue of
- * the bot-health bot or the failure of the release, which takes the entry out.
+ * Run the failed jobs of runs again, as GitHub's "Re-run failed jobs" does, after a
+ * look at each: one that still runs, or whose newer attempt runs, and one that passed
+ * on a retry stay as they are. Says which started, also when a later one failed, and
+ * returns them, with whether one runs.
  */
-async function rerun(context: Context, item: Alarm): Promise<Reply> {
-  const runs = new Set(
-    item.entries.flatMap((entry) =>
-      entry.run === undefined ? [] : [entry.run],
-    ),
-  );
+async function rerunRuns(
+  context: Context,
+  item: Item,
+  runs: Iterable<number>,
+  say: (started: ReadonlySet<number>) => Promise<void>,
+): Promise<{ started: ReadonlySet<number>; running: boolean }> {
   const started = new Set<number>();
   let running = false;
   try {
@@ -213,20 +224,62 @@ async function rerun(context: Context, item: Alarm): Promise<Reply> {
   } finally {
     // A run that GitHub started again shows it, also when the next one failed.
     if (started.size > 0) {
+      await say(started);
+    }
+  }
+  return { started, running };
+}
+
+/**
+ * Run the failed jobs of each run that the entries of an alarm name again. The entries
+ * of a run that runs again say so, until it fails or passes; a pass closes the issue of
+ * the bot-health bot or the failure of the release, which takes the entry out.
+ */
+async function rerun(context: Context, item: Alarm): Promise<Reply> {
+  const runs = new Set(
+    item.entries.flatMap((entry) =>
+      entry.run === undefined ? [] : [entry.run],
+    ),
+  );
+  const { started, running } = await rerunRuns(
+    context,
+    item,
+    runs,
+    async (again) => {
       for (const entry of item.entries) {
-        if (entry.run !== undefined && started.has(entry.run)) {
+        if (entry.run !== undefined && again.has(entry.run)) {
           entry.rerun = true;
         }
       }
       await acted(context, item);
-    }
-  }
+    },
+  );
   if (started.size > 0) {
     return done(context.t("answer.rerun"));
   }
   return refused(
     context.t(running ? "answer.rerunRunning" : "answer.rerunPassed"),
   );
+}
+
+/**
+ * Run the checks again that stopped a release: one that is wanted is on its way again,
+ * and any other waits for them. So does one whose runs passed or run already, whose
+ * events the pager missed.
+ */
+async function rerunRelease(context: Context, item: Release): Promise<Reply> {
+  const { runs, wanted } = item.stopped as Stop;
+  const goesOn = async () => {
+    item.state = wanted === true ? "wanted" : "updating";
+    delete item.stopped;
+    await acted(context, item);
+  };
+  const { started } = await rerunRuns(context, item, runs, goesOn);
+  if (started.size > 0) {
+    return done(context.t("answer.rerunRelease"));
+  }
+  await goesOn();
+  return refused(context.t("answer.rerunNone"));
 }
 
 /**
@@ -528,13 +581,22 @@ export async function press(
         await show(context, item);
         return done(context.t("answer.done"));
       case "merge":
-        return await merge(context, item as Release, pressed.version);
+        return item.state === "waits"
+          ? await want(context, item as Release, pressed.version)
+          : await merge(context, item as Release, pressed.version);
+      case "hold":
+        return await hold(context, item as Release);
       case "fix":
-        return await fix(context, item as Alarm | Alert | Workflow);
+        return await fix(context, item as Fixable);
       case "rerun":
-        return item.kind === "workflow"
-          ? await rerunWorkflow(context, item)
-          : await rerun(context, item as Alarm);
+        switch (item.kind) {
+          case "workflow":
+            return await rerunWorkflow(context, item);
+          case "release":
+            return await rerunRelease(context, item);
+          default:
+            return await rerun(context, item as Alarm);
+        }
       case "draft":
         return await draft(context, item as Contribution);
       case "assistant":

@@ -18,6 +18,8 @@ export type Language = (typeof LANGUAGES)[number];
 
 const en = {
   "button.merge": "🔀 Merge",
+  "button.release": "🚀 Release",
+  "button.hold": "✋ Hold back",
   "button.assistant": "🤖 Assistant again",
   "button.fix": "🛠 Start fix",
   "button.rerun": "🔁 Rerun",
@@ -49,6 +51,8 @@ const en = {
   "state.recovered": "✅ Green again.",
   "state.resolved": "✅ Resolved.",
   "state.updating": "⏳ Updated: waiting for its checks again.",
+  "state.wanted":
+    "🚀 On its way: it goes out by itself once its checks are green, with all that merges until then.",
   "state.merging": "🔀 Merging…",
   "state.merged": "🔀 Merged: the release is being published…",
   "state.done": "✅ Done.",
@@ -151,6 +155,15 @@ const en = {
   "message.breaking":
     "⚠️ <b>Breaking changes</b>: read the notes before you merge.",
   "message.ready": 'Every check is green, and "Merge" publishes it.',
+  "message.waiting":
+    '🕐 Its checks wait until you want it out: "Release" turns auto-merge on, and it goes out by itself once they are green.',
+  "message.stopped": "⛔ <b>Release {version}</b> of {repo} is stopped: {link}",
+  "message.stoppedCheck": "A check that it needs failed.",
+  "message.stoppedOpen":
+    "It is wanted, and still open {hours} hours later: look at it on GitHub.",
+  "message.out": "🎉 <b>Release {version}</b> is out: {link}",
+  "message.closedWanted":
+    "⛔ Its pull request was closed without a merge, so it doesn't go out.",
   "message.published": "✅ Published.",
   "message.back": "⏰ Back on {time}.",
   "message.waits": "⏳ GitHub has no free runner for it yet, since {time}.",
@@ -202,6 +215,7 @@ const en = {
   "entry.preview": "🖼 Upload the new social preview",
   "entry.release": "The release fails: {name}",
   "entry.check": "{name} fails on {branch}",
+  "entry.stopped": "Release {version} is stopped: {name} fails",
   "entry.delivery": "An event of GitHub fails: {event}",
   "entry.alert": "{severity}: {what}",
   "entry.alertAt": "{severity}: {what} in {path}",
@@ -230,6 +244,15 @@ const en = {
     "The release changed since this message: it comes back once its checks are green.",
   "answer.notMerged": "Not merged: {why}.",
   "answer.merging": "Merging.",
+  "answer.wanted":
+    "On its way: it goes out by itself once its checks are green.",
+  "answer.wantedAlready":
+    "Auto-merge is on already: it goes out by itself once its checks are green.",
+  "answer.cantRelease":
+    "Not started: GitHub lets neither the app nor GITHUB_USER_TOKEN do it. Turn auto-merge on in the pull request.",
+  "answer.held": "Held back: it goes out once you want it.",
+  "answer.cantHold":
+    "GitHub doesn't let the app turn auto-merge off: do it in the pull request.",
   "answer.fixing":
     "Sent to the control repository: Claude looks for a fix, from your weekly limit.",
   "answer.nothingToFix":
@@ -238,6 +261,10 @@ const en = {
     "The failed jobs run again: a pass takes the entry out, a failure says so.",
   "answer.rerunWorkflow":
     "The failed jobs run again: a pass turns it ✅, a failure says so.",
+  "answer.rerunRelease":
+    "The failed checks run again: once they are green, the release goes on.",
+  "answer.rerunNone":
+    "Nothing was started: they run already, or passed on a retry.",
   "answer.rerunRunning":
     "It still runs, or a newer attempt of it runs: nothing was started.",
   "answer.rerunPassed": "It passed already on a retry: nothing was started.",
@@ -304,6 +331,11 @@ const en = {
   "note.rerunCancelled": "⏹ The rerun was cancelled.",
   "note.autoMerge":
     "⏳ Auto-merge is on, but GitHub hasn't merged it for half an hour.",
+  "note.itself":
+    "⏳ The release bot was to release it by itself, and hasn't for two days.",
+  "note.notMerged": "GitHub didn't merge it: {detail}",
+  "note.notStarted":
+    "⚠️ Its checks didn't start: GitHub refused a run of Release ({detail}).",
   "note.albumFailed": "Telegram refused the pictures: {detail}",
   "note.tokenRenewed":
     "🔑 The token was renewed or removed, so this reminder is over.",
@@ -540,6 +572,8 @@ type Catalog = { readonly [K in Key]: string };
 
 const de: Catalog = {
   "button.merge": "🔀 Mergen",
+  "button.release": "🚀 Veröffentlichen",
+  "button.hold": "✋ Zurückhalten",
   "button.assistant": "🤖 Assistent nochmal",
   "button.fix": "🛠 Fix starten",
   "button.rerun": "🔁 Neu starten",
@@ -571,6 +605,8 @@ const de: Catalog = {
   "state.recovered": "✅ Wieder grün.",
   "state.resolved": "✅ Behoben.",
   "state.updating": "⏳ Aktualisiert: wartet wieder auf seine Checks.",
+  "state.wanted":
+    "🚀 Unterwegs: Es erscheint von selbst, sobald seine Checks grün sind, mit allem, was bis dahin gemergt wird.",
   "state.merging": "🔀 Wird gemergt …",
   "state.merged": "🔀 Gemergt: Das Release wird veröffentlicht …",
   "state.done": "✅ Erledigt.",
@@ -676,6 +712,16 @@ const de: Catalog = {
   "message.breaking":
     "⚠️ <b>Inkompatible Änderungen</b>: lies die Versionshinweise, bevor du mergst.",
   "message.ready": "Alle Checks sind grün, und „Mergen“ veröffentlicht es.",
+  "message.waiting":
+    "🕐 Seine Checks laufen erst, wenn es erscheinen soll. „Veröffentlichen“ schaltet Auto-Merge ein, und es erscheint von selbst, sobald sie grün sind.",
+  "message.stopped":
+    "⛔ <b>Release {version}</b> von {repo} hängt fest: {link}",
+  "message.stoppedCheck": "Ein Check, den es braucht, ist gescheitert.",
+  "message.stoppedOpen":
+    "Es soll erscheinen und ist {hours} Stunden später noch offen: Sieh es dir auf GitHub an.",
+  "message.out": "🎉 <b>Release {version}</b> ist erschienen: {link}",
+  "message.closedWanted":
+    "⛔ Sein Pull Request wurde ohne Merge geschlossen, also erscheint es nicht.",
   "message.published": "✅ Veröffentlicht.",
   "message.back": "⏰ Zurück am {time}.",
   "message.waits":
@@ -728,6 +774,7 @@ const de: Catalog = {
   "entry.preview": "🖼 Lade die neue Social Preview hoch",
   "entry.release": "Das Release scheitert: {name}",
   "entry.check": "{name} scheitert auf {branch}",
+  "entry.stopped": "Release {version} hängt fest: {name} scheitert",
   "entry.delivery": "Ein Ereignis von GitHub scheitert: {event}",
   "entry.alert": "{severity}: {what}",
   "entry.alertAt": "{severity}: {what} in {path}",
@@ -768,6 +815,15 @@ const de: Catalog = {
     "Das Release hat sich seit dieser Nachricht geändert: Es kommt wieder, sobald seine Checks grün sind.",
   "answer.notMerged": "Nicht gemergt: {why}.",
   "answer.merging": "Wird gemergt.",
+  "answer.wanted":
+    "Unterwegs: Es erscheint von selbst, sobald seine Checks grün sind.",
+  "answer.wantedAlready":
+    "Auto-Merge ist schon an: Es erscheint von selbst, sobald seine Checks grün sind.",
+  "answer.cantRelease":
+    "Nicht gestartet: GitHub lässt weder die App noch GITHUB_USER_TOKEN das tun. Schalte Auto-Merge im Pull Request ein.",
+  "answer.held": "Zurückgehalten: Es erscheint erst, wenn du es willst.",
+  "answer.cantHold":
+    "GitHub lässt die App Auto-Merge nicht ausschalten: Tu es im Pull Request.",
   "answer.fixing":
     "Ans Steuer-Repository geschickt: Claude sucht einen Fix, von deinem Wochenlimit.",
   "answer.nothingToFix":
@@ -776,6 +832,10 @@ const de: Catalog = {
     "Die gescheiterten Jobs laufen erneut: Ein Erfolg nimmt den Eintrag heraus, ein Fehlschlag sagt es.",
   "answer.rerunWorkflow":
     "Die gescheiterten Jobs laufen erneut: Ein Erfolg macht es ✅, ein Fehlschlag sagt es.",
+  "answer.rerunRelease":
+    "Die gescheiterten Checks laufen erneut: Sobald sie grün sind, geht es mit dem Release weiter.",
+  "answer.rerunNone":
+    "Nichts wurde gestartet: Sie laufen schon oder sind bei einem neuen Versuch grün geworden.",
   "answer.rerunRunning":
     "Der Lauf läuft noch, oder ein neuerer Versuch von ihm läuft: Nichts wurde gestartet.",
   "answer.rerunPassed":
@@ -846,6 +906,11 @@ const de: Catalog = {
   "note.rerunCancelled": "⏹ Der erneute Lauf wurde abgebrochen.",
   "note.autoMerge":
     "⏳ Auto-Merge ist an, aber GitHub hat seit einer halben Stunde nicht gemergt.",
+  "note.itself":
+    "⏳ Der Release-Bot sollte es von selbst veröffentlichen und hat es seit zwei Tagen nicht getan.",
+  "note.notMerged": "GitHub hat es nicht gemergt: {detail}",
+  "note.notStarted":
+    "⚠️ Seine Checks sind nicht gestartet: GitHub lehnt einen Lauf von Release ab ({detail}).",
   "note.albumFailed": "Telegram hat die Bilder abgelehnt: {detail}",
   "note.tokenRenewed":
     "🔑 Das Token wurde erneuert oder entfernt, also ist diese Erinnerung erledigt.",

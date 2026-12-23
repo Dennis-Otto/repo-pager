@@ -33,7 +33,7 @@ It never writes to say that all is well. [What counts][what counts] has every ru
 
 ## What you do with a button
 
-- 🔀 **Merge** publishes a green release, and 🔁 **Rerun** runs the failed jobs again.
+- 🚀 **Release** lets a release go out by itself once its checks are green, 🔀 **Merge** publishes a green one, and 🔁 **Rerun** runs the failed jobs again.
 - ✍️ **Draft a reply** has Claude write one in your voice. ✅ **Send** posts it exactly as shown, and ✏️ **Edit** makes it yours first.
 - 🛠 **Start fix** has Claude read the logs and open a pull request with the fix.
 - ⏰ **Later** brings the message back after four hours, in the morning or in a week, ✖ **Ignore** closes it, and ↩️ **Bring back** opens it again.
@@ -107,7 +107,7 @@ npm run dev
 
 - **Only you:** the Worker serves one chat and its one user. Every request proves first where it comes from, by the secret header of Telegram or the signature of GitHub or of the control repository.
 - **Buttons, not commands:** a button runs one action of a fixed list, and only while its thing still offers it. What an issue says is data: it is shown, escaped, and never runs.
-- **Least privilege:** each token of the GitHub App is made for one repository and the permissions of one call. Only two buttons act in your name, with a token of yours: ✅ **Send** on an issue or a pull request, and 🤖 **Assistant again**.
+- **Least privilege:** each token of the GitHub App is made for one repository and the permissions of one call. Only three buttons act in your name, with a token of yours: ✅ **Send** on an issue or a pull request, 🤖 **Assistant again**, and 🚀 **Release** where GitHub refuses auto-merge to the app.
 - **No secret in the repository or the logs:** the secrets live in Cloudflare, and the control repository holds its own.
 - **Telegram can read the chat,** as it can every chat with a bot: titles of issues, the start of their texts and drafts of replies. Claude runs only in the **private** control repository, because the logs of Actions in a public one are public.
 

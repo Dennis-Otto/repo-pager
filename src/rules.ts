@@ -429,7 +429,12 @@ export type Signal = Where &
         /** The default branch of the repository. */
         branch: string;
       }
-    | ({ type: "release-check"; numbers: number[] } & Patient)
+    | ({
+        type: "release-check";
+        numbers: number[];
+        /** The check suite of a run of its checks that failed, which may stop the release. */
+        suite?: number;
+      } & Patient)
     | { type: "release-updated"; number: number; sha: string }
     | { type: "release-merged"; number: number }
     | { type: "release-closed"; number: number }
@@ -968,6 +973,13 @@ function contribution(
   };
 }
 
+/** What happens to a release pull request that the pager looks at it for. */
+const RELEASE_NEWS: ReadonlySet<string> = new Set([
+  "edited",
+  "auto_merge_enabled",
+  "auto_merge_disabled",
+]);
+
 function pullRequest(payload: Payload, at: Where, maintainer: string): Outcome {
   const pull = payload.pull_request;
   const number = pull?.number ?? 0;
@@ -995,8 +1007,9 @@ function pullRequest(payload: Payload, at: Where, maintainer: string): Outcome {
     }
     // A new title or new notes, such as notes changed by hand before the merge:
     // the pager reads the pull request again, as when its checks finish. So it does
-    // for one that no longer merges by itself, which waits for the maintainer now.
-    if (["edited", "auto_merge_disabled"].includes(payload.action ?? "")) {
+    // for one that somebody wants now, which goes out by itself once its checks are
+    // green, and for one that no longer does, which waits for the maintainer.
+    if (RELEASE_NEWS.has(payload.action ?? "")) {
       return { signal: { ...at, type: "release-check", numbers: [number] } };
     }
     return { ignored: `a release pull request ${payload.action}` };
@@ -1304,7 +1317,8 @@ function checkRun(payload: Payload, at: Where): Outcome {
 
 /**
  * A check suite that ended. On a branch of a release, its pull request may be
- * ready to merge, whichever app the checks are of. Of GitHub Actions, it is the
+ * ready to merge, whichever app the checks are of, and a run of GitHub Actions that
+ * failed may stop it. Of GitHub Actions, it is the
  * end of a run of a workflow, whose run the pager reads only where the run can
  * mean something: on the default branch, a failure, a pass or a cancel, on a tag
  * or another branch without a pull request, a failure or a pass, which may be a
@@ -1325,7 +1339,18 @@ function checkSuite(payload: Payload, at: Where): Outcome {
     if (numbers.length === 0) {
       return { ignored: "a check suite of no pull request" };
     }
-    return { signal: { ...at, type: "release-check", numbers } };
+    const failed =
+      suite?.app?.slug === ACTIONS_APP && FAILED.has(suite.conclusion ?? "")
+        ? runId(suite.id)
+        : undefined;
+    return {
+      signal: {
+        ...at,
+        type: "release-check",
+        numbers,
+        ...(failed === undefined ? {} : { suite: failed }),
+      },
+    };
   }
   if (suite?.app?.slug !== ACTIONS_APP) {
     return { ignored: "a check suite of no release" };

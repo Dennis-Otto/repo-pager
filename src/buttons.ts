@@ -15,6 +15,7 @@ import {
   type Entry,
   type Item,
   isDone,
+  type Release,
   SECRET_ENTRY,
 } from "./store.ts";
 import type { Keyboard } from "./telegram.ts";
@@ -22,6 +23,7 @@ import type { Texts } from "./texts.ts";
 
 export const ACTIONS = [
   "merge",
+  "hold",
   "assistant",
   "fix",
   "rerun",
@@ -48,6 +50,24 @@ export type Labeled = Exclude<Action, "choose">;
 /** The label of a button, in the language of the texts. */
 export function label(t: Texts, action: Labeled): string {
   return t(`button.${action}`);
+}
+
+/**
+ * The label of a button of a thing: what "merge" does to a release whose checks wait is
+ * to let it go, and what the GitHub App lacks is added, and not renewed as a token is.
+ */
+export function labelFor(t: Texts, action: Labeled, item: Item | null): string {
+  if (
+    action === "merge" &&
+    item?.kind === "release" &&
+    item.state === "waits"
+  ) {
+    return t("button.release");
+  }
+  if (action === "done" && item?.kind === "reminder" && item.app === true) {
+    return t("button.doneApp");
+  }
+  return label(t, action);
 }
 
 /** The actions of a contribution in its current state, in the order of its buttons. */
@@ -124,6 +144,29 @@ function bundle(item: Alarm | Alert): Action[] {
   }
 }
 
+/** The actions of a release in its current state. */
+function release(item: Release): Action[] {
+  switch (item.state) {
+    // "merge" lets a release go either way: one that is green merges at once, and one
+    // whose checks wait goes out by itself once they are green (src/wanted.ts).
+    case "ready":
+    case "waits":
+      return ["merge", "later", "ignore"];
+    case "wanted":
+      return ["hold"];
+    case "stopped":
+      // Without a run that failed, such as one that never got its checks, only GitHub
+      // shows what is wrong.
+      return item.stopped === undefined
+        ? ["hold", "later", "ignore"]
+        : ["rerun", "fix", "later", "ignore"];
+    case "fixing":
+      return ["later", "ignore"];
+    default:
+      return [];
+  }
+}
+
 /**
  * The actions that a thing offers in its current state, in the order of its
  * buttons. A thing that is done in a topic of its own offers 🗑 Delete topic, which
@@ -190,7 +233,7 @@ function actionsOf(item: Item): Action[] {
           return [];
       }
     case "release":
-      return item.state === "ready" ? ["merge", "later", "ignore"] : [];
+      return release(item);
     case "pictures":
       // Ignore stops the pictures of the pull request; they need nothing else.
       return item.state === "open" ? ["ignore"] : [];
@@ -219,9 +262,18 @@ export function headTag(sha: string): number {
 }
 
 /**
+ * What a button of a release names, whose press acts only on what its message showed:
+ * the head that is green, which merges, or the version of one whose checks wait, since
+ * each merge into main gives that one another head.
+ */
+export function releaseTag(item: Release): number {
+  return headTag(item.state === "ready" ? item.sha : item.version);
+}
+
+/**
  * The data of a button, at most 64 bytes as Telegram allows: the action, the id of
  * the thing and, for "Send", the version of the draft that the message shows, for
- * "Merge" the head of the release that it shows, and for ❤️ the comment; an option of
+ * "Merge" and "Release" the release that it shows, and for ❤️ the comment; an option of
  * a decision carries its place instead, as options() makes it.
  */
 export function callbackData(action: Action, item: Item): string {
@@ -229,7 +281,7 @@ export function callbackData(action: Action, item: Item): string {
   if (action === "send" && item.kind === "contribution") {
     version = `:${item.draftVersion}`;
   } else if (action === "merge" && item.kind === "release") {
-    version = `:${headTag(item.sha)}`;
+    version = `:${releaseTag(item)}`;
   } else if (action === "heart" && item.kind === "contribution") {
     version = `:${headTag(String(commentOf(item)))}`;
   }
@@ -304,11 +356,7 @@ export function keyboard(
     (action): action is Labeled => action !== "choose",
   );
   const button = (action: Labeled) => ({
-    // What the GitHub App lacks is added, and not renewed as a token is.
-    text:
-      item.kind === "reminder" && item.app === true && action === "done"
-        ? t("button.doneApp")
-        : label(t, action),
+    text: labelFor(t, action, item),
     callback_data: callbackData(action, item),
   });
   const buttons = labeled.filter((action) => !isMoment(action)).map(button);

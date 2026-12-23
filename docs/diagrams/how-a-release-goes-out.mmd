@@ -1,0 +1,36 @@
+---
+config:
+  flowchart:
+    wrappingWidth: 400
+---
+flowchart TB
+    accTitle: How a release goes out
+    accDescr: A merge into main gives the release pull request another head, whose last commit starts no check, since the release bot of the blueprint runs them once, before the release merges. When the bot releases by itself, once a day or for updates of dependencies alone, the pager says nothing. Otherwise its message comes after half an hour, once, with what is in the release and the button Release, and each further merge edits it in place. A press turns auto-merge on; where GitHub refuses that to the app, the pager starts the checks in the maintainer's name and merges itself. The checks run. Green, the release goes out, and a quiet line says so. When a check that it needs fails, also in its rerun, the message notifies, with what broke and with Rerun and Start fix.
+
+    head["`**🔀** A merge into main gives the release pull request another head: its checks wait`"]
+    itself{"Does the release bot release it by itself?"}
+    silent["`**🤫** The pager says nothing`"]
+    waits["`**📦** After half an hour, one message: what is in it, with 🚀 Release`"]
+    press["`**🚀** You press it: auto-merge is on, or the pager carries the release itself`"]
+    checks["`**⏳** Its checks run, once`"]
+    out["`**🎉** The release is out, says a quiet line`"]
+    stopped["`**⛔** A check that it needs failed: what broke, with 🔁 Rerun and 🛠 Start fix, which notifies`"]
+
+    head --> itself
+    itself -- "yes: once a day, or updates of dependencies alone" --> silent
+    itself -- "no" --> waits
+    waits -- "another merge: edited in place" --> waits
+    waits --> press
+    press --> checks
+    checks -- "green" --> out
+    checks -- "red, also in its rerun" --> stopped
+    stopped -- "it runs again, or the next head" --> checks
+
+    classDef you fill:#f59e0b2e,stroke:#f59e0b,stroke-width:2px
+    classDef bot fill:#526cfe2e,stroke:#526cfe,stroke-width:2px
+    classDef done fill:#16a34a2e,stroke:#16a34a,stroke-width:2px
+    classDef warn fill:#dc26262e,stroke:#dc2626,stroke-width:2px
+    class press you
+    class head,itself,waits,checks bot
+    class silent,out done
+    class stopped warn

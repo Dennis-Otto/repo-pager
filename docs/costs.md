@@ -34,7 +34,7 @@ The Worker checks the signature of a delivery and reads the rules itself, so an 
 | A run passed on a pull request, at its head, which may be its visual check | 1 | 1 | 0 | 0 |
 | A run of a pull request that failed | 1 | 0 | 0 | 0 |
 | A run of a tag or of a branch without a pull request that failed or passed, such as the verification of a release | 1 | 1 | 2 | 0 |
-| A run of a release that isn't ready to merge | 1 | 1 | 0 | 0 |
+| A run of a release that isn't ready to merge | 1 | 1 | 1 | 0 |
 | A pull request of the maintainer or of a bot, but for its end | 1 | 0 | 0 | 0 |
 | The end of a pull request of the maintainer or of a bot, which ends its pictures | 1 | 1 | 1 | 0 |
 | A comment of the maintainer or of a bot on one of their own | 1 | 0 | 0 | 0 |
@@ -43,7 +43,7 @@ The Worker checks the signature of a delivery and reads the rules itself, so an 
 
 A run comes as the end of its check suite: GitHub sends that event once per run, where *Workflow run* comes three times per run and *Check run* twice for each job, about 14 deliveries per run of five jobs. The pager reads the run of a suite that can mean something, one call of GitHub, which costs nothing of Cloudflare's limits.
 
-A failure that shows after its rerun didn't help writes its thing and the link of its topic, two writes, and a row of the storage of the Durable Object, which knows the workflows that fail. The first failure of a release and a release that merges by itself wait there as well, two rows each, without a write of Workers KV. A run of a tag or of a branch without a pull request is read as well, since a release workflow such as the verification of a release published by hand runs there; a fleet whose checks run on pull requests has few of them.
+A failure that shows after its rerun didn't help writes its thing and the link of its topic, two writes, and a row of the storage of the Durable Object, which knows the workflows that fail. The first failure of a release, a release that goes out by itself and one whose checks wait are kept there as well, two rows each, without a write of Workers KV. A run of a tag or of a branch without a pull request is read as well, since a release workflow such as the verification of a release published by hand runs there; a fleet whose checks run on pull requests has few of them.
 
 Without *Check run*, the pager no longer sees a failing check of another app than GitHub Actions on `main`, such as an outside CI: the runs of GitHub Actions page through their check suites, the checks of other apps don't. Tick *Check run* if such a check should page you; it costs two requests of the Worker per job of every run.
 
@@ -101,7 +101,7 @@ The topics that were done before 0.11.0 go once, by a sweep of the schedule thro
 | Each run, at most | A day, at most | With the busy day |
 | --- | --- | --- |
 | 1 list of 20 links | 96 lists | 120 of 1,000 lists |
-| 40 reads, the thing of each link and its record | 3,840 reads | 10,754 of 100,000 reads |
+| 40 reads, the thing of each link and its record | 3,840 reads | 11,184 of 100,000 reads |
 | 3 writes, one for each thing whose topic went | 288 writes | 316 of 1,000 writes |
 | 10 calls of Telegram's `deleteForumTopic` | 960 deletions | no limit of Cloudflare |
 | 1 row of the storage of the Durable Object, where it stands | 96 rows | 318 of 100,000 rows |

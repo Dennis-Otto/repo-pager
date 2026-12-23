@@ -91,8 +91,9 @@ function recorded(body: RequestInit["body"]): any {
 
 /**
  * The simulated network: Telegram answers ok, GitHub hands out tokens, lists no
- * delivery of the webhook and names no day on which GITHUB_USER_TOKEN expires, and
- * the app has all that github-app.json asks for.
+ * delivery of the webhook and names no day on which GITHUB_USER_TOKEN expires, runs the
+ * checks of every commit and has no comment on a pull request, and the app has all that
+ * github-app.json asks for.
  */
 export class Net {
   calls: Call[] = [];
@@ -162,6 +163,13 @@ export class Net {
     }
     if (url === RATE_LIMIT) {
       return json({ resources: {} });
+    }
+    // The checks of a commit run, and nobody commented on a pull request.
+    if (/\/git\/commits\/\w+$/.test(url)) {
+      return json({ message: "chore: write the changelog" });
+    }
+    if (/\/issues\/\d+\/comments\?/.test(url)) {
+      return json([]);
     }
     if (url.endsWith("/access_tokens")) {
       return json({

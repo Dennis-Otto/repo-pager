@@ -518,11 +518,8 @@ const EXPECTED: Record<keyof typeof MEASURED, Cost> = {
   "check_suite: a run of a tag or of a branch without a pull request, such as the verification of a release":
     // The record of the thing and the alarm of the repository.
     { ...ONE_READ, kvReads: 2 },
-  "check_suite: a run of a release that isn't ready to merge": {
-    ...nothing(),
-    requests: 1,
-    objects: 1,
-  },
+  // The record of the release, which may wait until it is wanted.
+  "check_suite: a run of a release that isn't ready to merge": ONE_READ,
   "pull_request: of the maintainer or of a bot": ANSWERED,
   // Its end ends its pictures, if the chat shows them.
   "pull_request: of the maintainer or of a bot, closed": ONE_READ,
@@ -1127,7 +1124,7 @@ describe("a busy day of a fleet", () => {
     expect(total).toEqual({
       requests: 13_242,
       objects: 8_012,
-      kvReads: 6_914,
+      kvReads: 7_344,
       kvWrites: 28,
       kvDeletes: 10,
       kvLists: 24,

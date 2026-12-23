@@ -2,9 +2,9 @@
  * What mostly ends by itself, which the pager gives a moment before it says a word.
  * Two things: the first attempt of a release workflow that failed, whose failed jobs
  * the bot of the checks of the blueprint runs again within seconds, and a release
- * pull request that is ready but has auto-merge on, which GitHub merges as soon as
- * its checks pass. Both used to notify, and seconds or minutes later their message
- * said that nothing was left to do (decision 0362).
+ * pull request that goes out by itself, such as one with auto-merge on, or that
+ * somebody may want at once (src/releases.ts). Both used to notify, and seconds or
+ * minutes later their message said that nothing was left to do (decision 0362).
  *
  * What is given a moment is a note in the storage of the Durable Object, without a
  * write of Workers KV, and the schedule looks at it once its time is over: a rerun
@@ -17,9 +17,6 @@ import { addEntry, apply, type Context, WAIT } from "./pager.ts";
 import { finishedRun, type Signal } from "./rules.ts";
 import type { Apart } from "./schedule.ts";
 import { type Alarm, isClosed, itemId, keys } from "./store.ts";
-
-/** How long a release that is ready may take to merge by itself, in milliseconds. */
-export const MERGES_WITHIN = 30 * 60_000;
 
 /** The key of what is given a moment, in the storage of the Durable Object. */
 export const HELD = "held";
@@ -37,6 +34,8 @@ type Check = Extract<Signal, { type: "release-check" }>;
 export interface Held {
   name: string;
   until: number;
+  /** What a release pull request is given it for, so that the same reason twice starts it once. */
+  why?: string;
   signal: Failing | Check;
 }
 
@@ -50,10 +49,20 @@ async function keep(context: Context, one: Held): Promise<void> {
   await context.local.put<Held[]>(HELD, [...others, one].slice(-MAX_HELD));
 }
 
-/** Let one go, whose end came or which shows now; a write only when it was there. */
-async function letGo(context: Context, name: string): Promise<void> {
+/**
+ * Let one go, whose end came or which shows now; a write only when it was there. With
+ * a time, only the one that waits until then goes, not one that a look at it kept anew.
+ */
+async function letGo(
+  context: Context,
+  name: string,
+  until?: number,
+): Promise<void> {
   const all = await held(context);
-  const left = all.filter((each) => each.name !== name);
+  const left = all.filter(
+    (each) =>
+      each.name !== name || (until !== undefined && each.until !== until),
+  );
   if (left.length < all.length) {
     await context.local.put<Held[]>(HELD, left);
   }
@@ -140,17 +149,63 @@ export async function failing(
   return outcome;
 }
 
-/** Give a release that is ready and merges by itself the time to do so. */
-export function mergesItself(
+/** The name of a release pull request, or of a run of its checks that failed. */
+function releaseName(
+  repo: string,
+  number: number | undefined,
+  suite?: number,
+): string {
+  return `${repo}#${number}${suite === undefined ? "" : ` ${suite}`}`;
+}
+
+/**
+ * Give a release pull request the time for what it is waiting for, why, before the
+ * schedule looks at it again: once per reason, unless this is that look.
+ */
+export async function giveTime(
   context: Context,
-  { repo, installation }: { repo: string; installation: number },
-  number: number,
+  signal: Check,
+  why: string,
+  within: number,
 ): Promise<void> {
-  return keep(context, {
-    name: `${repo}#${number}`,
-    until: context.now() + MERGES_WITHIN,
-    signal: { type: "release-check", repo, installation, numbers: [number] },
+  const { repo, installation, numbers, suite } = signal;
+  const name = releaseName(repo, numbers[0], suite);
+  const known = (await held(context)).find((each) => each.name === name);
+  if (known?.why === why && signal.waited !== true) {
+    return;
+  }
+  await keep(context, {
+    name,
+    until: context.now() + within,
+    why,
+    signal: {
+      type: "release-check",
+      repo,
+      installation,
+      numbers,
+      ...(suite === undefined ? {} : { suite }),
+    },
   });
+}
+
+/** What a release pull request is given time for now, or undefined. */
+export async function givenTimeFor(
+  context: Context,
+  repo: string,
+  number: number,
+): Promise<string | undefined> {
+  const name = releaseName(repo, number);
+  return (await held(context)).find((each) => each.name === name)?.why;
+}
+
+/** A release pull request that waits for nothing any more, such as one that shows now. */
+export function noMoreTime(
+  context: Context,
+  repo: string,
+  number: number,
+  suite?: number,
+): Promise<void> {
+  return letGo(context, releaseName(repo, number, suite));
 }
 
 /** The run of a failure as its newest attempt stands, or null when GitHub can't tell. */
@@ -202,7 +257,7 @@ async function look(context: Context, one: Held): Promise<void> {
   } else {
     await apply(context, { ...signal, waited: true });
   }
-  await letGo(context, one.name);
+  await letGo(context, one.name, one.until);
 }
 
 /**

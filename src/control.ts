@@ -18,7 +18,13 @@
  * (src/health.ts), and any body may name the day on which PAGER_FIX_TOKEN expires,
  * for its reminder (src/tokens.ts).
  */
-import { allowed, callbackData, type Labeled, label } from "./buttons.ts";
+import {
+  allowed,
+  callbackData,
+  type Labeled,
+  label,
+  labelFor,
+} from "./buttons.ts";
 import { MAX_NOTE_LINES } from "./content.ts";
 import { describe } from "./context.ts";
 import { digestOf, verifySignature } from "./crypto.ts";
@@ -482,7 +488,7 @@ export function proposalMessage(
 ): { text: string; keyboard: Keyboard } {
   const lines = [`🤖 ${html(message.text, MAX_DRAFT)}`];
   const { target } = message;
-  const named = html(label(t, message.action));
+  const named = html(labelFor(t, message.action, item));
   let keyboard: Keyboard = [];
   if (item === null) {
     const text = t("proposal.notShown", {
@@ -703,7 +709,13 @@ async function translate(
   if (lines === null) {
     return new Response("Unprocessable Content", { status: 422 });
   }
-  item.translation = { ...asked, lines };
+  const { of, language, at } = asked;
+  item.translation = {
+    of,
+    language,
+    lines,
+    ...(at === undefined ? {} : { at }),
+  };
   await show(context, item);
   return new Response("translated");
 }

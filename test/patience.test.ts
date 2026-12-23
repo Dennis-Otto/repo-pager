@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SUBREQUESTS } from "../src/deliveries.ts";
 import { apply, WAIT } from "../src/pager.ts";
-import { HELD, type Held, MERGES_WITHIN } from "../src/patience.ts";
+import { HELD, type Held } from "../src/patience.ts";
+import { MERGES_WITHIN } from "../src/releases.ts";
 import type { Signal } from "../src/rules.ts";
 import { runSchedule } from "../src/schedule.ts";
 import { type Alarm, itemId, keys, type Release } from "../src/store.ts";
@@ -255,9 +256,15 @@ describe("a release with auto-merge on", () => {
       title: "chore: release 1.3.0",
       head: { ...pull.head, sha: "def" },
     });
-    expect(await apply(w.context, check)).toBe("#30 ready");
+    expect(await apply(w.context, check)).toBe("#30 merges by itself");
     expect(texts(w)).toHaveLength(1);
-    expect(texts(w, "editMessageText").at(-1)).toContain("Release 1.3.0");
-    expect(await release(w)).toMatchObject({ version: "1.3.0", note: null });
+    expect(texts(w, "editMessageText").at(-1)).toMatch(
+      /Release 1\.3\.0[\s\S]*🚀 On its way/,
+    );
+    expect(await release(w)).toMatchObject({
+      version: "1.3.0",
+      state: "wanted",
+      note: null,
+    });
   });
 });

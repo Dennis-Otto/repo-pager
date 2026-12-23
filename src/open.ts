@@ -64,7 +64,11 @@ export async function waiting(context: Context): Promise<Waiting[]> {
     .filter(
       // A thing that isn't done is no report.
       (item): item is Waiting =>
-        item !== null && !isDone(item) && allowed(item).length > 0,
+        item !== null &&
+        !isDone(item) &&
+        // A release that is on its way waits for its checks, not for him.
+        item.state !== "wanted" &&
+        allowed(item).length > 0,
     )
     .sort(
       (a, b) =>

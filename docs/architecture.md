@@ -45,7 +45,7 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `waiting.ts`: The jobs of the control repository that wait for a runner of GitHub, at which the pager looks by the alarm of its Durable Object.
 - `schedule.ts`: The run every 15 minutes: what ⏰ Later put aside, a job or a text whose answer didn't come in time, the reminder of a vulnerability report that still waits in triage, and the topics of done things whose hours are over.
 - `workflows.ts`: The part of the schedule for a workflow that fails on `main`: whether the rerun of its first attempt helped, and its message when it didn't.
-- `patience.ts`: What mostly ends by itself and waits a moment before it notifies: the first attempt of a release that failed, and a release that merges by itself.
+- `patience.ts`: What mostly ends by itself and waits a moment before it notifies: the first attempt of a release that failed, and a release that goes out by itself or may be wanted at once.
 - `together.ts`: Workflows that fail for one reason, of which only the first notifies.
 - `broken.ts`: What broke a workflow: the first error of its job that says more than an exit code.
 - `tokens.ts`: The days on which the three tokens of the maintainer expire, and their reminders.
@@ -54,6 +54,8 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `advisories.ts`: The reminder of a private vulnerability report on the day before its acknowledgement is due, which reads only the state of the advisory.
 - `deliveries.ts`: The events of GitHub that failed, which the schedule has GitHub deliver again, three attempts in all, within the 50 calls of a request; an event whose attempts all failed is an entry of the alarm of the control repository.
 - `pager.ts`: What a signal does to the things: one message per thing, edited in place, and a new message, which notifies, only when something new needs the maintainer.
+- `releases.ts`: A release pull request as each of its events leaves it: whether it waits until somebody wants it, is on its way, is ready to merge, or is stopped, and by which check.
+- `wanted.ts`: 🚀 Release and ✋ Hold back: GitHub's auto-merge, or the pager itself where GitHub refuses that to the app.
 - `buttons.ts`: The allowlist: which buttons each kind of thing offers in each of its states.
 - `actions.ts`: What each button of the allowlist does; it checks again what it acts on, such as the head of a release pull request.
 - `later.ts`: When ⏰ Later brings a thing back: after its hours, in the morning or in a week.

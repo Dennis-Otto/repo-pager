@@ -11,7 +11,8 @@
 import { cut } from "./content.ts";
 import { GitHubError } from "./github.ts";
 import type { Context } from "./pager.ts";
-import type { Workflow } from "./store.ts";
+import type { Where } from "./rules.ts";
+import type { Job, Workflow } from "./store.ts";
 
 /** The longest error that a message quotes, in characters: about six lines of a phone. */
 export const MAX_BROKE = 300;
@@ -62,32 +63,38 @@ function checkOf(url: string): number | null {
 }
 
 /**
- * Say what broke a workflow in its record: the first error of the first job that
- * failed, with one call and one token that reads the checks alone. A job without such
- * an error, and one that GitHub doesn't tell of, leaves the step as all that is known.
+ * What broke a run: the first error of the first of its jobs that failed, with one
+ * call and one token that reads the checks alone. A job without such an error, and one
+ * that GitHub doesn't tell of, leave the step as all that is known.
  */
+export async function errorOf(
+  context: Context,
+  { repo, installation }: Where,
+  jobs: readonly Job[],
+): Promise<{ error?: string }> {
+  const check = checkOf(jobs[0]?.url ?? "");
+  if (check === null) {
+    return {};
+  }
+  try {
+    const error = firstError(
+      await context.github.annotations(installation, repo, check),
+    );
+    return error === null ? {} : { error };
+  } catch (error) {
+    if (!(error instanceof GitHubError)) {
+      throw error;
+    }
+    console.warn(`The errors of job ${check} of ${repo}: ${error.message}`);
+    return {};
+  }
+}
+
+/** Say what broke a workflow in its record. */
 export async function noteError(
   context: Context,
   item: Workflow,
 ): Promise<void> {
   delete item.error;
-  const check = checkOf(item.jobs[0]?.url ?? "");
-  if (check === null) {
-    return;
-  }
-  try {
-    const error = firstError(
-      await context.github.annotations(item.installation, item.repo, check),
-    );
-    if (error !== null) {
-      item.error = error;
-    }
-  } catch (error) {
-    if (!(error instanceof GitHubError)) {
-      throw error;
-    }
-    console.warn(
-      `The errors of job ${check} of ${item.repo}: ${error.message}`,
-    );
-  }
+  Object.assign(item, await errorOf(context, item, item.jobs));
 }
