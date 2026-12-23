@@ -88,7 +88,20 @@ Git runs the hook only when its file is executable. Windows has no such mode and
 <!-- The text of this project about its checks starts below this line, and every update of the blueprint keeps it. -->
 <!-- The text of this project about its checks ends above this line. -->
 
-The dev container in `.devcontainer/` has all of this set up, ShellCheck for the step *Shell scripts* as well, for VS Code and for GitHub Codespaces: open the repository in it, and `bash scripts/check.sh` runs.
+The dev container in `.devcontainer/` has all of this set up, ShellCheck for the step *Shell scripts* as well, for VS Code, for GitHub Codespaces and for the CLI of dev containers: open the repository in it, and `bash scripts/check.sh` runs; the CLI runs it with `npx --yes @devcontainers/cli up --workspace-folder .` and then `npx --yes @devcontainers/cli exec --workspace-folder . bash scripts/check.sh`.
+
+On Windows, run the checks in Git Bash, which comes with Git, not with the `bash` of PowerShell, which is that of WSL.
+
+## A new dependency
+
+[SECURITY.md](SECURITY.md#dependencies) says when the project takes one: the pull request says why it is needed, and the check *dependency-review* refuses a known vulnerability and a license that `.github/dependency-review.yml` doesn't allow.
+
+- **A package that the Worker needs when it runs:** `npm install --ignore-scripts <name>`, which writes `package.json` and `package-lock.json`.
+- **A tool alone:** `npm install --save-dev --ignore-scripts <name>`.
+
+Commit both files: the CI and every machine install exactly what the lock file holds, without the install scripts of the packages.
+
+Renovate keeps each of them current from then on.
 
 ## When a check fails
 
@@ -138,12 +151,12 @@ python3 -m venv .venv-docs
 
 On Windows, use `py -3` in place of `python3` and `.venv-docs/Scripts/` in place of `.venv-docs/bin/`; the dev container sets these tools up on its own. With them, `bash scripts/check.sh` builds the website strictly as well, checks what its hooks promise and, where it exists, runs `scripts/check-site.sh` with the folder of that build, as the check *docs* does, and without them it leaves that to the CI. The preview cards for social media come from the CI alone, because they need the Cairo library, which Windows doesn't have; where it is installed, `CI=true` before the command draws them too.
 
-Every page meets WCAG 2.2 AA, in the light and the dark theme: the stylesheet of the blueprint gives the theme the contrast that it asks for and underlines the links in the text.
+Every page meets WCAG 2.2 AA, in the light and the dark theme: the stylesheet of the blueprint gives the theme the contrast that it asks for and underlines the links in the text, and its script opens the menu of a narrow window for the keyboard.
 
-- **Checked after each build:** The check *docs* opens the pages in Chrome, at the width of a desktop and of a phone, and runs [axe-core](https://github.com/dequelabs/axe-core) on them, and each serious or critical violation fails it, with its page in its summary and as an annotation at the Markdown of the page, or at `mkdocs.yml` for a page without one.
+- **Checked after each build:** The check *docs* opens the pages in Chrome, at the width of a desktop and of a phone, with every fold open, and runs [axe-core](https://github.com/dequelabs/axe-core) on them, and each serious or critical violation fails it, with its page in its summary and as an annotation at the Markdown of the page, or at `mkdocs.yml` for a page without one.
 - **No sideways scrolling:** A page that scrolls sideways on a phone fails too, for which the check names the widest element that overflows: let that wrap, or put it in a frame that scrolls on its own.
 - **Redirects:** A page that leads to another address, by its refresh or its script, such as a page of an old address, is checked as it shows before it leaves, so it needs a language and a title of its own, and the summary names where it leads.
-- **Which pages:** A pull request opens only the pages that differ from `main`, and every page when a stylesheet, a script or `mkdocs.yml` differs; a push to `main` and a run each week open every page.
+- **Which pages:** A pull request and a push to `main` open only the pages that differ from `main` before, with their stylesheets and scripts, and every page when `mkdocs.yml` differs; a push to `main` also opens the pages that failed there before, and the run of each week every page.
 - **Accepted violations:** A violation that has to stay goes into `.github/a11y-accepted.toml`, with its page, its rule and the reason.
 
 To run it on your machine after a build, with Google Chrome, or another Chrome or Chromium named in `CHROME`:
@@ -207,7 +220,9 @@ The release bot keeps a pull request titled `chore: release x.y.z` with the next
 
 With the variable `RELEASE_MERGE = "daily"` under `[variables]` of `.github/repository.project.toml`, the release bot merges every release by itself, once a day in its daily run when its checks pass, and says when in a comment of the release pull request; for a fix that can't wait, start the workflow *Release* by hand (`gh workflow run release.yml`), which releases at once.
 
-A line `Release-As: 2.0.0-beta.1` in the description of a pull request sets the version of the next release, for a prerelease for example. After the merge, the release bot writes the title and such a line, or one of `BREAKING CHANGE:`, into the end of the description as an override in an HTML comment, which release-please reads instead of the squash commit, whose parser could fail on another line of the description. A prerelease leaves the fragments and the text of Unreleased to the release that follows it.
+The checks of the release pull request run once, before it merges: turn auto-merge on for it, and they start within minutes. The daily run and a run of *Release* by hand start them as well; until then the row *checks of the release* on it says that they wait, and nothing can merge it.
+
+A line `Release-As: 2.0.0-beta.1` in the description of a pull request sets the version of the next release, for a prerelease for example. After the merge, the release bot writes the title and such a line, or one of `BREAKING CHANGE:`, into the end of the description as an override in an HTML comment, which release-please reads instead of the squash commit, whose parser could fail on another line of the description. That counts only in a pull request of someone who belongs to the repository; of one of anyone else, only the title does. A prerelease leaves the fragments and the text of Unreleased to the release that follows it.
 
 A file that the release ships beside its package, such as the zip of a browser extension, comes from `scripts/release-assets.sh` of this project, if it has one.
 
