@@ -127,7 +127,7 @@ describe("a release of the pager", () => {
     const sent = w.net.telegram("sendMessage");
     expect(sent).toHaveLength(1);
     expect(sent[0]?.body.text).toBe(
-      `⚠️ The release ${NEXT} of the pager came out on 2026-11-04 at 08:00 UTC, but the Worker still runs version ${VERSION}: Workers Builds didn't deploy it. Its log in Cloudflare says why, and docs/releases.md under “When a build fails” what to do.`,
+      `⚠️ <b>Version ${NEXT} of the pager isn't live</b>: it came out on 2026-11-04 at 08:00 UTC, and the Worker still runs ${VERSION}, since Workers Builds didn't deploy it. <a href="https://dennis-otto.github.io/repo-pager/releases.html#when-a-build-fails">What to do</a>.`,
     );
     expect(sent[0]?.body.reply_markup).toEqual({ inline_keyboard: [] });
     expect(await noted(w)).toEqual({ version: NEXT, at: START, told: true });

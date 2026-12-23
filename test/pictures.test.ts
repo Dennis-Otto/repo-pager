@@ -328,6 +328,9 @@ describe("the report of a visual check", () => {
         { path: "b.png", status: "changed", share: 0.01, visible: true },
         { path: "c.png", status: "changed", share: 0.2, visible: "yes" },
         { path: "d.png", status: "new", share: null },
+        // In the words of the report of the blueprint.
+        { path: "e.png", status: "changed", share: 0.3, seen: false },
+        { path: "f.png", status: "changed", share: 0.1, seen: true },
       ]),
     );
     expect(found?.map(({ visible }) => visible)).toEqual([
@@ -335,9 +338,11 @@ describe("the report of a visual check", () => {
       true,
       null,
       null,
+      false,
+      true,
     ]);
     // A report that doesn't say counts each picture that it names as seen.
-    expect(found?.map(seen)).toEqual([false, true, true, true]);
+    expect(found?.map(seen)).toEqual([false, true, true, true, false, true]);
   });
 
   it("is no report without its list of pictures", () => {

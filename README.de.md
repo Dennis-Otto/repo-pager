@@ -43,7 +43,7 @@ Er schreibt nie, um zu sagen, dass alles gut ist. [Was zählt][what counts] hat 
   <img src="docs/images/screenshots/chat-contribution-de.png" alt="Ein neues Issue im Thema seines Beitrags: sam-lee meldet, dass der Sync von paperless-sync bei einem Tag mit Schrägstrich abbricht, zitiert in der Nachricht, mit den Knöpfen Antwort entwerfen, Assistent nochmal, Später und Ignorieren. Eine Minute nach Antwort entwerfen zeigt dieselbe Nachricht, bearbeitet, den Entwurf einer Antwort in der Stimme des Maintainers, mit den Knöpfen Senden, Bearbeiten, Später und Ignorieren">
 </picture>
 
-Jeder andere Text an den Bot ist eine Frage an Claude, der die Sache des Themas auf GitHub liest: Im Thema eines gescheiterten Workflows genügt *warum?*, und *Was kann ich ihm antworten?* unter einem Kommentar, oder *Was kann ich in demo#12 antworten?* irgendwo im Chat, bringt die Antwort, fertig zum Senden. Eine Antwort, die eine Aktion vorschlägt, kommt mit einem Knopf ✅ **Bestätigen**. `/open` listet, was noch auf dich wartet, `/clear` löscht die Themen von Erledigtem, und `/status` sagt, wie es dem Pager geht.
+Jeder andere Text an den Bot ist eine Frage an Claude, der die Sache des Themas auf GitHub liest: Im Thema eines gescheiterten Workflows genügt *warum?*, und *Was kann ich ihm antworten?* unter einem Kommentar, oder *Was kann ich in demo#12 antworten?* irgendwo im Chat, bringt die Antwort, fertig zum Senden. Eine Antwort, die eine Aktion vorschlägt, kommt mit einem Knopf ✅ **Bestätigen**. `/open` listet, was noch auf dich wartet, `/releases` jedes Release, das erscheinen könnte, jedes mit seinem Knopf, `/clear` löscht die Themen von Erledigtem, und `/status` sagt, wie es dem Pager geht.
 
 ## So arbeitet er
 
@@ -148,9 +148,9 @@ AGPL-3.0-or-later; siehe [LICENSE](LICENSE). Jede Datei nennt ihre Lizenz in der
 
 <!-- The targets of the links of the part "overview", which docs/index.de.md includes with targets of its own. -->
 
-[what counts]: docs/how-it-works.de.md#was-zählt
+[what counts]: docs/messages.de.md#was-zählt
 [how it works]: docs/how-it-works.de.md
-[quiet hours]: docs/how-it-works.de.md#ruhezeiten
+[quiet hours]: docs/messages.de.md#ruhezeiten
 [organization]: docs/setup.de.md#repositorys-einer-organisation
 [costs]: docs/costs.de.md
 [watched repository]: docs/setup.de.md#was-ein-beobachtetes-repository-braucht

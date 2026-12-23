@@ -22,7 +22,7 @@ import type { Apart } from "./schedule.ts";
 import type { Signal } from "./signals.ts";
 import { itemId, keys } from "./store.ts";
 import { type Alarm, type Broke, type Entry, isClosed } from "./things.ts";
-import { failedOf, jobsOf, WAIT } from "./workflows.ts";
+import { failedOf, jobsOf, RERUN_FOR, WAIT } from "./workflows.ts";
 
 /** The key of what is given a moment, in the storage of the Durable Object. */
 export const HELD = "held";
@@ -41,6 +41,8 @@ type Check = Extract<Signal, { type: "release-check" }>;
 export interface Held {
   name: string;
   until: number;
+  /** When a failure came, whose rerun may take RERUN_FOR; none in a note from before it. */
+  since?: number;
   /** What a release pull request is given it for, so that the same reason twice starts it once. */
   why?: string;
   signal: Failing | Check;
@@ -162,6 +164,7 @@ export async function failing(
       name,
       // The bot of the bot-health bot may name the same run a second time.
       until: waits?.until ?? context.now() + WAIT,
+      since: waits?.since ?? context.now(),
       signal,
     });
     return "a release that failed waits for its rerun";
@@ -273,13 +276,16 @@ async function look(context: Context, one: Held): Promise<void> {
   const { signal } = one;
   if (signal.type === "failing") {
     const run = await runOf(context, signal);
-    if (run !== null && run.status !== "completed") {
-      await keep(context, { ...one, until: context.now() + WAIT });
+    const running = run !== null && run.status !== "completed";
+    const since = one.since ?? context.now();
+    if (running && context.now() - since < RERUN_FOR) {
+      await keep(context, { ...one, since, until: context.now() + WAIT });
       return;
     }
-    // The run as it ended last, whose event may not have come.
+    // The run as it ended last, whose event may not have come; the failure as it came
+    // for a rerun that doesn't end.
     const now =
-      run === null
+      run === null || running
         ? null
         : finishedRun(
             run,

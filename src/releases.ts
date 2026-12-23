@@ -9,6 +9,7 @@
  * Release gives (src/wanted.ts). In any other repository the checks run with each push,
  * and the release shows once they are green.
  */
+import type { Reply } from "./actions.ts";
 import { NOTES_MARK, type ReleaseNotes, releaseNotes } from "./content.ts";
 import type { PullRequest } from "./github-answers.ts";
 import { GitHubError } from "./github-errors.ts";
@@ -18,7 +19,7 @@ import { settled } from "./release-ends.ts";
 import { requiredOf, stop } from "./release-stops.ts";
 import { OUT_HOURS } from "./render.ts";
 import { releaseBlocker, releaseVersion } from "./rules.ts";
-import type { Signal } from "./signals.ts";
+import type { Signal, Where } from "./signals.ts";
 import { itemId, keys } from "./store.ts";
 import { type Phrase, texts } from "./texts.ts";
 import { type Former, isClosed, type Release } from "./things.ts";
@@ -386,11 +387,11 @@ async function green(look: Look): Promise<string> {
  */
 async function startChecks(
   context: Context,
-  repo: string,
+  { installation, repo }: Where,
   branch: string,
 ): Promise<string | null> {
   try {
-    await context.github.startRelease(repo, branch);
+    await context.github.startRelease(installation, repo, branch);
     return null;
   } catch (error) {
     if (!(error instanceof GitHubError)) {
@@ -423,7 +424,7 @@ async function underWay(look: Look, waits: boolean): Promise<string> {
   if (carried && waits && shown.started !== sha) {
     // Each merge into main gives the pull request a head whose checks wait again.
     const item = await release(look, "wanted");
-    const refused = await startChecks(context, signal.repo, baseOf(look.pull));
+    const refused = await startChecks(context, signal, baseOf(look.pull));
     if (refused !== null) {
       item.state = "waits";
       settled(item);
@@ -439,6 +440,64 @@ async function underWay(look: Look, waits: boolean): Promise<string> {
   return onItsWay(look);
 }
 
+/** What a look at a release pull request that is open knows, with the record of its repository. */
+function lookOf(
+  context: Context,
+  signal: Check,
+  pull: PullRequest,
+  known: Release | null,
+): Look {
+  const { number } = pull;
+  const version = releaseVersion(String(pull.title)) as string;
+  // A release whose pull request was closed without a merge, and is open again or has
+  // a new one: it comes as a new message, in the topic that it had.
+  const same =
+    known?.version === version && known.state !== "done" ? known : null;
+  // A new version of a release that is still shown, such as 0.10.0 after a feat on top
+  // of 0.9.0: its message replaces the old one, which goes, buttons and all.
+  const replaced =
+    known !== null && same === null && !isClosed(known) ? known : null;
+  const merges = replaced?.state === "merging" || replaced?.state === "merged";
+  return {
+    context,
+    signal: { ...signal, numbers: [number] },
+    number,
+    pull,
+    sha: pull.head?.sha ?? "",
+    version,
+    notes: releaseNotes(pull.body, version),
+    known,
+    same,
+    replaced,
+    shown: same ?? (merges ? null : replaced),
+  };
+}
+
+/**
+ * A release that the chat doesn't show, as one that waits, for a press in the list of
+ * /releases (src/release-list.ts), or why its pull request is none that can go out.
+ */
+export async function unseen(
+  context: Context,
+  { repo, installation }: Where,
+  number: number,
+): Promise<Release | Reply> {
+  const pull = await settledPull(context, installation, repo, number);
+  const blocker = releaseBlocker(pull, baseOf(pull));
+  if (blocker !== null && !isOpenRelease(blocker)) {
+    const why = context.t.phrase(blocker);
+    return { text: context.t("answer.notMerged", { why }), alert: true };
+  }
+  const signal: Check = {
+    type: "release-check",
+    repo,
+    installation,
+    numbers: [number],
+  };
+  const known = await releaseItem(context, repo);
+  return release(lookOf(context, signal, pull, known), "waits");
+}
+
 /** Look at one release pull request. */
 async function lookAt(
   context: Context,
@@ -452,13 +511,8 @@ async function lookAt(
   if (!isOpenRelease(blocker)) {
     return `not ready: ${why}`;
   }
-  const version = releaseVersion(String(pull.title)) as string;
-  const sha = pull.head?.sha ?? "";
-  const known = await releaseItem(context, repo);
-  // A release whose pull request was closed without a merge, and is open again or has
-  // a new one: it comes as a new message, in the topic that it had.
-  const same =
-    known?.version === version && known.state !== "done" ? known : null;
+  const look = lookOf(context, signal, pull, await releaseItem(context, repo));
+  const { sha, same, shown } = look;
   if (same?.state === "ignored") {
     return "ignored";
   }
@@ -468,25 +522,6 @@ async function lookAt(
   ) {
     return "shown already";
   }
-  // A new version of a release that is still shown, such as 0.10.0 after a feat on top
-  // of 0.9.0: its message replaces the old one, which goes, buttons and all.
-  const replaced =
-    known !== null && same === null && !isClosed(known) ? known : null;
-  const merges = replaced?.state === "merging" || replaced?.state === "merged";
-  const look: Look = {
-    context,
-    signal: { ...signal, numbers: [number] },
-    number,
-    pull,
-    sha,
-    version,
-    notes: releaseNotes(pull.body, version),
-    known,
-    same,
-    replaced,
-    shown: same ?? (merges ? null : replaced),
-  };
-  const { shown } = look;
   const carried = shown?.number === number && shown.carried === true;
   const wanted = mergesByItself(pull) || carried;
   // One with auto-merge on needs no look at its commit: the release bot starts its

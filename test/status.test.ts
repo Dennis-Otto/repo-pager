@@ -1,6 +1,6 @@
 // /status in the chat: the health of the pager, as the control repository asks for
 // it once a day, in the words of the maintainer, and whether the app is installed
-// on the control repository; each line that fails names the step of docs/setup.md
+// on the control repository; each line that fails links the step of the set-up
 // that fixes it, and no line names a secret.
 import { describe, expect, it } from "vitest";
 
@@ -27,6 +27,10 @@ import {
 } from "./helpers.ts";
 
 const MINUTE = 60 * 1000;
+
+/** A link to a step of the set-up on the website. */
+const step = (anchor: string, words: string) =>
+  `<a href="https://dennis-otto.github.io/repo-pager/setup.html#${anchor}">${words}</a>`;
 
 function message(text: string, extra: object = {}) {
   return {
@@ -121,6 +125,16 @@ describe("/status", () => {
     );
   });
 
+  it("says how it reads a day of CLAUDE_TOKEN_EXPIRES that the calendar doesn't have", async () => {
+    const w = await world({
+      tokenExpires: "2027-02-28",
+      tokenExpiresAs: "2027-02-30",
+    });
+    expect(await asked(w)).toContain(
+      "⚠️ CLAUDE_TOKEN_EXPIRES says 2027-02-30, which is no day, so the pager takes it for 2027-02-28. Write the day on which the token expires, such as 2027-10-07.",
+    );
+  });
+
   it("tells a new instance the step of the setup that each missing piece needs", async () => {
     const w = await world({ userToken: null });
     w.net.on("GET", "/app", () =>
@@ -129,12 +143,12 @@ describe("/status", () => {
     expect(await asked(w)).toEqual([
       "🩺 <b>The status of your pager</b>",
       `✅ The pager runs version ${VERSION}.`,
-      "⚠️ The schedule never ran to its end: it runs every 15 minutes once the Worker is deployed, as step 2 of docs/setup.md says. Its log in Cloudflare says why a run failed.",
-      "⚠️ Telegram takes the bot, but no webhook is set, so the bot gets no update: set it, as step 5 of docs/setup.md says.",
-      "⚠️ GitHub refuses the app: GitHub answered 401: A JSON web token could not be decoded. Are GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY of the Worker right? Step 4 of docs/setup.md sets them.",
-      "⚠️ The app isn't installed on Dennis-Otto/control, the control repository, so free text and the buttons that start a job reach nothing: install it there, as step 4 of docs/setup.md says.",
-      "ℹ️ GITHUB_USER_TOKEN of the Worker isn't set, so ✅ Send and 🤖 Assistant again say what is missing, and the rest works. Step 3 of docs/setup.md sets it.",
-      "ℹ️ PAGER_FIX_TOKEN in Dennis-Otto/control: its day comes with the next run of Health of the control repository, which step 7 of docs/setup.md sets up.",
+      `⚠️ The schedule never ran to its end: it runs every 15 minutes once the Worker is deployed, with ${step("2-the-worker-on-cloudflare", "step 2")}. The log of the Worker in Cloudflare says why a run failed.`,
+      `⚠️ The bot gets no update, since no webhook is set: ${step("5-the-webhook-of-telegram", "step 5")}.`,
+      `⚠️ GitHub refuses the app: GitHub answered 401: A JSON web token could not be decoded. Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY again: ${step("4-the-github-app", "step 4")}.`,
+      `⚠️ The app isn't installed on Dennis-Otto/control, the control repository, so a text, ✍️ and 🛠 reach nothing: ${step("4-the-github-app", "install it there")}.`,
+      `ℹ️ GITHUB_USER_TOKEN isn't set, so ✅ Send and 🤖 Assistant again only say what is missing, and the rest works: ${step("3-the-secrets-of-the-worker", "step 3")} sets it.`,
+      `ℹ️ PAGER_FIX_TOKEN in Dennis-Otto/control: its day comes with the next run of Health there, which ${step("7-the-control-repository", "step 7")} sets up.`,
     ]);
   });
 
@@ -163,15 +177,15 @@ describe("/status", () => {
     expect(await asked(w)).toEqual([
       "🩺 <b>The status of your pager</b>",
       `✅ The pager runs version ${VERSION}.`,
-      "⚠️ The schedule last ran to its end on 2026-11-04 at 06:59 UTC, more than an hour ago, though it runs every 15 minutes: does the Worker still have its cron trigger, which step 2 of docs/setup.md deploys? Its log in Cloudflare says why a run failed.",
+      `⚠️ The schedule last ran to its end on 2026-11-04 at 06:59 UTC, though it runs every 15 minutes. The log of the Worker in Cloudflare says why a run failed; ${step("2-the-worker-on-cloudflare", "step 2")} deploys its cron trigger.`,
       "⚠️ A run of the schedule failed on 2026-11-04 at 07:55 UTC, at show item i0123456789abcde: Telegram editMessageText: Bad Request: &lt;can't parse&gt;. The next run tries again, and the log of the Worker in Cloudflare has the whole error.",
       "✅ Telegram takes the bot, and its webhook is set.",
-      "⚠️ The webhook of Telegram failed on 2026-11-04 at 07:58 UTC: Wrong response from the webhook: 502 &lt;Bad Gateway&gt;. Updates waiting: 1. Step 5 of docs/setup.md sets it again, and the log of the Worker in Cloudflare says why it failed.",
+      `⚠️ The webhook of Telegram failed on 2026-11-04 at 07:58 UTC: Wrong response from the webhook: 502 &lt;Bad Gateway&gt;. Updates waiting: 1. The log of the Worker in Cloudflare says why; ${step("5-the-webhook-of-telegram", "step 5")} sets it again.`,
       "✅ GitHub takes the key of the app, which has each permission and event that the pager reads.",
       "⚠️ Whether the app is installed on Dennis-Otto/control, the control repository, is unknown: GitHub answered 500: Server &lt;error&gt;.",
-      "⚠️ The token of Claude in Dennis-Otto/control: expires in 1 day, on 2026-11-05. Renew it, as Later on in docs/setup.md says.",
-      "⚠️ GITHUB_USER_TOKEN of the Worker: GitHub refuses it since 2026-11-03, as it expired or was revoked. Make a new one, as step 3 of docs/setup.md says.",
-      "⚠️ PAGER_FIX_TOKEN in Dennis-Otto/control: expired on 2026-11-04. Renew it, as Later on in docs/setup.md says.",
+      `⚠️ The token of Claude in Dennis-Otto/control: expires in 1 day, on 2026-11-05. ${step("later-on", "Renew it")}.`,
+      `⚠️ GITHUB_USER_TOKEN of the Worker: GitHub refuses it since 2026-11-03, as it expired or was revoked. ${step("3-the-secrets-of-the-worker", "Make a new one")}.`,
+      `⚠️ PAGER_FIX_TOKEN in Dennis-Otto/control: expired on 2026-11-04. ${step("later-on", "Renew it")}.`,
     ]);
   });
 
@@ -188,7 +202,7 @@ describe("/status", () => {
     });
     const first = await asked(w);
     expect(first.slice(3, 4)).toEqual([
-      "⚠️ Telegram refuses the bot: Telegram getMe: Unauthorized. Set TELEGRAM_BOT_TOKEN of the Worker again, as step 3 of docs/setup.md says.",
+      `⚠️ Telegram refuses the bot: Telegram getMe: Unauthorized. Set TELEGRAM_BOT_TOKEN again: ${step("3-the-secrets-of-the-worker", "step 3")}.`,
     ]);
     expect(first.slice(-2)).toEqual([
       "✅ GITHUB_USER_TOKEN of the Worker is set; the next run of the schedule reads its day from GitHub.",
@@ -201,7 +215,7 @@ describe("/status", () => {
       user: { expires: "2026-11-20" },
     });
     expect((await asked(soon)).at(-2)).toBe(
-      "⚠️ GITHUB_USER_TOKEN of the Worker: expires in 16 days, on 2026-11-20. Renew it, as Later on in docs/setup.md says.",
+      `⚠️ GITHUB_USER_TOKEN of the Worker: expires in 16 days, on 2026-11-20. ${step("later-on", "Renew it")}.`,
     );
   });
 
@@ -236,7 +250,7 @@ describe("/status", () => {
       at: START - DEPLOY_WITHIN,
     });
     expect((await asked(late))[1]).toBe(
-      `⚠️ Der Pager läuft in Version ${VERSION}, obwohl das Release 999.0.0 am 04.11.2026 um 07:30 UTC erschien: Workers Builds hat es nicht bereitgestellt. Sein Protokoll in Cloudflare sagt, warum, und docs/releases.md unter „Wenn ein Build scheitert“, was zu tun ist.`,
+      `⚠️ Der Pager läuft in Version ${VERSION}, obwohl 999.0.0 am 04.11.2026 um 07:30 UTC erschien: Workers Builds hat es nicht bereitgestellt. <a href="https://dennis-otto.github.io/repo-pager/de/releases.html#wenn-ein-build-scheitert">Was zu tun ist</a>.`,
     );
   });
 
@@ -244,7 +258,7 @@ describe("/status", () => {
     const w = await world();
     await handleUpdate(w.context, message("/help"));
     expect(w.net.telegram("sendMessage")[0]?.body.text).toContain(
-      "/status says how the pager is",
+      `/status – how the pager is`,
     );
     expect(await handleUpdate(w.context, message("/statuses"))).toBe(
       "free text without a control repository",
@@ -253,8 +267,7 @@ describe("/status", () => {
 
   it("names the last daily limit that the pager used up, for a week", async () => {
     const WEEK = 7 * 24 * 60 * MINUTE;
-    const line =
-      "⚠️ The pager last used up a daily limit of the free plan of Cloudflare on 2026-10-28 at 08:00 UTC: the writes of Workers KV. It may have missed events until midnight UTC of that day; docs/costs.md says what each event costs.";
+    const line = `⚠️ A daily limit of Cloudflare was used up on 2026-10-28 at 08:00 UTC: the writes of Workers KV. The pager may have missed events until midnight UTC of that day; <a href="https://dennis-otto.github.io/repo-pager/costs.html#a-busy-day">what a day costs</a>.`;
     for (const [at, named] of [
       [START - WEEK, true],
       [START - WEEK - 1, false],

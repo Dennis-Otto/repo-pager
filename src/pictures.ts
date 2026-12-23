@@ -195,10 +195,16 @@ export function readReport(text: string): Reported[] | null {
             ? entry.comparison
             : null,
         ...framesOf(entry),
-        visible: typeof entry.visible === "boolean" ? entry.visible : null,
+        visible: sightOf(entry),
       },
     ];
   });
+}
+
+/** Whether the eye sees a change, by its report: `seen` of the blueprint's, `visible` of any other. */
+function sightOf(entry: Record<string, unknown>): boolean | null {
+  const said = entry.visible ?? entry.seen;
+  return typeof said === "boolean" ? said : null;
 }
 
 /**

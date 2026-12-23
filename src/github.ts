@@ -18,6 +18,7 @@ import {
   type Installation,
   type IssueNow,
   nextCursor,
+  type OpenRelease,
   type Permissions,
   type PullRequest,
   type RunJob,
@@ -30,6 +31,7 @@ import {
   NoUserToken,
   UserTokenRefused,
 } from "./github-errors.ts";
+import { RELEASE_BRANCH } from "./rules.ts";
 import type { Fetch } from "./telegram.ts";
 import type { Contribution, Discussion, IssueComment } from "./things.ts";
 
@@ -70,12 +72,17 @@ export const ANSWERS = "pager-answers";
 /** The one file of the branch of the answers when the pager makes it. */
 const ANSWERS_README = `# The answers of the pager
 
-Each file \`answers/<id>.json\` is the answer of the maintainer to the question \`<id>\` of one of their agents, saved by the GitHub App of the pager when its button was pressed or the maintainer wrote the answer in its topic. The pager's documentation describes how an agent asks and reads: https://dennis-otto.github.io/repo-pager/how-it-works.html
+Each file \`answers/<id>.json\` is the answer of the maintainer to the question \`<id>\` of one of their agents, saved by the GitHub App of the pager when its button was pressed or the maintainer wrote the answer in its topic. The pager's documentation describes how an agent asks and reads: https://dennis-otto.github.io/repo-pager/control-repository.html#questions-and-reports-of-your-agents
 `;
 
 /** The thread of a comment of a discussion: that of its parent, for a reply. */
 const THREAD = `query($comment: ID!) {
   node(id: $comment) { ... on DiscussionComment { replyTo { id } } }
+}`;
+
+/** Whether a discussion was closed or answered. */
+const DISCUSSION = `query($discussion: ID!) {
+  node(id: $discussion) { ... on Discussion { closed isAnswered } }
 }`;
 
 /** A comment on a discussion, or a reply in the thread of one of its comments. */
@@ -112,11 +119,86 @@ const AUTO_MERGE_OFF = `mutation($pull: ID!) {
  */
 const NO_RUNS = "[skip ci]";
 
+/** The open release pull requests of an account, each with its last commit. */
+const OPEN_RELEASES = `query($query: String!) {
+  search(query: $query, type: ISSUE, first: 30) {
+    nodes {
+      ... on PullRequest {
+        id number title body url isDraft mergeStateStatus headRefName baseRefName
+        autoMergeRequest { enabledAt }
+        headRepository { nameWithOwner }
+        repository { nameWithOwner defaultBranchRef { name } }
+        commits(last: 1) { nodes { commit { oid message } } }
+      }
+    }
+  }
+}`;
+
+/** A release pull request as the search of the GraphQL API names it. */
+interface FoundRelease {
+  id: string;
+  number: number;
+  title: string;
+  body: string;
+  url: string;
+  isDraft: boolean;
+  mergeStateStatus: string;
+  headRefName: string;
+  baseRefName: string;
+  autoMergeRequest: object | null;
+  /** The repository of its branch, or null once a fork is gone. */
+  headRepository: { nameWithOwner: string } | null;
+  repository: {
+    nameWithOwner: string;
+    defaultBranchRef: { name: string };
+  };
+  /** Its last commit, which every pull request has. */
+  commits: { nodes: [{ commit: { oid: string; message: string } }] };
+}
+
+/** A release of the search in the words of the REST API, which the rules read. */
+function foundRelease(found: FoundRelease): OpenRelease {
+  const repo = found.repository.nameWithOwner;
+  const [{ commit }] = found.commits.nodes;
+  return {
+    repo,
+    pull: {
+      number: found.number,
+      node_id: found.id,
+      state: "open",
+      title: found.title,
+      body: found.body,
+      draft: found.isDraft,
+      mergeable_state: found.mergeStateStatus.toLowerCase(),
+      html_url: found.url,
+      auto_merge: found.autoMergeRequest,
+      head: {
+        ref: found.headRefName,
+        sha: commit.oid,
+        repo: { full_name: found.headRepository?.nameWithOwner ?? "" },
+      },
+      base: {
+        ref: found.baseRefName,
+        repo: {
+          full_name: repo,
+          default_branch: found.repository.defaultBranchRef.name,
+        },
+      },
+    },
+    waits: commit.message.includes(NO_RUNS),
+  };
+}
+
 /** The first line of the comment with which the release bot says that it releases once a day. */
 const DAILY_RELEASE = "<!-- The daily release of the release bot -->";
 
 /** The most commits whose answer checksWait() keeps in memory. */
 const MAX_COMMITS = 200;
+
+/** Where GitHub takes the start of a workflow by hand. */
+function dispatchOf(repo: string, file: string): string {
+  return `/repos/${repo}/actions/workflows/${file}/dispatches`;
+}
 
 /** How long a job is in the queue before it counts as one that waits for a runner. */
 const QUEUED_FOR = 60_000;
@@ -223,13 +305,17 @@ export class GitHub {
     return jwt;
   }
 
-  /** A token of the app for one repository, with only the permissions of a call. */
+  /**
+   * A token of the app for one repository, or for each of an installation without one,
+   * with only the permissions of a call.
+   */
   async token(
     installation: number,
-    repo: string,
+    repo: string | null,
     permissions: Permissions,
   ): Promise<string> {
-    const name = repo.split("/")[1] ?? repo;
+    const only =
+      repo === null ? {} : { repositories: [repo.split("/")[1] ?? repo] };
     const cacheKey = `${installation}|${repo}|${JSON.stringify(permissions)}`;
     const cached = tokens.get(cacheKey);
     if (cached !== undefined && cached.until > this.now()) {
@@ -241,7 +327,7 @@ export class GitHub {
         jwt,
         "POST",
         `/app/installations/${installation}/access_tokens`,
-        { repositories: [name], permissions },
+        { ...only, permissions },
       ),
     );
     tokens.set(cacheKey, {
@@ -323,6 +409,8 @@ export class GitHub {
   async installations(): Promise<Installation[]> {
     const found = await this.json<
       {
+        id?: number;
+        repository_selection?: string;
         account?: { login?: string } | null;
         html_url?: string;
         suspended_at?: string | null;
@@ -336,6 +424,8 @@ export class GitHub {
       ),
     );
     return found.map((each) => ({
+      id: each.id ?? 0,
+      selected: each.repository_selection === "selected",
       account: each.account?.login ?? "",
       url: each.html_url ?? "",
       suspended: typeof each.suspended_at === "string",
@@ -440,6 +530,55 @@ export class GitHub {
     }
     unchecked.set(cacheKey, waits);
     return waits;
+  }
+
+  /**
+   * The repositories that an installation covers, 500 at most: for one that covers only
+   * those that its owner selected.
+   */
+  async repositories(installation: number): Promise<Set<string>> {
+    const token = await this.token(installation, null, { metadata: "read" });
+    const names = new Set<string>();
+    for (let page = 1; page <= 5; page += 1) {
+      const { repositories, total_count: count } = await this.json<{
+        total_count: number;
+        repositories: { full_name: string }[];
+      }>(
+        await this.call(
+          token,
+          "GET",
+          `/installation/repositories?per_page=100&page=${page}`,
+        ),
+      );
+      for (const each of repositories) {
+        names.add(each.full_name);
+      }
+      if (page * 100 >= count) {
+        break;
+      }
+    }
+    return names;
+  }
+
+  /**
+   * The open release pull requests of an account, the newest first, with one search: what
+   * /releases lists, without a call for each repository. The search takes the start of the
+   * name of a branch, and finds what the token may read and whatever is public.
+   */
+  async openReleases(
+    installation: number,
+    account: string,
+  ): Promise<OpenRelease[]> {
+    const token = await this.token(installation, null, {
+      contents: "read",
+      pull_requests: "read",
+    });
+    const { search } = await this.graphql<{
+      search: { nodes: FoundRelease[] };
+    }>(token, OPEN_RELEASES, {
+      query: `is:pr is:open archived:false head:${RELEASE_BRANCH} user:${account}`,
+    });
+    return search.nodes.map(foundRelease);
   }
 
   /**
@@ -1017,6 +1156,54 @@ export class GitHub {
   }
 
   /**
+   * Post the reply to a contribution in the maintainer's name: into the thread of the
+   * comment in the code that it answers, where whoever wrote it looks for the answer, or
+   * else as a comment of its own. Returns whether it went into a thread. A thread that
+   * takes no reply, such as one whose comment is gone, or a token that may write issues
+   * alone, leaves the approved reply for the conversation, rather than losing it.
+   */
+  async answer(
+    {
+      repo,
+      number,
+      comment,
+    }: Pick<Contribution, "repo" | "number" | "comment">,
+    body: string,
+  ): Promise<boolean> {
+    if (comment?.kind === "reviewComment") {
+      // GitHub nests one level only, so a reply names the first comment of its thread.
+      const first = comment.thread ?? comment.id;
+      const response = await this.asUser(
+        "POST",
+        `/repos/${repo}/pulls/${number}/comments/${first}/replies`,
+        { body },
+      );
+      if (![403, 404, 422].includes(response.status)) {
+        await this.json(response);
+        return true;
+      }
+    }
+    await this.comment(repo, number, body);
+    return false;
+  }
+
+  /**
+   * Whether a discussion still waits for an answer: neither closed nor gone, and
+   * without one that was marked.
+   */
+  async discussionWaits(
+    installation: number,
+    repo: string,
+    discussion: string,
+  ): Promise<boolean> {
+    const token = await this.token(installation, repo, { discussions: "read" });
+    const { node } = await this.graphql<{
+      node: { closed: boolean; isAnswered: boolean | null } | null;
+    }>(token, DISCUSSION, { discussion }, "NOT_FOUND");
+    return node !== null && !node.closed && node.isAnswered !== true;
+  }
+
+  /**
    * Reply in a discussion, as the app: in the thread of the comment that it answers,
    * which for a reply is the thread of its parent, since GitHub nests one level
    * only, or as a comment of its own on the discussion itself.
@@ -1074,11 +1261,26 @@ export class GitHub {
   }
 
   /**
-   * Start the release bot of the blueprint in the maintainer's name: it runs the checks
-   * of its pull request only in a run that a person started, and an app is none.
+   * Have the release bot of the blueprint run the checks of its pull request. As the app
+   * first, with the input that says that somebody wants the release. A release bot from
+   * before that input refuses it, and runs the checks only in a run that a person
+   * started, so the pager then starts that one in the maintainer's name.
    */
-  startRelease(repo: string, branch: string): Promise<void> {
-    return this.startWorkflow(repo, "release.yml", branch);
+  async startRelease(
+    installation: number,
+    repo: string,
+    branch: string,
+  ): Promise<void> {
+    const token = await this.token(installation, repo, { actions: "write" });
+    const response = await this.call(
+      token,
+      "POST",
+      dispatchOf(repo, "release.yml"),
+      { ref: branch, inputs: { wanted: "true" } },
+    );
+    if (!response.ok) {
+      await this.startWorkflow(repo, "release.yml", branch);
+    }
   }
 
   /** Start a workflow in the maintainer's name, on the default branch of its repository. */
@@ -1088,11 +1290,10 @@ export class GitHub {
     ref: string,
     inputs?: Record<string, string>,
   ): Promise<void> {
-    const response = await this.asUser(
-      "POST",
-      `/repos/${repo}/actions/workflows/${file}/dispatches`,
-      { ref, ...(inputs === undefined ? {} : { inputs }) },
-    );
+    const response = await this.asUser("POST", dispatchOf(repo, file), {
+      ref,
+      ...(inputs === undefined ? {} : { inputs }),
+    });
     if (!response.ok) {
       await this.json(response);
     }

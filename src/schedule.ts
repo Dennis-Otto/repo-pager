@@ -85,6 +85,22 @@ export const MAX_CLEARS = 10;
  */
 export const CLEAR_FOR = DAY;
 
+/** How often the schedule runs, in milliseconds, as wrangler.jsonc sets its cron trigger. */
+const EVERY = 15 * 60_000;
+
+/**
+ * As many of a list as one run takes, from another place of it with each run: a topic
+ * that Telegram refuses to rename or to delete is tried for a day, and as many of them
+ * as a run takes would hold up every other one that long.
+ */
+export function inTurn(ids: string[], most: number, now: number): string[] {
+  if (ids.length <= most) {
+    return ids;
+  }
+  const start = (Math.floor(now / EVERY) * most) % ids.length;
+  return [...ids.slice(start), ...ids.slice(0, start)].slice(0, most);
+}
+
 /**
  * Do one thing of a step of the schedule apart from the others, such as the
  * reminder of one token: an error of it goes to the log and is noted, and the
@@ -235,7 +251,7 @@ async function renameAgain(
   apart: Apart,
 ): Promise<string[]> {
   const renamed: string[] = [];
-  for (const id of refused.slice(0, MAX_RENAMES)) {
+  for (const id of inTurn(refused, MAX_RENAMES, context.now())) {
     if (context.subrequests() >= SUBREQUESTS) {
       break;
     }
@@ -282,7 +298,7 @@ async function clearTopics(
   apart: Apart,
 ): Promise<string[]> {
   const after = context.store.clearAfter;
-  for (const id of due.slice(0, MAX_CLEARS)) {
+  for (const id of inTurn(due, MAX_CLEARS, context.now())) {
     if (after === null || context.subrequests() >= SUBREQUESTS) {
       break;
     }

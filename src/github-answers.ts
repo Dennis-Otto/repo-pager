@@ -54,6 +54,14 @@ export interface IssueNow {
   body?: string | null;
 }
 
+/** An open release pull request that a search found, in the words of the REST API. */
+export interface OpenRelease {
+  repo: string;
+  pull: PullRequest;
+  /** Its last commit starts no check, since the release waits until somebody wants it. */
+  waits: boolean;
+}
+
 /** The permissions that GitHub names for an app or an installation: read, write or admin of each. */
 export type Granted = Readonly<Record<string, string>>;
 
@@ -68,8 +76,11 @@ export interface App {
 
 /** An installation of the app on an account. */
 export interface Installation {
+  id: number;
   /** The login of the account. */
   account: string;
+  /** It covers only the repositories that its owner selected, not every one of the account. */
+  selected: boolean;
   /** Its page on GitHub, where its owner accepts a new permission of the app. */
   url: string;
   suspended: boolean;

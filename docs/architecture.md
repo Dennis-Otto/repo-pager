@@ -28,7 +28,7 @@ An event of GitHub also meets the rules there, and one that means nothing, such 
 
 The rest goes to the one Durable Object, which runs one change after the other under one lock, so a button pressed twice and two checks that fail at the same moment each see what the change before them wrote.
 
-An update of Telegram that fails is logged and answered with `200`, so that Telegram doesn't send it again and a button doesn't act twice; an event of GitHub that fails is answered with `500`, and the schedule has GitHub deliver it again, three attempts in all, since GitHub never does it by itself, as [How it works](how-it-works.md) describes under *When an event fails*.
+An update of Telegram that fails is logged and answered with `200`, so that Telegram doesn't send it again and a button doesn't act twice; an event of GitHub that fails is answered with `500`, and the schedule has GitHub deliver it again, three attempts in all, since GitHub never does it by itself, as [When something breaks](when-something-breaks.md) describes.
 
 ## The modules
 
@@ -39,7 +39,7 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `context.ts`: The settings, the state, the APIs and the texts of a request or a run of the schedule, which the tests make with a simulated network and clock, and the count of its calls to the network.
 - `settings.ts`, `wrong-settings.ts`: The variables of `wrangler.jsonc` and the secrets, which of them are missing or wrong, and the message that says so while the pager serves nothing.
 - `updates.ts`: A pressed button or a text of the maintainer; only the chat of `TELEGRAM_CHAT_ID` and its user are served.
-- `rules.ts`, `rules-contributions.ts`, `rules-runs.ts`: What counts: the one place that decides which event of GitHub needs the maintainer, and as what, with the rules of what other people do and of what runs in files of their own. [How it works](how-it-works.md) lists the same rules in words.
+- `rules.ts`, `rules-contributions.ts`, `rules-runs.ts`: What counts: the one place that decides which event of GitHub needs the maintainer, and as what, with the rules of what other people do and of what runs in files of their own. [Which messages come, and when](messages.md) lists the same rules in words.
 - `signals.ts`: What the rules read of an event of GitHub, and what they make of it: a signal.
 - `content.ts`: What a thing says: the start of an issue, a pull request, a discussion or a comment for its quote, and the notes of a release, read as plain text.
 - `control.ts`, `control-body.ts`: The form of each body of the control repository, and its answers of the control repository: a draft, a note, a proposal of one action of the allowlist, or the end of a job that failed.
@@ -70,6 +70,7 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `version.ts`: The version that runs, and the release of the pager that didn't go live yet.
 - `open.ts`: The answer to `/open`: each thing that still waits for the maintainer; and, after the quiet hours, those that came in them.
 - `named.ts`: The contribution that a text from General names, such as `paperless-sync#724`.
+- `release-list.ts`: The answer to `/releases`: every release that could go out, of every repository that the pager serves, and what its buttons do.
 - `weekly.ts`: The message each Monday with what waits for longer than `WAITING_DAYS`.
 - `clear.ts`: The answer to `/clear` and its button, which deletes the topics of everything that is done.
 - `commands.ts`: The commands in the menu of Telegram, which the schedule registers.

@@ -50,6 +50,13 @@ plugins:
         nav_translations:
           Home: Start
           How it works: So arbeitet er
+          Which messages come: Welche Nachrichten kommen
+          Issues and pull requests: Issues und Pull Requests
+          Releases and failures: Releases und Fehlschläge
+          Buttons and commands: Knöpfe und Befehle
+          Topics and answers: Themen und Antworten
+          Control repository: Steuer-Repository
+          When something breaks: Wenn etwas kaputtgeht
           Set up: Einrichten
           Architecture: Architektur
           Releases and Cloudflare: Releases und Cloudflare
@@ -62,7 +69,15 @@ plugins:
 # .github/workflows/ at every build; a page docs/automation.md of your own replaces it.
 nav:
   - Home: index.md
-  - How it works: how-it-works.md
+  - How it works:
+      - how-it-works.md
+      - Which messages come: messages.md
+      - Issues and pull requests: contributions.md
+      - Releases and failures: releases-and-failures.md
+      - Buttons and commands: buttons.md
+      - Topics and answers: topics.md
+      - Control repository: control-repository.md
+      - When something breaks: when-something-breaks.md
   - Set up: setup.md
   - Architecture: architecture.md
   - Releases and Cloudflare: releases.md

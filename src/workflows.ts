@@ -31,6 +31,13 @@ export const NEWER_FOR = 60 * 60_000;
  */
 export const SETTLE = 11;
 
+/**
+ * How long a failure waits for a rerun of it that doesn't end, in milliseconds, such as
+ * one that waits for an approval that nobody knows of. A job of GitHub Actions takes six
+ * hours at most.
+ */
+export const RERUN_FOR = 6 * 60 * 60_000;
+
 /** Whether the schedule has the calls left for one more workflow; the rest waits for its next run. */
 export function canSettle(context: Context): boolean {
   return SUBREQUESTS - context.subrequests() >= SETTLE;
@@ -90,25 +97,26 @@ export async function settle(
     );
   }
   const attempt = run?.run_attempt;
-  if (
-    run !== null &&
-    Number.isSafeInteger(attempt) &&
-    (attempt as number) > item.attempt
-  ) {
-    if (run.status !== "completed") {
+  const again =
+    Number.isSafeInteger(attempt) && (attempt as number) > item.attempt
+      ? run
+      : null;
+  if (again !== null && again.status !== "completed") {
+    if (context.now() - item.last < RERUN_FOR) {
       item.snoozedUntil = context.now() + WAIT;
       await context.store.put(item);
       return false;
     }
+  } else if (again !== null) {
     // A rerun that ended, whose event the pager didn't get.
     item.attempt = attempt as number;
-    if (run.conclusion === "success") {
+    if (again.conclusion === "success") {
       item.state = "recovered";
       item.snoozedUntil = null;
       await context.store.put(item);
       return false;
     }
-    item.url = run.html_url ?? item.url;
+    item.url = again.html_url ?? item.url;
   }
   if (await newerRuns(context, item)) {
     item.snoozedUntil = context.now() + WAIT;

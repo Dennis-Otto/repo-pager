@@ -460,11 +460,50 @@ describe("comments on issues and pull requests from outside", () => {
     }
   });
 
-  it("stays quiet for a comment that was edited or deleted", () => {
-    for (const action of ["edited", "deleted"]) {
-      expect(
-        classify("issue_comment", event({ action, issue, comment }), ME),
-      ).toEqual({ ignored: `an issue comment ${action}` });
+  it("stays quiet for a comment that was deleted", () => {
+    expect(
+      classify(
+        "issue_comment",
+        event({ action: "deleted", issue, comment }),
+        ME,
+      ),
+    ).toEqual({ ignored: "an issue comment deleted" });
+  });
+
+  it("follows the edit of a comment of someone else, and of nobody else's", () => {
+    const rewritten = (user: object, on: object = issue) =>
+      classify(
+        "issue_comment",
+        event({
+          action: "edited",
+          issue: on,
+          comment: {
+            ...comment,
+            user,
+            body: "With the log.",
+            updated_at: "2026-11-04T08:00:00Z",
+          },
+        }),
+        ME,
+      );
+    expect(rewritten(comment.user)).toEqual({
+      signal: {
+        ...at,
+        type: "edited",
+        number: 12,
+        title: "It breaks <b>",
+        of: "issueComment:99",
+        excerpt: "With the log.",
+        time: Date.parse("2026-11-04T08:00:00Z"),
+      },
+    });
+    const ignored = {
+      ignored: "an issue comment of the maintainer or of a bot edited",
+    };
+    // A bot rewrites its comment with each push, such as that of the PR coach.
+    for (const user of [{ login: ME }, bot]) {
+      expect(rewritten(user)).toEqual(ignored);
+      expect(rewritten(comment.user, { ...issue, user })).toEqual(ignored);
     }
   });
 
@@ -739,15 +778,47 @@ describe("reviews of pull requests from outside", () => {
     }
   });
 
-  it("stays quiet for a review edited or dismissed, and a review comment edited or deleted", () => {
-    for (const action of ["edited", "dismissed"]) {
-      expect(reviewed({}, action)).toEqual({ ignored: `a review ${action}` });
-    }
-    for (const action of ["edited", "deleted"]) {
-      expect(commented({}, action)).toEqual({
-        ignored: `a review comment ${action}`,
-      });
-    }
+  it("stays quiet for a review dismissed and a review comment deleted", () => {
+    expect(reviewed({}, "dismissed")).toEqual({
+      ignored: "a review dismissed",
+    });
+    expect(commented({}, "deleted")).toEqual({
+      ignored: "a review comment deleted",
+    });
+  });
+
+  it("follows the edit of a review and of a comment in the code", () => {
+    const signal = { ...at, type: "edited", number: 14, title: "Fix it" };
+    expect(reviewed({}, "edited")).toEqual({
+      signal: {
+        ...signal,
+        of: "review:7",
+        excerpt: "Looks good, one question.",
+      },
+    });
+    expect(
+      commented(
+        { comment: { ...comment, updated_at: "2026-11-04T08:00:00Z" } },
+        "edited",
+      ),
+    ).toEqual({
+      signal: {
+        ...signal,
+        of: "reviewComment:5",
+        excerpt: "Done, renamed it.",
+        time: Date.parse("2026-11-04T08:00:00Z"),
+      },
+    });
+    expect(reviewed({ review: { ...found, user: bot } }, "edited")).toEqual({
+      ignored: "a review of the maintainer or of a bot edited",
+    });
+  });
+
+  it("names the thread in the code that a reply is in", () => {
+    expect(
+      commented({ comment: { ...comment, in_reply_to_id: 3 } }),
+    ).toMatchObject({ signal: { comment: 5, thread: 3 } });
+    expect(commented()).not.toHaveProperty("signal.thread");
   });
 
   it("drops a review or a review comment without its id", () => {
@@ -1196,7 +1267,26 @@ describe("discussions from outside", () => {
         event({ action: "edited", discussion, comment }),
         ME,
       ),
-    ).toEqual({ ignored: "a discussion comment edited" });
+    ).toMatchObject({
+      signal: {
+        type: "edited",
+        number: discussion.number,
+        of: comment.node_id,
+      },
+    });
+  });
+
+  it("names when a discussion was opened, by which a late event is known", () => {
+    expect(
+      classify(
+        "discussion",
+        event({
+          action: "created",
+          discussion: { ...discussion, created_at: "2026-11-04T08:00:00Z" },
+        }),
+        ME,
+      ),
+    ).toMatchObject({ signal: { time: Date.parse("2026-11-04T08:00:00Z") } });
   });
 
   it("takes a discussion and a comment without their fields as empty", () => {

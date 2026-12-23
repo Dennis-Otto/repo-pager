@@ -63,6 +63,8 @@ interface Hub {
   state: "open" | "closed";
   merged: boolean;
   comments: { body?: string; user?: { type: string } | null }[];
+  /** Its release bot takes the input with which an app asks for the checks. */
+  takesWanted: boolean;
   /** What GitHub answers to auto-merge, on or off: null when it takes it. */
   refuses: string | null;
   required: string[];
@@ -96,6 +98,7 @@ async function served(
     state: "open",
     merged: false,
     comments: [],
+    takesWanted: false,
     refuses: null,
     required: ["lint", "check"],
     runs: {},
@@ -185,10 +188,10 @@ async function served(
     )
     .on("POST", /\/rerun-failed-jobs$/, () => json({}, 201))
     .on("GET", `/repos/${REPO}/releases?per_page=10`, () => json([]))
-    .on(
-      "POST",
-      "/workflows/release.yml/dispatches",
-      () => new Response(null, { status: 204 }),
+    .on("POST", "/workflows/release.yml/dispatches", (call) =>
+      call.body.inputs === undefined || hub.takesWanted
+        ? new Response(null, { status: 204 })
+        : json({ message: 'Unexpected inputs provided: ["wanted"]' }, 422),
     )
     .on(
       "POST",
@@ -224,7 +227,11 @@ const held = async (w: World) =>
   (await w.context.local.get<Held[]>(HELD)) ?? [];
 const mutations = (net: Net) =>
   net.github("/graphql").map(({ body }) => String(body.query));
-const starts = (net: Net) => net.github("/workflows/release.yml/dispatches");
+/** The runs of the release bot that the pager started in the maintainer's name. */
+const starts = (net: Net) =>
+  net
+    .github("/workflows/release.yml/dispatches")
+    .filter(({ body }) => body.inputs === undefined);
 const merges = (net: Net) => net.github("/pulls/30/merge");
 
 /** The run of the schedule after some time. */
@@ -286,7 +293,7 @@ describe("a release whose checks wait", () => {
     expect(sent(w)).toEqual([
       {
         text: expect.stringMatching(
-          /^📦 <b>Release 1\.2\.3<\/b>[\s\S]*• a fix[\s\S]*🕐 Its checks wait until you want it out: "Release" turns auto-merge on, and it goes out by itself once they are green\.$/,
+          /^📦 <b>Release 1\.2\.3<\/b>[\s\S]*• a fix[\s\S]*🕐 Waits for you: "Release" runs its checks, and it goes out by itself once they are green\.$/,
         ),
         rings: true,
         buttons: ["🚀 Release", "⏰ Later", "✖ Ignore"],
@@ -432,9 +439,7 @@ describe("a release whose checks wait", () => {
     });
     expect(await release(w)).toMatchObject({ state: "updating" });
     await apply(w.context, check);
-    expect(edited(w).at(-1)).toContain(
-      "🕐 Its checks wait until you want it out",
-    );
+    expect(edited(w).at(-1)).toContain("🕐 Waits for you");
     expect(sent(w)).toHaveLength(1);
   });
 
@@ -622,6 +627,30 @@ describe("🚀 Release", () => {
     expect(sent(w)).toHaveLength(1);
   });
 
+  it("asks the release bot for the checks as the app, where it takes that, without the maintainer's token", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { w, hub } = await shown(
+      { refuses: REFUSED, takesWanted: true },
+      { userToken: null },
+    );
+    expect((await press(w, "merge")).text).toBe(
+      "On its way: it goes out by itself once its checks are green.",
+    );
+    const runs = () => w.net.github("/workflows/release.yml/dispatches");
+    expect(runs()).toMatchObject([
+      {
+        body: { ref: "main", inputs: { wanted: "true" } },
+        headers: { authorization: expect.stringMatching(/^Bearer ghs_test_/) },
+      },
+    ]);
+    expect(starts(w.net)).toEqual([]);
+    expect(await release(w)).toMatchObject({ state: "wanted", carried: true });
+    // The next head of the pull request gets its checks the same way.
+    hub.sha = "def";
+    await apply(w.context, check);
+    expect(runs()).toHaveLength(2);
+  });
+
   it("carries one whose checks run already without another run", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { w, hub } = await shown({ refuses: REFUSED });
@@ -693,6 +722,57 @@ describe("🚀 Release", () => {
         },
       ],
     ]);
+  });
+});
+
+describe("a text in the topic of a release", () => {
+  const proposed = async (w: World, action: "hold" | "rerun" | "fix") =>
+    proposalMessage(
+      { text: "Yes.", action, target: { kind: "release", repo: REPO } },
+      await release(w),
+      w.context.t,
+    );
+
+  it("can hold it back, and run the check again or fix it that stops it", async () => {
+    const { w } = await shown();
+    const item = await release(w);
+    // One that nobody wants yet has nothing to hold back.
+    expect((await proposed(w, "hold")).text).toContain(
+      "doesn't offer ✋ Hold back now",
+    );
+    await w.context.store.put({ ...item, state: "wanted" });
+    expect((await proposed(w, "hold")).keyboard).toEqual([
+      [{ text: "✅ Confirm", callback_data: `hold:${item.id}` }],
+    ]);
+    await w.context.store.put({
+      ...item,
+      state: "stopped",
+      stopped: { sha: "abc", runs: [5], url: `${RUNS}/5`, jobs: [] },
+    });
+    for (const action of ["rerun", "fix"] as const) {
+      const { text, keyboard: buttons } = await proposed(w, action);
+      expect(text).toContain("1.2.3: ");
+      expect(buttons).toEqual([
+        [{ text: "✅ Confirm", callback_data: `${action}:${item.id}` }],
+      ]);
+    }
+  });
+
+  it("comes with the run and the jobs that stop it", async () => {
+    const { w } = await shown();
+    const item = await release(w);
+    const pull = `https://github.com/${REPO}/pull/30`;
+    expect(about(item, START, w.context.t).links).toEqual([pull]);
+    const url = `${RUNS}/5`;
+    const stopped = {
+      sha: "abc",
+      runs: [5],
+      url,
+      jobs: [{ name: "check", url: `${url}/job/7` }],
+    };
+    expect(
+      about({ ...item, state: "stopped", stopped }, START, w.context.t).links,
+    ).toEqual([pull, url, `${url}/job/7`]);
   });
 });
 

@@ -12,7 +12,7 @@ import { runSchedule } from "../src/schedule.ts";
 import type { Signal } from "../src/signals.ts";
 import { itemId, keys } from "../src/store.ts";
 import type { Alarm, Release } from "../src/things.ts";
-import { WAIT } from "../src/workflows.ts";
+import { RERUN_FOR, WAIT } from "../src/workflows.ts";
 import { json, REPO, START, type World, world } from "./helpers.ts";
 
 afterEach(() => {
@@ -122,6 +122,36 @@ describe("a release workflow that fails", () => {
     await runSchedule(w.context);
     expect(texts(w)).toEqual([]);
     expect(await held(w)).toEqual([]);
+  });
+
+  it("pages after six hours of a rerun that doesn't end, such as one that waits for an approval", async () => {
+    const w = await world();
+    await apply(w.context, failed(1));
+    runIs(w, { status: "waiting", conclusion: null, run_attempt: 2 });
+    w.clock.now = START + RERUN_FOR - 1;
+    await runSchedule(w.context);
+    expect(texts(w)).toEqual([]);
+    w.clock.now += WAIT;
+    await runSchedule(w.context);
+    expect(texts(w)).toHaveLength(1);
+    // The failure as it came, since the rerun has none yet.
+    expect((await alarm(w))?.entries).toMatchObject([
+      { url: `${RUNS}/3/attempts/1`, run: 3 },
+    ]);
+    expect(await held(w)).toEqual([]);
+  });
+
+  it("gives the rerun of a failure that an older pager kept its six hours", async () => {
+    const w = await world();
+    await apply(w.context, failed(1));
+    const [{ since: _since, ...older } = {} as Held] = await held(w);
+    await w.context.local.put(HELD, [older]);
+    runIs(w, { status: "queued", conclusion: null, run_attempt: 2 });
+    w.clock.now = START + WAIT;
+    await runSchedule(w.context);
+    expect(await held(w)).toMatchObject([
+      { since: START + WAIT, until: START + 2 * WAIT },
+    ]);
   });
 
   it("pages when GitHub can't tell of the run, and comes again when it can't be reached", async () => {

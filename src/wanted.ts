@@ -6,9 +6,9 @@
  *
  * GitHub may refuse that to the app, whose permission for pull requests only reads.
  * The pager asks for no permission more. It carries such a release itself: it starts
- * the release bot in the maintainer's name, with the GITHUB_USER_TOKEN of 🤖 Assistant
- * again, whose run brings the checks, and merges at the head that is green, as 🔀 Merge
- * always did (decision 0366).
+ * the release bot, whose run brings the checks, as the app or, for one that takes the
+ * word of a person alone, with the GITHUB_USER_TOKEN of 🤖 Assistant again, and merges
+ * at the head that is green, as 🔀 Merge always did (decision 0366).
  */
 import { acted, type Reply } from "./actions.ts";
 import { releaseTag } from "./buttons.ts";
@@ -106,7 +106,11 @@ async function takeUp(
 ): Promise<boolean> {
   if (waits) {
     try {
-      await context.github.startRelease(item.repo, baseOf(pull));
+      await context.github.startRelease(
+        item.installation,
+        item.repo,
+        baseOf(pull),
+      );
     } catch (error) {
       if (
         !(error instanceof GitHubError) ||

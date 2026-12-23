@@ -16,7 +16,13 @@ import { TOPIC_COLORS } from "../src/telegram.ts";
 import { texts } from "../src/texts.ts";
 import type { Alarm, Item, Workflow } from "../src/things.ts";
 import { about } from "../src/topics.ts";
-import { MAX_JOBS, RELAPSE, SETTLE, WAIT } from "../src/workflows.ts";
+import {
+  MAX_JOBS,
+  RELAPSE,
+  RERUN_FOR,
+  SETTLE,
+  WAIT,
+} from "../src/workflows.ts";
 import { json, REPO, START, type World, withTopics, world } from "./helpers.ts";
 
 const at = { repo: REPO, installation: 9 };
@@ -581,6 +587,20 @@ describe("the schedule and a workflow that waits", () => {
       snoozedUntil: null,
     });
     expect(telegram(w)).toEqual([]);
+  });
+
+  it("shows the failure after six hours of a rerun that doesn't end, such as one that waits for an approval", async () => {
+    const w = await world();
+    await apply(w.context, ran(60, 1));
+    runIs(w, 60, { status: "waiting", conclusion: null, run_attempt: 2 });
+    w.clock.now = START + RERUN_FOR - 1;
+    expect(await runSchedule(w.context)).toEqual([]);
+    expect(telegram(w)).toEqual([]);
+    w.clock.now += WAIT;
+    const { id } = (await thing(w)) as Workflow;
+    expect(await runSchedule(w.context)).toEqual([id]);
+    // The attempt that failed, since the rerun has no result yet.
+    expect(await thing(w)).toMatchObject({ state: "failing", attempt: 1 });
   });
 
   it("shows a rerun that failed without its event, and a run that GitHub can't tell about", async () => {

@@ -5,7 +5,8 @@
  * thread that the text came from, and a text in the topic of a thing goes to the
  * control repository with that thing. /status answers with the health of the
  * pager (src/status.ts), /open with what still waits for the maintainer
- * (src/open.ts), and /clear offers to delete the topics of what is done
+ * (src/open.ts), /releases with every release that could go out
+ * (src/release-list.ts), and /clear offers to delete the topics of what is done
  * (src/clear.ts). A text in the topic of an open question of an agent is its answer,
  * in the maintainer's own words.
  */
@@ -17,6 +18,7 @@ import { GitHubError, NoAnswer } from "./github-errors.ts";
 import { named } from "./named.ts";
 import { open } from "./open.ts";
 import { type Context, refresh, show } from "./pager.ts";
+import { letGo, parseListed, releases } from "./release-list.ts";
 import { html } from "./render.ts";
 import { status } from "./status.ts";
 import type { PendingEdit } from "./store.ts";
@@ -169,6 +171,19 @@ async function act(
 ): Promise<string> {
   if (query.data === CLEAR) {
     return clear(context, query, answer);
+  }
+  const listed = parseListed(query.data ?? "");
+  if (listed !== null) {
+    const { reply, said } = await letGo(context, listed);
+    await answer(reply.text, reply.alert);
+    if (said !== null && query.message?.message_id !== undefined) {
+      await context.telegram.amend(
+        query.message.message_id,
+        said.text,
+        said.keyboard,
+      );
+    }
+    return `release: ${reply.text}`;
   }
   const parsed = parsePress(query.data ?? "");
   if (parsed === null) {
@@ -440,6 +455,10 @@ async function toRun(
       ...(item === null
         ? {}
         : { thing: about(item, context.now(), context.t) }),
+      // The pager takes a proposal to hold a release back, to run its checks again and to
+      // fix what stops it, which one from before that refuses with the whole answer: the
+      // control repository brings none to a pager that doesn't say so.
+      releases: true,
       language: context.t.language,
     });
   } catch (error) {
@@ -623,6 +642,11 @@ async function written(
     // Read-only: the things that still offer a button, from their records.
     await context.telegram.say(await open(context), threadOf(message));
     return "open";
+  }
+  if (/^\/releases\b/.test(text)) {
+    const found = await releases(context);
+    await context.telegram.say(found.text, threadOf(message), found.keyboard);
+    return "releases";
   }
   if (/^\/clear\b/.test(text)) {
     const asked = await askToClear(context);

@@ -77,6 +77,45 @@ describe("the catalogs", () => {
     }
   });
 
+  it("lead to a section of a page that is there, in the language of the text", () => {
+    const pages = import.meta.glob("../docs/*.md", {
+      eager: true,
+      query: "?raw",
+      import: "default",
+    });
+    let links = 0;
+    for (const language of LANGUAGES) {
+      const [folder, suffix] = language === "en" ? ["", ""] : ["de/", ".de"];
+      for (const key of KEYS) {
+        const text = CATALOGS[language][key];
+        // No name of a file, which leads nowhere on a phone.
+        expect(text, `${language} ${key}`).not.toContain("docs/");
+        for (const [, address] of text.matchAll(/<a href="([^"]+)">/g)) {
+          const [, page, anchor] =
+            /^https:\/\/dennis-otto\.github\.io\/repo-pager\/([\w/-]+)\.html(?:#(.+))?$/.exec(
+              String(address),
+            ) ?? [];
+          expect(page?.startsWith(folder), String(address)).toBe(true);
+          const name = `../docs/${page?.slice(folder.length)}${suffix}.md`;
+          const anchors = [
+            ...String(pages[name]).matchAll(/^#{2,3} (.+)$/gm),
+          ].map(([, heading]) =>
+            String(heading)
+              .toLowerCase()
+              .replace(/[^\p{L}\p{N}_\- ]/gu, "")
+              .replaceAll(" ", "-"),
+          );
+          expect(anchors.length, name).toBeGreaterThan(0);
+          if (anchor !== undefined) {
+            expect(anchors, `${language} ${key}`).toContain(decodeURI(anchor));
+          }
+          links += 1;
+        }
+      }
+    }
+    expect(links).toBeGreaterThan(20);
+  });
+
   it("answer a button in as many characters as Telegram shows, also for a long name of a repository", () => {
     for (const language of LANGUAGES) {
       for (const key of KEYS.filter((each) => each.startsWith("answer."))) {
@@ -95,7 +134,8 @@ describe("the catalogs", () => {
     for (const language of LANGUAGES) {
       for (const key of KEYS) {
         const bare = CATALOGS[language][key]
-          .replace(/<\/?(b|i|blockquote)>/g, "")
+          .replace(/<\/?(b|i|blockquote|code)>/g, "")
+          .replace(/<a href="https:\/\/[^"<>]+">([^<]+)<\/a>/g, "$1")
           .replace(/\{\w+\}/g, "");
         expect(bare, `${language} ${key}`).not.toMatch(/[<>&]/);
       }
@@ -231,11 +271,11 @@ describe("the pager in German", () => {
     };
     expect(await help(null)).toBe(CATALOGS.de["chat.helpKeep"]);
     expect(await help(0)).toBe(CATALOGS.de["chat.helpClearNow"]);
-    expect(await help(24)).toBe(
+    expect(await help(24)).toContain(
       "Ein erledigtes Thema geht von selbst, mit seinen Nachrichten, 24 Stunden nachdem die Sache erledigt war.",
     );
     expect(await help(1)).toBe(CATALOGS.de["chat.helpClearHour"]);
-    expect(await help(0.5)).toBe(
+    expect(await help(0.5)).toContain(
       "Ein erledigtes Thema geht von selbst, mit seinen Nachrichten, 0,5 Stunden nachdem die Sache erledigt war.",
     );
   });

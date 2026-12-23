@@ -139,6 +139,8 @@ export interface Payload {
     answer_chosen_at?: string | null;
     /** When the discussion last changed, such as by the edit of its event. */
     updated_at?: string;
+    /** When it was opened. */
+    created_at?: string;
   };
   /** The comment that was marked as the answer, of a discussion event of the action answered. */
   answer?: { node_id?: string };
@@ -151,6 +153,10 @@ export interface Payload {
     body?: string | null;
     user?: Account;
     created_at?: string;
+    /** When its text last changed. */
+    updated_at?: string;
+    /** The first comment of its thread, for a reply in the code of a pull request. */
+    in_reply_to_id?: number;
   };
   /** The review of a pull_request_review event. */
   review?: {
@@ -254,6 +260,8 @@ export type Signal = Where &
         comment: number;
         /** A review or a comment in the code of a pull request; none for a comment of the conversation. */
         kind?: ReviewKind;
+        /** The first comment of the thread in the code that this one replies in; none for the first itself. */
+        thread?: number;
       } & Said &
         Dated)
     | ({
@@ -276,6 +284,8 @@ export type Signal = Where &
         /** The issue, the pull request or the discussion whose title or text changed. */
         number: number;
         title: string;
+        /** The comment on it whose text changed, as commentOf() names it; none for the thing itself. */
+        of?: string;
       } & Said &
         Dated)
     | ({

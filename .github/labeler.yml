@@ -15,8 +15,8 @@
 "area: telegram":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/{telegram,topics,sweep,clear,commands,updates,open,named,weekly,quiet-hours,status}.ts"
-          - "test/{topics,done-topics,delete-topic,clear,commands,notices,updates,open,named,weekly,quiet-hours,status}.test.ts"
+          - "src/{telegram,topics,sweep,clear,commands,updates,open,release-list,named,weekly,quiet-hours,status}.ts"
+          - "test/{topics,done-topics,delete-topic,clear,commands,notices,updates,open,release-list,named,weekly,quiet-hours,status}.test.ts"
 "area: buttons":
   - changed-files:
       - any-glob-to-any-file:

@@ -127,14 +127,16 @@ export const SUPERSEDED = new Set([
 
 /**
  * The events that no newer one overtakes though SUPERSEDED names their kind: the
- * opening of an issue or a pull request. The newer ones of its repository are mostly
+ * opening of an issue, a pull request or a discussion. The newer ones of its repository are mostly
  * of others, or such as the label that a bot puts on it a minute later, and one that
  * stayed away would be someone who waits for an answer unheard. The pager asks
- * GitHub how it is now when it comes (opened() of src/contributions.ts), so a late copy
- * brings back nothing that is closed.
+ * GitHub how it is now when it comes (opened() and discussion() of
+ * src/contributions.ts), so a late copy brings back nothing that is closed.
  */
 function isOpening({ event, action }: Delivery): boolean {
-  return action === "opened" && ["issues", "pull_request"].includes(event);
+  return event === "discussion"
+    ? action === "created"
+    : action === "opened" && ["issues", "pull_request"].includes(event);
 }
 
 /** An event as its deliveries show it: its newest attempt, and how many it had. */

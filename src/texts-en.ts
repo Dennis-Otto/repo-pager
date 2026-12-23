@@ -1,5 +1,15 @@
 /** The texts of the pager in English, whose keys every language has (src/texts.ts). */
 
+/**
+ * A link to a page of the website, or to a section of it: a step that a message asks for
+ * is a tap away on a phone, where a name such as docs/setup.md leads nowhere.
+ * test/texts.test.ts holds each to the headings of the page.
+ */
+function guide(page: string, section: string, words: string): string {
+  const anchor = section === "" ? "" : `#${encodeURI(section)}`;
+  return `<a href="https://dennis-otto.github.io/repo-pager/${page}.html${anchor}">${words}</a>`;
+}
+
 export const en = {
   "button.merge": "🔀 Merge",
   "button.release": "🚀 Release",
@@ -24,6 +34,7 @@ export const en = {
   "button.clear": "🗑 Delete them",
 
   "command.open": "What still waits for you",
+  "command.releases": "Every release that could go out",
   "command.clear": "Delete the topics of what is done",
   "command.status": "How the pager is",
   "command.help": "What the pager does",
@@ -70,10 +81,8 @@ export const en = {
   "message.otherDraft":
     "🤖 <b>Another draft came</b> for {thing}, but your own text stays the reply. Only for you to read:\n<blockquote>{draft}</blockquote>",
   "message.alarm": "🚨 <b>{repo} needs you</b>\n{entries}",
-  "message.limit":
-    "🪫 <b>The pager used up a daily limit of the free plan of Cloudflare</b>: {limit}. Until it resets at midnight UTC, the pager may miss events; those that GitHub couldn't deliver come again with the schedule after it. docs/costs.md says what each event costs.",
-  "settings.wrong":
-    "🛑 <b>The pager stands still: a setting is missing or wrong</b>\n{settings}\nUntil that is fixed, it handles no event and no button. Set a secret with “npx wrangler secret put NAME”, change any other setting in wrangler.jsonc, and deploy; docs/setup.md lists them all. The events of GitHub of the last three hours come again after that.",
+  "message.limit": `🪫 <b>A daily limit of Cloudflare is used up</b>: {limit}. The pager may miss events until midnight UTC, and gets those of the last three hours again after that. Nothing to do; ${guide("costs", "a-busy-day", "what a day costs")}.`,
+  "settings.wrong": `🛑 <b>The pager stands still: a setting is missing or wrong</b>\n{settings}\nSet a secret with <code>npx wrangler secret put NAME</code>, change any other setting in wrangler.jsonc, and deploy: ${guide("setup", "your-copy", "all settings")}. Until then no event and no button works, and the events of the last three hours come again after that.`,
   "settings.unset": "• <b>{name}</b> isn't set",
   "settings.takes": "• <b>{name}</b> takes {takes}",
   "settings.right": "✅ The settings are right again, and the pager works.",
@@ -140,7 +149,7 @@ export const en = {
     "⚠️ <b>Breaking changes</b>: read the notes before you merge.",
   "message.ready": 'Every check is green, and "Merge" publishes it.',
   "message.waiting":
-    '🕐 Its checks wait until you want it out: "Release" turns auto-merge on, and it goes out by itself once they are green.',
+    '🕐 Waits for you: "Release" runs its checks, and it goes out by itself once they are green.',
   "message.stopped": "⛔ <b>Release {version}</b> of {repo} is stopped: {link}",
   "message.stoppedCheck": "A check that it needs failed.",
   "message.stoppedOpen":
@@ -221,7 +230,7 @@ export const en = {
   "blocker.checks": "its checks aren't all green ({state})",
 
   "answer.notInstalled":
-    "The GitHub App isn't installed on {repo}, which does this: install it there, as docs/setup.md says.",
+    "The GitHub App isn't installed on {repo}, which does this: install it there. /status has the way.",
   "answer.releaseMoved":
     "This release changed since this message: use its newest message.",
   "answer.releaseChanged":
@@ -283,9 +292,9 @@ export const en = {
   "answer.noAnswer":
     "⏳ GitHub gave no answer in time, and whether it acted is uncertain: look at the thing on GitHub, then press again.",
   "answer.noUserToken":
-    "GITHUB_USER_TOKEN isn't set, so nothing can act in your name: set it, as docs/setup.md says.",
+    "GITHUB_USER_TOKEN isn't set, so nothing can act in your name. /status has the way to set it.",
   "answer.userTokenRefused":
-    'GitHub refuses GITHUB_USER_TOKEN: it expired or was revoked. Make a new one and set it with "npx wrangler secret put GITHUB_USER_TOKEN", as docs/setup.md says.',
+    "GitHub refuses GITHUB_USER_TOKEN: it expired or was revoked. /status has the way to a new one.",
   "answer.unknown": "This button is unknown.",
   "answer.gone":
     "Nothing done: the pager forgets a thing 30 days after it is done, and this one is older.",
@@ -294,6 +303,7 @@ export const en = {
 
   "note.assistant": "🤖 The issue assistant answers again.",
   "note.sent": "Posted in your name.",
+  "note.sentInThread": "Posted in your name, in the thread of the comment.",
   "note.hearted": "❤️ on the comment, in your name.",
   "note.heartedAsApp": "❤️ on the comment, as the app of the pager.",
   "note.replied": "Posted in the discussion as the app of the pager.",
@@ -323,13 +333,15 @@ export const en = {
   "note.albumFailed": "Telegram refused the pictures: {detail}",
   "note.tokenRenewed":
     "🔑 The token was renewed or removed, so this reminder is over.",
+  "note.claudeRenewed":
+    "🔑 Put its new day into CLAUDE_TOKEN_EXPIRES of wrangler.jsonc, or the next reminder can't come.",
   "note.appComplete": "✅ The GitHub App has all that it needs now.",
   "note.appAside":
     "🔕 Put aside until something else is missing; /status still shows it.",
   "note.appLost":
     "Until then, at most a mail from GitHub tells you of: {lost}.",
   "note.noAnswer":
-    "⌛ No answer from the control repository within the hour: its run in its Actions tab says why.",
+    "⌛ No answer came within the hour: press again, or look at the run in the Actions tab of the control repository.",
 
   "edit.prompt":
     '✏️ Reply to this message with the new text of the reply to {thing}. The message of the draft then shows your text, and "Send" posts it as it stands.',
@@ -346,16 +358,12 @@ export const en = {
     "⏳ GitHub gave no answer in time, and whether your answer was saved is uncertain. The question stays open here: write your answer again, or press an option.",
 
   "chat.help":
-    "👋 This is your pager. It writes only when something needs you, one message per thing, each in a topic of its own, and edits that message as the thing changes; a thing that is done gets ✅ in front of its topic and the button 🗑 Delete topic, which deletes the topic with every message of it.\n\nThe buttons act on GitHub from a fixed list. Any other text goes to the control repository, which answers here, and so do the words below a photo or a file; the pager reads text only, not the picture, the file or a voice message itself; an answer that proposes an action comes with a ✅ Confirm button, and only a press acts. Write in the topic of a thing, or reply to its message, to ask about it; a topic that you open, and General, start a conversation of their own. A text in the topic of an open question of your agent is your answer to it, in your own words.\n\nEach answer, draft and fix of the control repository is a run of Claude with your subscription: it counts against your weekly limit, and its message says how much it took.\n\n/status says how the pager is: its schedule, Telegram, GitHub, the control repository and your tokens, each with the step of docs/setup.md that fixes what fails. /open lists what still waits for you: each thing that offers a button, by repository, with when ⏰ Later brings it back. /clear deletes the topics of everything that is done, after a question.\n\n⏰ Later puts a thing aside for some hours; once pressed, it offers the next morning and a week as well.\n\n✖ Ignore closes a thing at once; ↩️ Bring back opens it again as it was.",
-  "chat.helpKeep": "A done topic stays until you delete it.",
-  "chat.helpClear":
-    "A done topic goes by itself, with its messages, {hours} hours after the thing was done.",
-  "chat.helpClearHour":
-    "A done topic goes by itself, with its messages, an hour after the thing was done.",
-  "chat.helpClearNow":
-    "A done topic goes by itself, with its messages, within 15 minutes after the thing was done.",
-  "chat.noControl":
-    "Free text goes to the workflow of {repo}, where the GitHub App isn't installed yet: install it there, as docs/setup.md says.",
+    "👋 <b>This is your pager.</b> It writes only when something needs you: one message per thing, each in a topic of its own, which changes as the thing does.\n\n<b>Buttons</b> act on GitHub. ⏰ Later puts a thing aside, ✖ Ignore closes it, and ↩️ Bring back opens it again.\n\n<b>Write</b> in the topic of a thing to ask about it, or here about anything else. Claude answers, from your weekly limit, and an action that it proposes waits for your ✅ Confirm. It reads text only: no picture, no file, no voice message.\n\n/open – what waits for you\n/releases – every release that could go out\n/clear – delete the topics of what is done\n/status – how the pager is",
+  "chat.helpKeep": `A done topic stays until you delete it. ${guide("how-it-works", "", "How it all works")}`,
+  "chat.helpClear": `A done topic goes by itself, with its messages, {hours} hours after the thing was done. ${guide("how-it-works", "", "How it all works")}`,
+  "chat.helpClearHour": `A done topic goes by itself, with its messages, an hour after the thing was done. ${guide("how-it-works", "", "How it all works")}`,
+  "chat.helpClearNow": `A done topic goes by itself, with its messages, within 15 minutes after the thing was done. ${guide("how-it-works", "", "How it all works")}`,
+  "chat.noControl": `Nobody read this: the GitHub App isn't installed on {repo}, where Claude answers. ${guide("setup", "4-the-github-app", "Install it there")}, then write again.`,
   "chat.notSent":
     "😢 Not sent to the control repository: GitHub refused: {detail}. Write your text again once that is fixed.",
   "chat.noAnswer":
@@ -377,6 +385,21 @@ export const en = {
   "open.later": "{thing} · ⏰ back on {time}",
   "open.more": "… and {count} more, for which this message has no room.",
 
+  "releases.title": "📦 <b>Open releases: {count}</b>",
+  "releases.none": "📦 No release is open: nothing waits to be published.",
+  "releases.waits": "🕐 {release} waits for you",
+  "releases.green": "✅ {release} is green",
+  "releases.running": "⏳ {release} isn't green yet",
+  "releases.wanted": "🚀 {release} is on its way",
+  "releases.stopped": "⛔ {release}: a check stops it, as its message says",
+  "releases.breaking": "· ⚠️ breaking changes",
+  "releases.how":
+    "🚀 publishes a release once its checks are green, and runs them if they wait.",
+  "releases.button": "🚀 {repo} {version}",
+  "answer.releasesOld": "This list is out of date: send /releases again.",
+  "answer.releaseStopped":
+    "Nothing started: a check stops this release. Its message has 🔁 Rerun and 🛠 Start fix.",
+
   "clear.none": "✅ Nothing to clear: no topic of a done thing is left.",
   "clear.ask":
     "🧹 <b>Done things that still have a topic: {count}</b>\nDelete their topics, with every message in them? Those of ignored things go too. What still waits for you stays.",
@@ -388,26 +411,18 @@ export const en = {
   "status.version": "✅ The pager runs version {version}.",
   "status.deploying":
     "ℹ️ The pager runs version {version}; the release {release} of {time} is on its way through Workers Builds.",
-  "status.behind":
-    "⚠️ The pager runs version {version}, though the release {release} came out on {time}: Workers Builds didn't deploy it. Its log in Cloudflare says why, and docs/releases.md under “When a build fails” what to do.",
-  "deploy.behind":
-    "⚠️ The release {release} of the pager came out on {time}, but the Worker still runs version {version}: Workers Builds didn't deploy it. Its log in Cloudflare says why, and docs/releases.md under “When a build fails” what to do.",
+  "status.behind": `⚠️ The pager runs version {version}, though {release} came out on {time}: Workers Builds didn't deploy it. ${guide("releases", "when-a-build-fails", "What to do")}.`,
+  "deploy.behind": `⚠️ <b>Version {release} of the pager isn't live</b>: it came out on {time}, and the Worker still runs {version}, since Workers Builds didn't deploy it. ${guide("releases", "when-a-build-fails", "What to do")}.`,
   "status.schedule": "✅ The schedule last ran to its end on {time}.",
-  "status.scheduleLate":
-    "⚠️ The schedule last ran to its end on {time}, more than an hour ago, though it runs every 15 minutes: does the Worker still have its cron trigger, which step 2 of docs/setup.md deploys? Its log in Cloudflare says why a run failed.",
-  "status.scheduleNever":
-    "⚠️ The schedule never ran to its end: it runs every 15 minutes once the Worker is deployed, as step 2 of docs/setup.md says. Its log in Cloudflare says why a run failed.",
+  "status.scheduleLate": `⚠️ The schedule last ran to its end on {time}, though it runs every 15 minutes. The log of the Worker in Cloudflare says why a run failed; ${guide("setup", "2-the-worker-on-cloudflare", "step 2")} deploys its cron trigger.`,
+  "status.scheduleNever": `⚠️ The schedule never ran to its end: it runs every 15 minutes once the Worker is deployed, with ${guide("setup", "2-the-worker-on-cloudflare", "step 2")}. The log of the Worker in Cloudflare says why a run failed.`,
   "status.failure":
     "⚠️ A run of the schedule failed on {time}, at {what}: {error}. The next run tries again, and the log of the Worker in Cloudflare has the whole error.",
   "status.telegram": "✅ Telegram takes the bot, and its webhook is set.",
-  "status.telegramRefused":
-    "⚠️ Telegram refuses the bot: {error}. Set TELEGRAM_BOT_TOKEN of the Worker again, as step 3 of docs/setup.md says.",
-  "status.noWebhook":
-    "⚠️ Telegram takes the bot, but no webhook is set, so the bot gets no update: set it, as step 5 of docs/setup.md says.",
-  "status.webhookFailed":
-    "⚠️ The webhook of Telegram failed on {time}: {error}. Updates waiting: {pending}. Step 5 of docs/setup.md sets it again, and the log of the Worker in Cloudflare says why it failed.",
-  "status.limit":
-    "⚠️ The pager last used up a daily limit of the free plan of Cloudflare on {time}: {limit}. It may have missed events until midnight UTC of that day; docs/costs.md says what each event costs.",
+  "status.telegramRefused": `⚠️ Telegram refuses the bot: {error}. Set TELEGRAM_BOT_TOKEN again: ${guide("setup", "3-the-secrets-of-the-worker", "step 3")}.`,
+  "status.noWebhook": `⚠️ The bot gets no update, since no webhook is set: ${guide("setup", "5-the-webhook-of-telegram", "step 5")}.`,
+  "status.webhookFailed": `⚠️ The webhook of Telegram failed on {time}: {error}. Updates waiting: {pending}. The log of the Worker in Cloudflare says why; ${guide("setup", "5-the-webhook-of-telegram", "step 5")} sets it again.`,
+  "status.limit": `⚠️ A daily limit of Cloudflare was used up on {time}: {limit}. The pager may have missed events until midnight UTC of that day; ${guide("costs", "a-busy-day", "what a day costs")}.`,
   "status.github":
     "✅ GitHub takes the key of the app, which has each permission and event that the pager reads.",
   "app.permissions":
@@ -433,31 +448,26 @@ export const en = {
     "{account} hasn't accepted permissions that the GitHub App asks for: {names}. Accept them at {url}.",
   "app.suspended":
     "The GitHub App is suspended on {account}, so no event of its repositories comes. End that at {url}.",
-  "status.githubRefused":
-    "⚠️ GitHub refuses the app: {error}. Are GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY of the Worker right? Step 4 of docs/setup.md sets them.",
+  "status.githubRefused": `⚠️ GitHub refuses the app: {error}. Set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY again: ${guide("setup", "4-the-github-app", "step 4")}.`,
   "status.control":
     "✅ The app is installed on {repo}, the control repository.",
-  "status.noControl":
-    "⚠️ The app isn't installed on {repo}, the control repository, so free text and the buttons that start a job reach nothing: install it there, as step 4 of docs/setup.md says.",
+  "status.noControl": `⚠️ The app isn't installed on {repo}, the control repository, so a text, ✍️ and 🛠 reach nothing: ${guide("setup", "4-the-github-app", "install it there")}.`,
   "status.controlFailed":
     "⚠️ Whether the app is installed on {repo}, the control repository, is unknown: {error}.",
   "status.token.claude": "The token of Claude in {repo}",
   "status.token.user": "GITHUB_USER_TOKEN of the Worker",
   "status.token.fix": "PAGER_FIX_TOKEN in {repo}",
   "status.tokenExpires": "✅ {token}: expires in {days}, on {date}.",
-  "status.tokenSoon":
-    "⚠️ {token}: expires in {days}, on {date}. Renew it, as Later on in docs/setup.md says.",
-  "status.tokenExpired":
-    "⚠️ {token}: expired on {date}. Renew it, as Later on in docs/setup.md says.",
-  "status.tokenRefused":
-    "⚠️ {token}: GitHub refuses it since {date}, as it expired or was revoked. Make a new one, as step 3 of docs/setup.md says.",
+  "status.tokenSoon": `⚠️ {token}: expires in {days}, on {date}. ${guide("setup", "later-on", "Renew it")}.`,
+  "status.tokenExpired": `⚠️ {token}: expired on {date}. ${guide("setup", "later-on", "Renew it")}.`,
+  "status.tokenRefused": `⚠️ {token}: GitHub refuses it since {date}, as it expired or was revoked. ${guide("setup", "3-the-secrets-of-the-worker", "Make a new one")}.`,
+  "status.noSuchDay":
+    "⚠️ CLAUDE_TOKEN_EXPIRES says {value}, which is no day, so the pager takes it for {date}. Write the day on which the token expires, such as 2027-10-07.",
   "status.tokenForever": "✅ {token}: GitHub names no day on which it expires.",
-  "status.noUserToken":
-    "ℹ️ GITHUB_USER_TOKEN of the Worker isn't set, so ✅ Send and 🤖 Assistant again say what is missing, and the rest works. Step 3 of docs/setup.md sets it.",
+  "status.noUserToken": `ℹ️ GITHUB_USER_TOKEN isn't set, so ✅ Send and 🤖 Assistant again only say what is missing, and the rest works: ${guide("setup", "3-the-secrets-of-the-worker", "step 3")} sets it.`,
   "status.userUnchecked":
     "✅ GITHUB_USER_TOKEN of the Worker is set; the next run of the schedule reads its day from GitHub.",
-  "status.fixUnknown":
-    "ℹ️ PAGER_FIX_TOKEN in {repo}: its day comes with the next run of Health of the control repository, which step 7 of docs/setup.md sets up.",
+  "status.fixUnknown": `ℹ️ PAGER_FIX_TOKEN in {repo}: its day comes with the next run of Health there, which ${guide("setup", "7-the-control-repository", "step 7")} sets up.`,
 
   "usage.one": "1 turn",
   "usage.many": "{turns} turns",
@@ -512,17 +522,17 @@ export const en = {
   "reminder.days.one": "1 day",
   "reminder.days.many": "{days} days",
   "reminder.soon":
-    'The token of Claude in {repo} expires in {days}, on {date}. Renew it: run "claude setup-token", then "gh secret set CLAUDE_CODE_OAUTH_TOKEN -R {repo}", and change CLAUDE_TOKEN_EXPIRES in wrangler.jsonc.',
+    "The token of Claude in {repo} expires in {days}, on {date}. Then no draft, fix or answer comes. Renew it:\n1. `claude setup-token`\n2. `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R {repo}`\n3. Write the new day into CLAUDE_TOKEN_EXPIRES of wrangler.jsonc.",
   "reminder.expired":
-    'The token of Claude in {repo} expires on {date}: it has expired. Renew it: run "claude setup-token", then "gh secret set CLAUDE_CODE_OAUTH_TOKEN -R {repo}", and change CLAUDE_TOKEN_EXPIRES in wrangler.jsonc.',
+    "The token of Claude in {repo} expired on {date}, so no draft, fix or answer comes. Renew it:\n1. `claude setup-token`\n2. `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R {repo}`\n3. Write the new day into CLAUDE_TOKEN_EXPIRES of wrangler.jsonc.",
   "reminder.userSoon":
-    'The GitHub token of the pager, GITHUB_USER_TOKEN, expires in {days}, on {date}; then ✅ Send and 🤖 Assistant again stop working. Renew it: regenerate it on https://github.com/settings/personal-access-tokens, then run "npx wrangler secret put GITHUB_USER_TOKEN" and paste the new token.',
+    "The GitHub token of the pager, GITHUB_USER_TOKEN, expires in {days}, on {date}. Then ✅ Send and 🤖 Assistant again fail. Renew it:\n1. Regenerate it on https://github.com/settings/personal-access-tokens\n2. `npx wrangler secret put GITHUB_USER_TOKEN`, and paste the new token.",
   "reminder.userExpired":
-    'The GitHub token of the pager, GITHUB_USER_TOKEN, expires on {date}: it has expired, so ✅ Send and 🤖 Assistant again fail. Renew it: regenerate it on https://github.com/settings/personal-access-tokens, then run "npx wrangler secret put GITHUB_USER_TOKEN" and paste the new token.',
+    "The GitHub token of the pager, GITHUB_USER_TOKEN, expired on {date}, so ✅ Send and 🤖 Assistant again fail. Renew it:\n1. Regenerate it on https://github.com/settings/personal-access-tokens\n2. `npx wrangler secret put GITHUB_USER_TOKEN`, and paste the new token.",
   "reminder.userRefused":
-    'GitHub refuses the token of the pager, GITHUB_USER_TOKEN: it expired or was revoked, so ✅ Send and 🤖 Assistant again fail. Make a new one on https://github.com/settings/personal-access-tokens with the permissions of docs/setup.md, then run "npx wrangler secret put GITHUB_USER_TOKEN".',
+    "GitHub refuses the token of the pager, GITHUB_USER_TOKEN: it expired or was revoked, so ✅ Send and 🤖 Assistant again fail.\n1. Make a new one on https://github.com/settings/personal-access-tokens with the permissions of the set-up; /status links them.\n2. `npx wrangler secret put GITHUB_USER_TOKEN`, and paste the new token.",
   "reminder.fixSoon":
-    'The token PAGER_FIX_TOKEN in {repo} expires in {days}, on {date}; then 🛠 Start fix opens no pull request. Renew it: regenerate it on https://github.com/settings/personal-access-tokens, then run "gh secret set PAGER_FIX_TOKEN -R {repo}" and paste the new token.',
+    "The token PAGER_FIX_TOKEN in {repo} expires in {days}, on {date}. Then 🛠 Start fix opens no pull request. Renew it:\n1. Regenerate it on https://github.com/settings/personal-access-tokens\n2. `gh secret set PAGER_FIX_TOKEN -R {repo}`, and paste the new token.",
   "reminder.fixExpired":
-    'The token PAGER_FIX_TOKEN in {repo} expires on {date}: it has expired, so 🛠 Start fix opens no pull request. Renew it: regenerate it on https://github.com/settings/personal-access-tokens, then run "gh secret set PAGER_FIX_TOKEN -R {repo}" and paste the new token.',
+    "The token PAGER_FIX_TOKEN in {repo} expired on {date}, so 🛠 Start fix opens no pull request. Renew it:\n1. Regenerate it on https://github.com/settings/personal-access-tokens\n2. `gh secret set PAGER_FIX_TOKEN -R {repo}`, and paste the new token.",
 } as const;

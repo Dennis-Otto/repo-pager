@@ -531,7 +531,7 @@ describe("the schedule", () => {
     const running = createExecutionContext();
     await worker.scheduled(createScheduledController(), environment, running);
     await waitOnExecutionContext(running);
-    // The message is HTML: the quotes of the English text come escaped.
+    // The message is HTML: a command, between backticks in the text, is code there.
     expect(net.telegram("sendMessage")[0]?.body.text).toContain(
       html(
         say("reminder.expired", {
@@ -539,7 +539,7 @@ describe("the schedule", () => {
           date: say.date("2026-11-01"),
         }),
         1000,
-      ),
+      ).replace(/`([^`]+)`/g, "<code>$1</code>"),
     );
   });
 

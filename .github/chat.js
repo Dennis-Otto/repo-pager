@@ -115,7 +115,7 @@ window.CHAT = {
       "subtitle": "Repo Pager",
       "messages": [
         {
-          "text": "📦 <b>Release 1.7.0</b> of <a>Dennis-Otto/paperless-sync</a>: <a>#312</a>\n\n<b>Features</b>\n• Tags renamed in Paperless follow in Nextcloud (<a>#305</a>)\n• A share link for every synced document (<a>#309</a>)\n\n🕐 Its checks wait until you want it out: \"Release\" turns auto-merge on, and it goes out by itself once they are green.",
+          "text": "📦 <b>Release 1.7.0</b> of <a>Dennis-Otto/paperless-sync</a>: <a>#312</a>\n\n<b>Features</b>\n• Tags renamed in Paperless follow in Nextcloud (<a>#305</a>)\n• A share link for every synced document (<a>#309</a>)\n\n🕐 Waits for you: \"Release\" runs its checks, and it goes out by itself once they are green.",
           "buttons": [
             [
               "🚀 Release",
@@ -315,6 +315,24 @@ window.CHAT = {
         }
       ]
     },
+    "releases": {
+      "title": "Repo Pager",
+      "subtitle": "bot",
+      "messages": [
+        {
+          "text": "📦 <b>Open releases: 3</b>\n🚀 <a>issue-assistant 2.3.0</a> is on its way\n🕐 <a>paperless-sync 1.7.0</a> waits for you\n✅ <a>repo-blueprint 1.30.0</a> is green · ⚠️ breaking changes\n\n🚀 publishes a release once its checks are green, and runs them if they wait.",
+          "buttons": [
+            [
+              "🚀 paperless-sync 1.7.0"
+            ],
+            [
+              "🚀 repo-blueprint 1.30.0"
+            ]
+          ],
+          "time": "11:20"
+        }
+      ]
+    },
     "night": {
       "title": "Repo Pager",
       "subtitle": "bot",
@@ -494,7 +512,7 @@ window.CHAT = {
       "subtitle": "Repo Pager",
       "messages": [
         {
-          "text": "📦 <b>Release 1.7.0</b> von <a>Dennis-Otto/paperless-sync</a>: <a>#312</a>\n\n<b>Neue Funktionen</b>\n• In Paperless umbenannte Tags folgen in Nextcloud (<a>#305</a>)\n• Ein Freigabelink für jedes synchronisierte Dokument (<a>#309</a>)\n\n🕐 Seine Checks laufen erst, wenn es erscheinen soll. „Veröffentlichen“ schaltet Auto-Merge ein, und es erscheint von selbst, sobald sie grün sind.",
+          "text": "📦 <b>Release 1.7.0</b> von <a>Dennis-Otto/paperless-sync</a>: <a>#312</a>\n\n<b>Neue Funktionen</b>\n• In Paperless umbenannte Tags folgen in Nextcloud (<a>#305</a>)\n• Ein Freigabelink für jedes synchronisierte Dokument (<a>#309</a>)\n\n🕐 Wartet auf dich: „Veröffentlichen“ startet seine Checks, und es erscheint von selbst, sobald sie grün sind.",
           "buttons": [
             [
               "🚀 Veröffentlichen",
@@ -691,6 +709,24 @@ window.CHAT = {
             ]
           ],
           "time": "18:04"
+        }
+      ]
+    },
+    "releases": {
+      "title": "Repo Pager",
+      "subtitle": "Bot",
+      "messages": [
+        {
+          "text": "📦 <b>Offene Releases: 3</b>\n🚀 <a>issue-assistant 2.3.0</a> ist unterwegs\n🕐 <a>paperless-sync 1.7.0</a> wartet auf dich\n✅ <a>repo-blueprint 1.30.0</a> ist grün · ⚠️ inkompatible Änderungen\n\n🚀 veröffentlicht ein Release, sobald seine Checks grün sind, und startet sie, wenn sie warten.",
+          "buttons": [
+            [
+              "🚀 paperless-sync 1.7.0"
+            ],
+            [
+              "🚀 repo-blueprint 1.30.0"
+            ]
+          ],
+          "time": "11:20"
         }
       ]
     },

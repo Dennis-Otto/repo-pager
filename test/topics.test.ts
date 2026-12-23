@@ -1246,6 +1246,7 @@ describe("a text in a topic", () => {
           ],
           text: `🚨 <b>Dennis-Otto/demo needs you</b>\n• <a href="https://github.com/${REPO}/actions/runs/1">A bot fails: check:lint fails</a>`,
         },
+        releases: true,
         language: "en",
       },
     ]);

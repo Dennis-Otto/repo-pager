@@ -220,6 +220,39 @@ function edited(
   };
 }
 
+/**
+ * The changed text of a comment or a review of someone else on a thing of someone else:
+ * a message that quotes it follows, such as when its author adds the log that he forgot.
+ */
+function rewritten(
+  at: Where,
+  maintainer: string,
+  thing: Payload["issue"] | Payload["pull_request"] | Payload["discussion"],
+  comment: Payload["comment"] | Payload["review"],
+  of: string,
+  what: string,
+): Outcome {
+  if (isOwn(thing, maintainer) || isOwn(comment, maintainer)) {
+    return { ignored: `${what} of the maintainer or of a bot edited` };
+  }
+  return {
+    signal: {
+      ...at,
+      type: "edited",
+      number: thing?.number ?? 0,
+      title: thing?.title ?? "",
+      of,
+      ...said(comment?.body),
+      // GitHub names no time for the edit of a review.
+      ...dated(
+        comment !== undefined && "updated_at" in comment
+          ? comment.updated_at
+          : null,
+      ),
+    },
+  };
+}
+
 /** Whether something is the maintainer's or a bot's own, which makes no thing. */
 function isOwn(
   thing: { user?: Account } | undefined,
@@ -392,8 +425,17 @@ export function discussion(
     }
     return end;
   }
-  if (comment === null && payload.action === "edited") {
-    return edited(at, maintainer, found, "a discussion");
+  if (payload.action === "edited") {
+    return comment === null
+      ? edited(at, maintainer, found, "a discussion")
+      : rewritten(
+          at,
+          maintainer,
+          found,
+          comment,
+          String(comment?.node_id),
+          what,
+        );
   }
   if (payload.action !== "created") {
     return { ignored: `${what} ${payload.action}` };
@@ -428,7 +470,7 @@ export function discussion(
       ...(reply === undefined ? {} : { comment: reply }),
       ...(answered ? { answered } : {}),
       ...said(comment === null ? found?.body : comment?.body),
-      ...dated(comment?.created_at),
+      ...dated((comment ?? found)?.created_at),
     },
   };
 }
@@ -447,6 +489,11 @@ export function issueComment(
   maintainer: string,
 ): Outcome {
   const issue = payload.issue;
+  if (payload.action === "edited") {
+    const { comment } = payload;
+    const of = `issueComment:${comment?.id}`;
+    return rewritten(at, maintainer, issue, comment, of, "an issue comment");
+  }
   if (payload.action !== "created") {
     return { ignored: `an issue comment ${payload.action}` };
   }
@@ -471,6 +518,17 @@ export function review(
   maintainer: string,
 ): Outcome {
   const found = payload.review;
+  if (payload.action === "edited") {
+    const of = `review:${found?.id}`;
+    return rewritten(
+      at,
+      maintainer,
+      payload.pull_request,
+      found,
+      of,
+      "a review",
+    );
+  }
   if (payload.action !== "submitted") {
     return { ignored: `a review ${payload.action}` };
   }
@@ -497,15 +555,22 @@ export function reviewComment(
   at: Where,
   maintainer: string,
 ): Outcome {
+  const { comment, pull_request: pull } = payload;
+  if (payload.action === "edited") {
+    const of = `reviewComment:${comment?.id}`;
+    return rewritten(at, maintainer, pull, comment, of, "a review comment");
+  }
   if (payload.action !== "created") {
     return { ignored: `a review comment ${payload.action}` };
   }
+  const thread = runId(comment?.in_reply_to_id);
   return remark(at, maintainer, {
-    thing: payload.pull_request,
+    thing: pull,
     pull: true,
-    said: payload.comment,
-    time: payload.comment?.created_at,
+    said: comment,
+    time: comment?.created_at,
     kind: "reviewComment",
+    ...(thread === undefined ? {} : { thread }),
   });
 }
 
@@ -525,6 +590,8 @@ interface Remark {
   time: string | null | undefined;
   /** A review or a comment in the code; none for a comment of the conversation. */
   kind?: ReviewKind;
+  /** The first comment of the thread in the code that it replies in. */
+  thread?: number;
   /** Set for a review that says nothing itself, whose comments come on their own. */
   silent?: boolean;
 }
@@ -566,6 +633,7 @@ function remark(at: Where, maintainer: string, found: Remark): Outcome {
       author: comment?.user?.login ?? "",
       comment: id,
       ...(kind === undefined ? {} : { kind }),
+      ...(found.thread === undefined ? {} : { thread: found.thread }),
       ...said(comment?.body),
       ...dated(found.time),
     },

@@ -1,7 +1,7 @@
 /**
  * What counts: the one place that decides which event of GitHub needs the
  * maintainer, and as what. Everything else of the pager acts on the signals that
- * these rules return, and docs/how-it-works.md lists the same rules in words.
+ * these rules return, and docs/messages.md lists the same rules in words.
  *
  * Everything that an issue, a pull request or a discussion says is data: these
  * rules read the kind of an event, its author, its branch and its state, and pass

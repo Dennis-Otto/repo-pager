@@ -419,6 +419,30 @@ describe("DONE_TOPIC_HOURS", () => {
     expect(deleted(w)).toHaveLength(MAX_CLEARS + 2);
   });
 
+  it("goes on with the others while Telegram refuses as many topics as a run takes", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const w = await chat({ doneTopicHours: 0 });
+    for (let at = 0; at <= MAX_CLEARS; at += 1) {
+      const repo = `Dennis-Otto/repo-${at}`;
+      await apply(w.context, failing("check:lint", repo));
+      await apply(w.context, recovered("check:lint", repo));
+    }
+    w.context.subrequests = () => 0;
+    // Telegram deletes the topic alone that the list names last.
+    const last = (await w.context.store.pending(w.clock.now, 0)).clear.at(-1);
+    const { topic } = (await w.context.store.get(String(last))) as Alarm;
+    w.net.on("POST", /\/deleteForumTopic$/, (call) =>
+      call.body.message_thread_id === topic?.thread
+        ? undefined
+        : json({ ok: false, description: "Bad Request" }, 400),
+    );
+    for (let run = 0; run < 2; run += 1) {
+      w.clock.now += 15 * 60_000;
+      await runSchedule(w.context);
+    }
+    expect((await w.context.store.get(String(last)))?.cleared).toBe(true);
+  });
+
   it("leaves the rest for the next run when the run has no calls left", async () => {
     const w = await chat({ doneTopicHours: 0 });
     await apply(w.context, failing("check:lint"));

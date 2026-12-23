@@ -131,14 +131,19 @@ export interface Discussion {
 
 /**
  * The newest comment of someone else on an issue or a pull request, which the
- * reply answers. A reply to an issue or a pull request is a comment of its own, so
- * the comment is what the draft answers, not where the reply goes.
+ * reply answers. A reply to one in the code goes into its thread; any other is a
+ * comment of its own on the issue or the pull request.
  */
 export interface IssueComment {
   /** The id of the comment in the REST API of GitHub, within its kind. */
   id: number;
   /** A review or a comment in the code of a pull request; none for a comment of its conversation. */
   kind?: ReviewKind;
+  /**
+   * The first comment of the thread in the code that it replies in, which a reply names;
+   * none for that one itself.
+   */
+  thread?: number;
   /**
    * The newest id of each kind of comment that the thing saw, once it saw more
    * than one kind; until then, `id` of `kind` is the newest. GitHub promises no
@@ -180,6 +185,11 @@ export interface Contribution extends Base {
   draft: string | null;
   /** Counts the drafts, so that "Send" posts the one that its message showed. */
   draftVersion: number;
+  /**
+   * The comment that the job asked for last drafts for, as commentOf() names it, so
+   * that a comment whose event GitHub delivers again doesn't ask for a second one.
+   */
+  askedFor?: string;
   /**
    * Set once the draft is the maintainer's own, written with ✏️ Edit: no draft of
    * the control repository replaces it, and a new comment on a discussion keeps it.
