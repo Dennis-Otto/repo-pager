@@ -63,6 +63,8 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `health.ts`, `status.ts`: The health of the pager, which the control repository asks for once a day, and the same in words for `/status`.
 - `version.ts`: The version that runs, and the release of the pager that didn't go live yet.
 - `open.ts`: The answer to `/open`: each thing that still waits for the maintainer; and, after the quiet hours, those that came in them.
+- `named.ts`: The contribution that a text from General names, such as `paperless-sync#724`.
+- `weekly.ts`: The message each Monday with what waits for longer than `WAITING_DAYS`.
 - `clear.ts`: The answer to `/clear` and its button, which deletes the topics of everything that is done.
 - `commands.ts`: The commands in the menu of Telegram, which the schedule registers.
 - `quiet-hours.ts`: The hours of `QUIET_HOURS`, in which every message comes silently, and the note of what came in them.

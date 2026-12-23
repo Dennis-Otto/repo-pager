@@ -14,6 +14,7 @@ import { callbackData, type Press, parsePress } from "./buttons.ts";
 import { askToClear, CLEAR, clearDone } from "./clear.ts";
 import { cut } from "./content.ts";
 import { GitHubError, NoAnswer } from "./github.ts";
+import { named } from "./named.ts";
 import { open } from "./open.ts";
 import { type Context, refresh, show } from "./pager.ts";
 import { html } from "./render.ts";
@@ -25,7 +26,12 @@ import {
   MAX_ANSWER,
   type PendingEdit,
 } from "./store.ts";
-import { type Keyboard, REACTIONS, threadOf } from "./telegram.ts";
+import {
+  type Keyboard,
+  REACTIONS,
+  TelegramError,
+  threadOf,
+} from "./telegram.ts";
 import { about } from "./topics.ts";
 import { noteJob } from "./waiting.ts";
 
@@ -134,8 +140,22 @@ type Answer = (text: string, alert: boolean) => Promise<void>;
 async function pressed(context: Context, query: Query): Promise<string> {
   let answered = false;
   const answer: Answer = async (text, alert) => {
-    await context.telegram.answer(query.id, text, alert);
+    // The press is dealt with by now, whatever becomes of its answer.
     answered = true;
+    try {
+      await context.telegram.answer(query.id, text, alert);
+    } catch (error) {
+      if (!(error instanceof TelegramError)) {
+        throw error;
+      }
+      // Telegram takes no answer to a press that waited too long, such as behind a run
+      // of the schedule. What the message shows then says what the press did, and why
+      // it did nothing comes as a message.
+      console.warn(`Telegram ${error.method}: ${error.description}`);
+      if (alert) {
+        await context.telegram.say(html(text), threadOf(query.message ?? {}));
+      }
+    }
   };
   try {
     return await act(context, query, answer);
@@ -627,5 +647,11 @@ async function written(
   if (item?.kind === "decision" && item.state === "open") {
     return answerInWords(context, message, text, item);
   }
-  return freeText(context, message, text, item, progress);
+  // Outside the topic of a thing, a text may still name one, or answer a message that
+  // does.
+  const about =
+    item ??
+    (await named(context, text)) ??
+    (await named(context, answeredBy(message)));
+  return freeText(context, message, text, about, progress);
 }

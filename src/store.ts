@@ -5,6 +5,7 @@
  */
 import type { ReleaseNotes } from "./content.ts";
 import { sha256Hex } from "./crypto.ts";
+import { limitOf } from "./limits.ts";
 import type { Activity, ReviewKind, Severity } from "./rules.ts";
 import type { Thread } from "./telegram.ts";
 import type { Translation } from "./translations.ts";
@@ -60,6 +61,12 @@ interface Base {
    * topics, which has none.
    */
   topic?: Topic | null;
+  /**
+   * When the thing came or opened again, in milliseconds since 1970, while it is open,
+   * for the reminder of what waits for long (src/weekly.ts). None in a record from
+   * before it.
+   */
+  openedAt?: number;
   /**
    * When Telegram first refused to rename the topic to the thing's name, in
    * milliseconds since 1970: the schedule tries again for a day (src/schedule.ts).
@@ -811,6 +818,18 @@ function current(item: Item): Item {
   return item;
 }
 
+/** How long a write waits after one of the same key, in milliseconds: a bit more than the second of Workers KV. */
+export const BETWEEN_WRITES = 1100;
+
+/** Whether Workers KV refused a write since the last of its key was less than a second ago. */
+function isTooFast(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    /\b429\b/.test(error.message) &&
+    limitOf(error) === null
+  );
+}
+
 /**
  * What the store tells the schedule when it writes a record that waits for a time:
  * that the schedule has something to look at no later than at.
@@ -825,11 +844,40 @@ export class Store {
    * DONE_TOPIC_HOURS, or null when it stays for good.
    */
   readonly clearAfter: number | null;
+  private readonly wait: (milliseconds: number) => Promise<void>;
 
-  constructor(kv: KVNamespace, soon: Soon, clearAfter: number | null) {
+  constructor(
+    kv: KVNamespace,
+    soon: Soon,
+    clearAfter: number | null,
+    wait: (milliseconds: number) => Promise<void>,
+  ) {
     this.kv = kv;
     this.soon = soon;
     this.clearAfter = clearAfter;
+    this.wait = wait;
+  }
+
+  /**
+   * One write. Workers KV takes one a second for each key and refuses the next with a
+   * 429, such as for a release whose message went and whose notes were sent to be
+   * translated in the same second: that one waits for its second and goes again, so
+   * that the event doesn't fail and come a second time.
+   */
+  private async write(
+    key: string,
+    value: string,
+    options: KVNamespacePutOptions = {},
+  ): Promise<void> {
+    try {
+      await this.kv.put(key, value, options);
+    } catch (error) {
+      if (!isTooFast(error)) {
+        throw error;
+      }
+      await this.wait(BETWEEN_WRITES);
+      await this.kv.put(key, value, options);
+    }
   }
 
   async get(id: string): Promise<Item | null> {
@@ -874,7 +922,7 @@ export class Store {
     if (Object.keys(marks).length > 0) {
       options.metadata = marks;
     }
-    await this.kv.put(`item:${item.id}`, JSON.stringify(item), options);
+    await this.write(`item:${item.id}`, JSON.stringify(item), options);
     const { done: _done, ...timed } = marks;
     const times = Object.values(timed) as number[];
     if (done !== undefined && this.clearAfter !== null) {
@@ -1029,7 +1077,7 @@ export class Store {
   ): Promise<void> {
     const asked = await this.asked();
     asked[message] = { since: now, thread };
-    await this.kv.put("asked", JSON.stringify(asked));
+    await this.write("asked", JSON.stringify(asked));
     await this.soon(now);
   }
 
@@ -1087,7 +1135,7 @@ export class Store {
     if (Object.keys(asked).length === 0) {
       await this.kv.delete("asked");
     } else {
-      await this.kv.put("asked", JSON.stringify(asked));
+      await this.write("asked", JSON.stringify(asked));
     }
   }
 
@@ -1117,7 +1165,7 @@ export class Store {
    * does.
    */
   async link(thread: number, id: string, done: boolean): Promise<void> {
-    await this.kv.put(
+    await this.write(
       `topic:${thread}`,
       id,
       done ? { expirationTtl: MONTH } : {},
@@ -1171,7 +1219,7 @@ export class Store {
 
   /** Pause new topics, after Telegram refused one. */
   async pauseTopics(pause: TopicPause): Promise<void> {
-    await this.kv.put(TOPIC_PAUSE_KEY, JSON.stringify(pause), {
+    await this.write(TOPIC_PAUSE_KEY, JSON.stringify(pause), {
       expirationTtl: TOPIC_PAUSE_MEMORY,
     });
   }
@@ -1187,7 +1235,7 @@ export class Store {
     number: number,
     time: number,
   ): Promise<void> {
-    await this.kv.put(keys.secretResolved(repo, number), String(time), {
+    await this.write(keys.secretResolved(repo, number), String(time), {
       expirationTtl: SECRET_MEMORY,
     });
   }
@@ -1209,7 +1257,7 @@ export class Store {
 
   /** Keep a prompt of ✏️ Edit for a day, the time a maintainer has to answer it. */
   async setPendingEdit(edit: PendingEdit): Promise<void> {
-    await this.kv.put(`edit:${edit.prompt}`, JSON.stringify(edit), {
+    await this.write(`edit:${edit.prompt}`, JSON.stringify(edit), {
       expirationTtl: EDIT_PROMPT,
     });
   }

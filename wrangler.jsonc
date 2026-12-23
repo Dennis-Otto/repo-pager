@@ -67,6 +67,9 @@
     // "22:00-07:00": each comes silently, and what still waits after them comes as
     // one message that notifies. Empty to notify at any hour.
     "QUIET_HOURS": "",
+    // After how many days a thing that still waits for you is told of again, in one
+    // message each Monday morning, such as "7"; empty for no such message.
+    "WAITING_DAYS": "",
     // How many pictures the album of a visual change shows at most, the largest
     // changes that the eye sees: "0" for no album, only the message; empty for 3.
     "PICTURES": "3",

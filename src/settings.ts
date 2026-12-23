@@ -70,6 +70,8 @@ export interface Settings {
   doneTopicHours: number | null;
   /** The hours of the day in which no message notifies, from QUIET_HOURS; none when it is empty. */
   quietHours?: QuietHours;
+  /** After how many days a thing that waits is told of again, once a week, from WAITING_DAYS; none when it is empty. */
+  waitingDays?: number;
 }
 
 /**
@@ -174,6 +176,26 @@ export function doneTopicHoursOf(
     : undefined;
 }
 
+/** The most days of WAITING_DAYS: a quarter of a year. */
+export const MAX_WAITING_DAYS = 90;
+
+/**
+ * The days of WAITING_DAYS: null when it is empty, which tells of nothing again, a
+ * whole number from 1 to MAX_WAITING_DAYS, or undefined for anything else.
+ */
+export function waitingDaysOf(
+  value: string | undefined,
+): number | null | undefined {
+  const text = value?.trim() ?? "";
+  if (text === "") {
+    return null;
+  }
+  const days = Number(text);
+  return /^\d+$/.test(text) && days >= 1 && days <= MAX_WAITING_DAYS
+    ? days
+    : undefined;
+}
+
 /**
  * What is wrong with each setting, in the words of a catalog: its name, and what it
  * takes, such as "LATER_HOURS (hours, from 1 to 336)", or the name alone of a
@@ -253,11 +275,19 @@ export function readSettings(
   if (quietHours === undefined) {
     takes("QUIET_HOURS", { key: "setting.quietHours" });
   }
+  const waitingDays = waitingDaysOf(env.WAITING_DAYS);
+  if (waitingDays === undefined) {
+    takes("WAITING_DAYS", {
+      key: "setting.waitingDays",
+      values: { max: MAX_WAITING_DAYS },
+    });
+  }
   if (
     wrong.length > 0 ||
     chatId === null ||
     doneTopicHours === undefined ||
     quietHours === undefined ||
+    waitingDays === undefined ||
     language === null ||
     maintainer === null ||
     owners === null ||
@@ -286,6 +316,7 @@ export function readSettings(
       pictures,
       doneTopicHours,
       ...(quietHours === null ? {} : { quietHours }),
+      ...(waitingDays === null ? {} : { waitingDays }),
     },
   };
 }

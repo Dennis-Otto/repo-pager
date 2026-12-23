@@ -280,6 +280,13 @@ export function noticeKeyboard(item: Item, t: Texts): Keyboard {
   ];
 }
 
+/** 🗑 Delete topic alone, for a message in a topic that its thing left. */
+export function deleteKeyboard(item: Item, t: Texts): Keyboard {
+  return [
+    [{ text: label(t, "delete"), callback_data: callbackData("delete", item) }],
+  ];
+}
+
 /**
  * The keyboard of a thing: its allowed actions, two buttons a row, and the other
  * moments of ⏰ Later in a row of their own, for a message in a topic of the thing or,

@@ -20,6 +20,8 @@ Die Geheimnisse des Workers liegen nur in Cloudflare, und die deines Steuer-Repo
 Ein Skript geht die Schritte dieser Seite mit dir durch, von einer Kopie dieses Repositorys bis zu einem Pager, der auf `/status` antwortet. Leg deine Kopie an, einen Fork oder ein eigenes Repository, dann führ in einem Checkout davon aus, in jeder Shell:
 
 ```sh
+gh repo fork Dennis-Otto/repo-pager --clone
+cd repo-pager
 npm ci --ignore-scripts
 node scripts/set-up.mjs
 ```
@@ -34,7 +36,7 @@ Es fragt, auf Englisch, nacheinander nach dem Wenigen, was nur du weißt: nach d
 - bietet es das Freiwillige an, dein Token für ✅ **Senden** und die Tokens für Claude, jedes mit der Seite von GitHub, auf der seine Berechtigungen schon ausgefüllt sind;
 - fragt es den neuen Pager, wie es ihm geht, und sagt, was noch nicht stimmt.
 
-Halt es an, wann du willst, und führ es noch einmal aus: Es behält, was da ist, und macht mit dem weiter, was fehlt. Am Ende committe `wrangler.jsonc`, schalt die [Workflows deiner Kopie](#deine-kopie) ab und schreib in `pager/voice.md` deines Steuer-Repositorys, wie du schreibst.
+Halt es an, wann du willst, und führ es noch einmal aus: Es behält, was da ist, und macht mit dem weiter, was fehlt. Am Ende committe `wrangler.jsonc` und push es, denn von dort nimmt die nächste Bereitstellung deine Werte: `git commit --all --message "Meine Werte"`, dann `git push`. Schalt die [Workflows deiner Kopie](#deine-kopie) ab und schreib in `pager/voice.md` deines Steuer-Repositorys, wie du schreibst.
 
 Der Rest dieser Seite hat dieselben Schritte von Hand, mit dem, wofür jeder da ist: Lies einen Teil davon, wenn das Skript ihn nennt, wenn du wissen willst, was es getan hat, oder um es auf deine Art zu tun.
 
@@ -69,6 +71,7 @@ Leg eine Kopie dieses Repositorys an: einen Fork oder ein eigenes Repository. `w
 - **`CLAUDE_TOKEN_EXPIRES`:** Der Tag, an dem dein Token von Claude abläuft, oder leer
 - **`TIME_ZONE`:** Deine Zeitzone, ein Name der [IANA](https://de.wikipedia.org/wiki/Zeitzonen-Datenbank) wie `Europe/Berlin` oder `America/New_York`, in der der Pager jeden Zeitpunkt einer Nachricht schreibt, etwa wann ein Workflow scheiterte; leer für UTC
 - **`QUIET_HOURS`:** Zwei Uhrzeiten in dieser Zeitzone, zwischen denen keine Nachricht benachrichtigt, etwa `22:00-07:00`: Jede kommt still, und was danach noch wartet, kommt als eine Nachricht ([Ruhezeiten](how-it-works.de.md#ruhezeiten)); leer, wie es ist, um zu jeder Stunde zu benachrichtigen
+- **`WAITING_DAYS`:** Nach wie vielen Tagen das, was noch auf dich wartet, noch einmal kommt, in [einer Nachricht jeden Montagmorgen](how-it-works.de.md#was-lange-wartet), von `1` bis `90`, etwa `7`; leer, wie es ist, für keine solche Nachricht
 - **`PICTURES`:** Wie viele Bilder das Album einer [sichtbaren Änderung](how-it-works.de.md#die-bilder-einer-sichtbaren-änderung) höchstens zeigt, die größten Änderungen, die das Auge sieht: `3` oder leer für drei, weniger für weniger, `0` für kein Album, nur die Nachricht
 - **`DONE_TOPIC_HOURS`:** Wie viele Stunden das [Thema einer erledigten Sache](how-it-works.de.md#ein-thema-pro-sache) bleibt, mit ✅ und seinem Knopf 🗑 Thema löschen, bevor der Pager es mit jeder Nachricht löscht: `24` für einen Tag, `0` mit dem nächsten Lauf des Zeitplans, leer, um jedes erledigte Thema zu behalten, bis du es löschst
 

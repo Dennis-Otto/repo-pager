@@ -13,7 +13,7 @@
  * The report of a run opens a topic of its own as well, which keeps a small record
  * for 🗑 Delete topic and the hours of the instance, never with ✅ in its name.
  */
-import { keyboard, noticeKeyboard } from "./buttons.ts";
+import { deleteKeyboard, keyboard, noticeKeyboard } from "./buttons.ts";
 import { cut } from "./content.ts";
 import { describe } from "./context.ts";
 import type { Context } from "./pager.ts";
@@ -337,17 +337,23 @@ export async function moveIntoTopic(
  * deletes no message older than 48 hours, show the thing there as it is now,
  * without its buttons, which its new message has. So no two messages of a thing
  * offer buttons. A message that is gone, such as with a deleted topic, counts as
- * deleted.
+ * deleted. In a topic that the thing left, given as left, it stays with 🗑 Delete
+ * topic, which is all that this topic still needs.
  */
 export async function retire(
   context: Context,
   old: number,
   text: string,
+  left: Item | null = null,
 ): Promise<void> {
-  if (await context.telegram.remove(old)) {
+  if (left === null && (await context.telegram.remove(old))) {
     return;
   }
-  await context.telegram.amend(old, text, []);
+  await context.telegram.amend(
+    old,
+    text,
+    left === null ? [] : deleteKeyboard(left, context.t),
+  );
 }
 
 /**
@@ -407,7 +413,7 @@ export async function postBelow(
   await context.store.put(item);
   if (old !== null) {
     // Its message moved out of the main view, or out of the topic that it left.
-    await retire(context, old, own);
+    await retire(context, old, own, topic === null ? null : item);
   }
   return context.telegram.post(
     text,
@@ -518,6 +524,11 @@ export interface About {
    */
   drafts?: true;
   /**
+   * The pager takes a proposal of 🛠 Start fix for this failing workflow, which one from
+   * before that refuses: the control repository brings none to a pager that doesn't say so.
+   */
+  fixes?: true;
+  /**
    * Where GitHub shows it: the issue, the pull request, the discussion or the
    * comment that its reply answers, the pull request of pictures, or the pages
    * of a bundle and each entry.
@@ -533,7 +544,8 @@ export interface About {
 /** What a text in the topic of a thing tells the control repository about the thing. */
 export function about(item: Item, now: number, t: Texts): About {
   const links: string[] = [];
-  const named: Pick<About, "number" | "version" | "path" | "drafts"> = {};
+  const named: Pick<About, "number" | "version" | "path" | "drafts" | "fixes"> =
+    {};
   switch (item.kind) {
     case "contribution":
       links.push(item.url);
@@ -567,6 +579,7 @@ export function about(item: Item, now: number, t: Texts): About {
       // The run that failed last, and the log of each job that failed in it.
       links.push(item.url, ...item.jobs.map((job) => job.url));
       named.path = item.path;
+      named.fixes = true;
       break;
     default:
       break;

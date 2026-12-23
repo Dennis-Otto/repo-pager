@@ -52,7 +52,7 @@ function line(context: Listed, item: Waiting): string {
 }
 
 /** The things that still wait for the maintainer: open, and with a button. */
-async function waiting(context: Context): Promise<Waiting[]> {
+export async function waiting(context: Context): Promise<Waiting[]> {
   const ids = await context.store.unclosed();
   const items = await Promise.all(ids.map((id) => context.store.get(id)));
   // The list may lag behind a write: only the record says whether it is open. A
@@ -87,7 +87,7 @@ function more(context: Listed, count: number): string {
  * A list of things below its title, by repository, within the characters of one
  * message: the things that don't fit are counted in its last line.
  */
-function list(context: Listed, title: string, items: Waiting[]): string {
+export function list(context: Listed, title: string, items: Waiting[]): string {
   const lines = [title];
   let length = visible(lines[0] as string);
   let repo: string | null = null;
