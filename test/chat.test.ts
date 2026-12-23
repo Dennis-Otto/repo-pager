@@ -280,6 +280,42 @@ function recovered(): Workflow {
   };
 }
 
+/**
+ * A workflow that fails on main after a push, with what broke it, as GitHub says it, in
+ * English in every language.
+ */
+function failing(): Workflow {
+  const repo = "https://github.com/Dennis-Otto/paperless-sync";
+  return {
+    ...base("workflow"),
+    repo: "Dennis-Otto/paperless-sync",
+    kind: "workflow",
+    state: "failing",
+    path: ".github/workflows/e2e.yml",
+    name: "Docker E2E",
+    branch: "main",
+    run: 913,
+    attempt: 1,
+    url: `${repo}/actions/runs/913`,
+    jobs: [
+      {
+        name: "nextcloud",
+        url: `${repo}/actions/runs/913/job/4`,
+        step: "Run the end-to-end tests",
+      },
+    ],
+    error:
+      "First error: Nextcloud 35 (35.0.4): The link of a synced document opens no page.",
+    change: {
+      title: "feat: a share link for every synced document (#309)",
+      sha: "4f2a9c1",
+    },
+    count: 1,
+    since: START,
+    last: START,
+  };
+}
+
 /** What an app from before the comments and the discussions lacks. */
 const MISSING: Missing = {
   url: "https://github.com/settings/apps/repo-pager-of-octocat/permissions",
@@ -446,6 +482,11 @@ function scenes(language: Language): Record<string, Scene> {
         ),
       ],
     },
+    workflow: {
+      title: topicName(failing(), t),
+      subtitle: "Repo Pager",
+      messages: [message(failing(), t, "08:15")],
+    },
     done: {
       title: topicName(recovered(), t),
       subtitle: "Repo Pager",
@@ -572,6 +613,11 @@ describe("the pictures of the chat", () => {
         [],
         expect.arrayContaining([t("button.later"), ...moments]),
       ]);
+      // A failing workflow says what broke, and Claude can fix it.
+      expect(labels("workflow")).toEqual([
+        [t("button.rerun"), t("button.fix"), t("button.ignore")],
+      ]);
+      expect(JSON.stringify(shown.workflow)).toContain("First error:");
       // A thing that is done offers 🗑 Delete topic alone.
       expect(labels("done")).toEqual([[t("button.delete")]]);
     }

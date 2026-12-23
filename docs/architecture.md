@@ -45,6 +45,9 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `waiting.ts`: The jobs of the control repository that wait for a runner of GitHub, at which the pager looks by the alarm of its Durable Object.
 - `schedule.ts`: The run every 15 minutes: what ⏰ Later put aside, a job or a text whose answer didn't come in time, the reminder of a vulnerability report that still waits in triage, and the topics of done things whose hours are over.
 - `workflows.ts`: The part of the schedule for a workflow that fails on `main`: whether the rerun of its first attempt helped, and its message when it didn't.
+- `patience.ts`: What mostly ends by itself and waits a moment before it notifies: the first attempt of a release that failed, and a release that merges by itself.
+- `together.ts`: Workflows that fail for one reason, of which only the first notifies.
+- `broken.ts`: What broke a workflow: the first error of its job that says more than an exit code.
 - `tokens.ts`: The days on which the three tokens of the maintainer expire, and their reminders.
 - `app.ts`: What the GitHub App and its installations lack of `github-app.json`, for `/status`, the health and a reminder.
 - `sweep.ts`: The one sweep of the topics that were done before `DONE_TOPIC_HOURS` came.

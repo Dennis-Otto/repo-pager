@@ -174,9 +174,9 @@ export interface Contribution extends Base {
    */
   unanswered?: true;
   /**
-   * When an activity, such as new commits, last notified the maintainer, in
-   * milliseconds since 1970; with the notice of a comment, it mutes what follows
-   * within QUIET of src/pager.ts.
+   * When an activity, such as new commits, or a comment on a discussion last notified
+   * the maintainer, in milliseconds since 1970; with the notice of a comment, it mutes
+   * what follows within QUIET of src/pager.ts.
    */
   noticed?: number;
   /**
@@ -242,6 +242,22 @@ export interface Alarm extends Base {
 export interface Job {
   name: string;
   url: string;
+  /** Its first step that failed; none when GitHub names none, and in a record from before it. */
+  step?: string;
+}
+
+/**
+ * The failure that notified for the same reason as that of a workflow, which came
+ * quietly then (src/together.ts): another workflow of the same push, or the same
+ * workflow in another repository.
+ */
+export interface Along {
+  /** The same push broke both; without it, the same workflow fails in both repositories. */
+  push: boolean;
+  repo: string;
+  name: string;
+  /** The run of it that failed. */
+  url: string;
 }
 
 /**
@@ -256,9 +272,16 @@ export interface Workflow extends Base {
   kind: "workflow";
   /**
    * waiting: failed, not shown yet; rerunning: 🔁 Rerun ran its failed jobs again,
-   * until that run fails, passes or is cancelled.
+   * until that run fails, passes or is cancelled; fixing: 🛠 Start fix gave it to the
+   * control repository, until the next failure after its answer or a pass.
    */
-  state: "waiting" | "failing" | "rerunning" | "recovered" | "ignored";
+  state:
+    | "waiting"
+    | "failing"
+    | "rerunning"
+    | "fixing"
+    | "recovered"
+    | "ignored";
   /** The file of the workflow, such as .github/workflows/docs.yml, which keys the thing. */
   path: string;
   name: string;
@@ -270,6 +293,21 @@ export interface Workflow extends Base {
   attempt: number;
   /** The address of the attempt that failed last. */
   url: string;
+  /** The commit of that run; none in a record from before it. */
+  sha?: string;
+  /** The first error of the first job that failed in it (src/broken.ts), if one says more than an exit code. */
+  error?: string;
+  /** The change after which it failed first since it was green: the title and the commit of a push. */
+  change?: { title: string; sha: string };
+  /** The failure that it came with, quietly; none for one that notified itself. */
+  along?: Along;
+  /**
+   * When it was last green after a failure that the maintainer saw, in milliseconds
+   * since 1970: one that fails again soon after gets longer to end by itself.
+   */
+  greenAt?: number;
+  /** Set while it waits so long, since it was green a moment ago. */
+  relapsed?: true;
   /** The jobs that failed in it, as many as the message names; none when they can't be read. */
   jobs: Job[];
   /** How many runs failed since the workflow last passed. */
@@ -564,6 +602,7 @@ const RUNNING: Partial<Record<string, Item["state"]>> = {
   "contribution:drafting": "new",
   "alarm:fixing": "open",
   "alert:fixing": "open",
+  "workflow:fixing": "failing",
 };
 
 /** The state of a thing before the job of the control repository that runs for it, if one runs. */

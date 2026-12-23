@@ -9,7 +9,8 @@
  * lacks for this version (src/app.ts), the menu of Telegram gets the commands of this
  * version (src/commands.ts), what came in the quiet hours and still waits
  * is told once after them (src/open.ts), a workflow that failed on the
- * default branch and whose rerun didn't help shows (src/workflows.ts), a topic
+ * default branch and whose rerun didn't help shows (src/workflows.ts), and so does a
+ * release that failed for good or that didn't merge by itself (src/patience.ts), a topic
  * whose rename Telegram refused gets its name (src/topics.ts), the topic of a
  * thing that is done goes with its messages once the hours of DONE_TOPIC_HOURS are
  * over (clearTopics()), a release of the
@@ -35,6 +36,7 @@ import { earlier, idle, noteListed } from "./due.ts";
 import { errorOf, FAILED, type Failure, RAN } from "./health.ts";
 import { tellNight } from "./open.ts";
 import { type Context, show } from "./pager.ts";
+import { lookAtHeld } from "./patience.ts";
 import {
   beforeJob,
   type Former,
@@ -413,6 +415,7 @@ export async function runSchedule(context: Context): Promise<string[]> {
   await step("the things that come back", (each) =>
     bringBack(context, pending.due, each),
   );
+  await step("what mostly ends by itself", (each) => lookAtHeld(context, each));
   await step("the things whose job didn't answer", (each) =>
     noAnswer(context, pending.waiting, each),
   );

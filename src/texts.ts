@@ -137,7 +137,12 @@ const en = {
   "message.workflow": "🔴 <b>{name} fails on {branch} in {repo}</b>",
   "message.jobs": "Failed: {jobs}",
   "message.run": "The run that failed",
+  "message.since": "Since: {change}",
   "message.failedOnce": "Failed on {time}.",
+  "message.samePush":
+    "🔗 The same push broke {name} too, so this one came quietly.",
+  "message.sameWorkflow":
+    "🔗 {name} fails in {repo} too, so this one came quietly.",
   "message.failedTimes":
     "Failed {count} times since {since}, the last time on {time}.",
   "message.release": "📦 <b>Release {version}</b> of {repo}: {link}",
@@ -295,6 +300,8 @@ const en = {
   "note.reopened": "🔓 Reopened by {author}.",
   "note.readyForReview": "👀 Ready for review, says {author}.",
   "note.rerunCancelled": "⏹ The rerun was cancelled.",
+  "note.autoMerge":
+    "⏳ Auto-merge is on, but GitHub hasn't merged it for half an hour.",
   "note.albumFailed": "Telegram refused the pictures: {detail}",
   "note.tokenRenewed":
     "🔑 The token was renewed or removed, so this reminder is over.",
@@ -652,7 +659,12 @@ const de: Catalog = {
   "message.workflow": "🔴 <b>{name} scheitert auf {branch} in {repo}</b>",
   "message.jobs": "Gescheitert: {jobs}",
   "message.run": "Der gescheiterte Lauf",
+  "message.since": "Seit: {change}",
   "message.failedOnce": "Gescheitert am {time}.",
+  "message.samePush":
+    "🔗 Derselbe Push hat auch {name} scheitern lassen, darum kam das hier leise.",
+  "message.sameWorkflow":
+    "🔗 {name} scheitert auch in {repo}, darum kam das hier leise.",
   "message.failedTimes":
     "{count}-mal gescheitert seit dem {since}, zuletzt am {time}.",
   "message.release": "📦 <b>Release {version}</b> von {repo}: {link}",
@@ -827,6 +839,8 @@ const de: Catalog = {
   "note.reopened": "🔓 Wieder geöffnet von {author}.",
   "note.readyForReview": "👀 Bereit zum Review, sagt {author}.",
   "note.rerunCancelled": "⏹ Der erneute Lauf wurde abgebrochen.",
+  "note.autoMerge":
+    "⏳ Auto-Merge ist an, aber GitHub hat seit einer halben Stunde nicht gemergt.",
   "note.albumFailed": "Telegram hat die Bilder abgelehnt: {detail}",
   "note.tokenRenewed":
     "🔑 Das Token wurde erneuert oder entfernt, also ist diese Erinnerung erledigt.",

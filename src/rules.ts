@@ -140,6 +140,8 @@ export interface Payload {
     html_url?: string;
     head_branch?: string | null;
     head_sha?: string;
+    /** The commit of the run, whose first line is the title of the change. */
+    head_commit?: { message?: string } | null;
     run_attempt?: unknown;
     /** The repository whose code the run ran: another one for a pull request of a fork. */
     head_repository?: { full_name?: string } | null;
@@ -243,6 +245,14 @@ interface Failure {
   url: string;
   run?: number;
   upload?: true;
+}
+
+/**
+ * A signal that the pager may give a moment first, since what it says mostly ends by
+ * itself (src/patience.ts); waited, once that moment is over.
+ */
+interface Patient {
+  waited?: true;
 }
 
 /** The start of what an issue, a pull request, a discussion or a comment says, if anything. */
@@ -350,7 +360,13 @@ export type Signal = Where &
         /** Why it needs no reply of the pager any more, as GitHub saw it. */
         reason: ContributionEnd;
       } & Dated)
-    | ({ type: "failing" | "still-failing" } & Failure)
+    | ({
+        type: "failing";
+        /** The attempt of the run of a release workflow that failed, whose first waits for its rerun. */
+        attempt?: number;
+      } & Failure &
+        Patient)
+    | ({ type: "still-failing" } & Failure)
     | {
         type: "recovered";
         key: string;
@@ -387,6 +403,10 @@ export type Signal = Where &
         attempt: number;
         /** The address of that attempt. */
         url: string;
+        /** The commit that the run ran on, which the other workflows of its push share. */
+        sha?: string;
+        /** The title of the change that a push brought; none for a run of anything else. */
+        change?: string;
       }
     | {
         type: "health";
@@ -409,7 +429,7 @@ export type Signal = Where &
         /** The default branch of the repository. */
         branch: string;
       }
-    | { type: "release-check"; numbers: number[] }
+    | ({ type: "release-check"; numbers: number[] } & Patient)
     | { type: "release-updated"; number: number; sha: string }
     | { type: "release-merged"; number: number }
     | { type: "release-closed"; number: number }
@@ -974,8 +994,9 @@ function pullRequest(payload: Payload, at: Where, maintainer: string): Outcome {
       return { signal: { ...at, type, number } };
     }
     // A new title or new notes, such as notes changed by hand before the merge:
-    // the pager reads the pull request again, as when its checks finish.
-    if (payload.action === "edited") {
+    // the pager reads the pull request again, as when its checks finish. So it does
+    // for one that no longer merges by itself, which waits for the maintainer now.
+    if (["edited", "auto_merge_disabled"].includes(payload.action ?? "")) {
       return { signal: { ...at, type: "release-check", numbers: [number] } };
     }
     return { ignored: `a release pull request ${payload.action}` };
@@ -1400,6 +1421,14 @@ const PULL_EVENTS: ReadonlySet<string> = new Set([
   "pull_request_target",
 ]);
 
+/** The title of the commit that a push brought, as a field of a signal: none for any other run. */
+function changeOf(run: NonNullable<Payload["workflow_run"]>): {
+  change?: string;
+} {
+  const title = (run.head_commit?.message ?? "").split("\n", 1)[0]?.trim();
+  return run.event === "push" && title ? { change: title } : {};
+}
+
 /**
  * A run of any workflow but those of a release that failed, passed or was
  * cancelled on the default branch of the repository itself, such as one of a
@@ -1446,6 +1475,8 @@ function mainRun(
       run: id,
       attempt: runId(run.run_attempt) ?? 1,
       url: attemptUrl(run),
+      ...(run.head_sha === undefined ? {} : { sha: run.head_sha }),
+      ...changeOf(run),
     },
   };
 }
@@ -1481,6 +1512,10 @@ export function finishedRun(
         label: { key: "entry.release", values: { name: run?.name ?? path } },
         url: attemptUrl(run),
         ...withRun(runId(run?.id)),
+        // Without its run, no rerun of it can be read, so it doesn't wait for one.
+        ...(runId(run?.id) === undefined
+          ? {}
+          : { attempt: runId(run?.run_attempt) ?? 1 }),
       },
     };
   }

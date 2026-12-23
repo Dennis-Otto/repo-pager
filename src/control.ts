@@ -82,7 +82,7 @@ export const PROPOSABLE: Partial<Record<Labeled, readonly Target["kind"][]>> = {
   merge: ["release"],
   assistant: ["contribution"],
   draft: ["contribution"],
-  fix: ["alarm", "alert"],
+  fix: ["alarm", "alert", "workflow"],
   rerun: ["alarm", "workflow"],
   later: LATER,
   ignore: [...LATER, "workflow"],
@@ -886,7 +886,9 @@ async function take(context: Context, message: Message): Promise<Response> {
     const { action } = message;
     if (
       action !== undefined &&
-      (item.kind === "alarm" || item.kind === "alert") &&
+      (item.kind === "alarm" ||
+        item.kind === "alert" ||
+        item.kind === "workflow") &&
       allowed(item).includes(action)
     ) {
       // A fix that found an outage of GitHub proposes 🔁 Rerun: the answer comes
@@ -896,7 +898,14 @@ async function take(context: Context, message: Message): Promise<Response> {
       await show(context, item);
       await propose(
         context,
-        { ...message, action, target: { kind: item.kind, repo: item.repo } },
+        {
+          ...message,
+          action,
+          target:
+            item.kind === "workflow"
+              ? { kind: item.kind, repo: item.repo, path: item.path }
+              : { kind: item.kind, repo: item.repo },
+        },
         item,
         item.topic?.thread ?? null,
       );

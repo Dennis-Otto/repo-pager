@@ -29,6 +29,7 @@ import {
   type Contribution,
   commentOf,
   type Decision,
+  type Entry,
   type Item,
   isDone,
   isTopicDone,
@@ -121,7 +122,29 @@ async function merge(
   return done(context.t("answer.merging"));
 }
 
-async function fix(context: Context, item: Alarm | Alert): Promise<Reply> {
+/**
+ * What of a thing goes to a fix, each entry by its label and its page. A failing
+ * workflow goes as the alarm that it is, with the attempt that failed as its one entry,
+ * so that every control repository can fix it.
+ */
+function broken(
+  context: Context,
+  item: Alarm | Alert | Workflow,
+): Pick<Entry, "key" | "label" | "url" | "upload">[] {
+  if (item.kind !== "workflow") {
+    return item.entries;
+  }
+  const label = context.t("entry.check", {
+    name: item.name,
+    branch: item.branch,
+  });
+  return [{ key: item.path, label, url: item.url }];
+}
+
+async function fix(
+  context: Context,
+  item: Alarm | Alert | Workflow,
+): Promise<Reply> {
   // A secret that leaked is revoked where it was issued, which no change of the
   // code does, and Claude sees no alert of secret scanning; only a person can
   // upload the social preview, which no API offers. The control repository
@@ -130,7 +153,7 @@ async function fix(context: Context, item: Alarm | Alert): Promise<Reply> {
   // didn't name, and for a label that is too long, such as that of an alert with
   // a long description and path: Claude gets the rest, each label cut.
   const repository = `https://github.com/${item.repo}/`;
-  const entries = item.entries
+  const entries = broken(context, item)
     .filter(
       (entry) =>
         !entry.key.startsWith(SECRET_ENTRY) &&
@@ -145,7 +168,7 @@ async function fix(context: Context, item: Alarm | Alert): Promise<Reply> {
   const failed = await toControl(context, "pager-fix", {
     item: item.id,
     repo: item.repo,
-    kind: item.kind,
+    kind: item.kind === "alert" ? "alert" : "alarm",
     entries,
   });
   if (failed !== null) {
@@ -507,7 +530,7 @@ export async function press(
       case "merge":
         return await merge(context, item as Release, pressed.version);
       case "fix":
-        return await fix(context, item as Alarm | Alert);
+        return await fix(context, item as Alarm | Alert | Workflow);
       case "rerun":
         return item.kind === "workflow"
           ? await rerunWorkflow(context, item)

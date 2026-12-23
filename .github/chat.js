@@ -186,6 +186,25 @@ window.CHAT = {
         }
       ]
     },
+    "workflow": {
+      "title": "🔴 Docker E2E in paperless-sync",
+      "subtitle": "Repo Pager",
+      "messages": [
+        {
+          "text": "🔴 <b>Docker E2E fails on main in <a>Dennis-Otto/paperless-sync</a></b>\nFailed: <a>nextcloud</a> › Run the end-to-end tests\n<blockquote>First error: Nextcloud 35 (35.0.4): The link of a synced document opens no page.</blockquote>\nSince: <a>feat: a share link for every synced document (#309)</a>\nFailed on 2026-11-04 at 08:00 UTC.",
+          "buttons": [
+            [
+              "🔁 Rerun",
+              "🛠 Start fix"
+            ],
+            [
+              "✖ Ignore"
+            ]
+          ],
+          "time": "08:15"
+        }
+      ]
+    },
     "done": {
       "title": "✅ 🔴 Links in issue-assistant",
       "subtitle": "Repo Pager",
@@ -504,6 +523,25 @@ window.CHAT = {
             ]
           ],
           "time": "22:33"
+        }
+      ]
+    },
+    "workflow": {
+      "title": "🔴 Docker E2E in paperless-sync",
+      "subtitle": "Repo Pager",
+      "messages": [
+        {
+          "text": "🔴 <b>Docker E2E scheitert auf main in <a>Dennis-Otto/paperless-sync</a></b>\nGescheitert: <a>nextcloud</a> › Run the end-to-end tests\n<blockquote>First error: Nextcloud 35 (35.0.4): The link of a synced document opens no page.</blockquote>\nSeit: <a>feat: a share link for every synced document (#309)</a>\nGescheitert am 04.11.2026 um 08:00 UTC.",
+          "buttons": [
+            [
+              "🔁 Neu starten",
+              "🛠 Fix starten"
+            ],
+            [
+              "✖ Ignorieren"
+            ]
+          ],
+          "time": "08:15"
         }
       ]
     },

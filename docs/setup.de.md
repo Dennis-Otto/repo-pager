@@ -215,7 +215,7 @@ Scheitert Wrangler danach doch an einem, nennt das Skript die Geheimnisse, die g
 Die App ist privat, nur das Konto, dem sie gehört, kann sie installieren: deins oder die Organisation von `--org`. Um sie auf mehr als einem Konto zu installieren, mach sie öffentlich, wie [Repositorys einer Organisation](#repositorys-einer-organisation) beschreibt. Ihre Rechte:
 
 - **Actions** (Read and write): Ein Workflow, der auf `main` scheitert, und die Jobs, die in ihm scheiterten; 🔁 Neu starten, das einen gescheiterten Lauf liest und seine gescheiterten Jobs erneut startet; die Bilder eines Visual Checks
-- **Checks** (Read): Das Ende jedes Laufs eines Workflows, als Ende seiner Check-Suite; ein Release, dessen Checks fertig sind; mit dem Ereignis *Check run*, das nur du ankreuzt, ein Pflicht-Check einer anderen App als GitHub Actions, der auf `main` scheitert
+- **Checks** (Read): Das Ende jedes Laufs eines Workflows, als Ende seiner Check-Suite, und der Fehler eines gescheiterten; ein Release, dessen Checks fertig sind; mit dem Ereignis *Check run*, das nur du ankreuzt, ein Pflicht-Check einer anderen App als GitHub Actions, der auf `main` scheitert
 - **Code scanning alerts** (Read): Ein Alarm mit Schweregrad high oder critical
 - **Contents** (Read and write): 🔀 Mergen eines Releases; die Ereignisse an das Steuer-Repository; ob ein Release nach einem gescheiterten Release noch ein Entwurf ist, was GitHub nur einem Token zeigt, das die Inhalte schreiben darf
 - **Discussions** (Read and write): Eine neue Diskussion oder ein Kommentar zu einer; ✅ Senden einer Antwort in einer Diskussion, als App

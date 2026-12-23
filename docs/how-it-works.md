@@ -14,7 +14,7 @@ As many things come again as the calls of a run allow, ten each, and the rest wa
   <img src="images/diagrams/how-the-pager-works.svg" alt="How the pager works: GitHub sends the events of the GitHub App to the Worker on Cloudflare, signed with the secret of its webhook. The rules decide what needs the maintainer; everything else ends there. What counts becomes one message in Telegram, edited in place as it changes, with buttons. A button runs an action of the allowlist on GitHub, such as merging a green release. Drafts, fixes and free text go to the workflow of the private control repository, which runs Claude Code with the maintainer's subscription and sends its answer back, signed, as a draft, a note or a proposal that a button has to approve.">
 </picture>
 
-**On this page:** [What counts](#what-counts) · [The notes of a release in your language](#the-notes-of-a-release-in-your-language) · [The buttons](#the-buttons) · [A workflow that fails on main](#a-workflow-that-fails-on-main) · [A discussion](#a-discussion) · [A comment on an issue or a pull request](#a-comment-on-an-issue-or-a-pull-request) · [New commits, a reopen and ready for review](#new-commits-a-reopen-and-ready-for-review) · [The pictures of a visual change](#the-pictures-of-a-visual-change) · [A vulnerability report and a leaked secret](#a-vulnerability-report-and-a-leaked-secret) · [The control repository](#the-control-repository) · [Questions and reports of your agents](#questions-and-reports-of-your-agents) · [The reaction on a text](#the-reaction-on-a-text) · [A topic per thing](#a-topic-per-thing) · [The thread of an answer](#the-thread-of-an-answer) · [Texts and languages](#texts-and-languages) · [When an event fails](#when-an-event-fails) · [When the pager breaks](#when-the-pager-breaks) · [/open in the chat](#open-in-the-chat) · [/clear in the chat](#clear-in-the-chat) · [Quiet hours](#quiet-hours) · [State](#state)
+**On this page:** [What counts](#what-counts) · [What notifies, and what waits](#what-notifies-and-what-waits) · [The notes of a release in your language](#the-notes-of-a-release-in-your-language) · [The buttons](#the-buttons) · [A workflow that fails on main](#a-workflow-that-fails-on-main) · [A discussion](#a-discussion) · [A comment on an issue or a pull request](#a-comment-on-an-issue-or-a-pull-request) · [New commits, a reopen and ready for review](#new-commits-a-reopen-and-ready-for-review) · [The pictures of a visual change](#the-pictures-of-a-visual-change) · [A vulnerability report and a leaked secret](#a-vulnerability-report-and-a-leaked-secret) · [The control repository](#the-control-repository) · [Questions and reports of your agents](#questions-and-reports-of-your-agents) · [The reaction on a text](#the-reaction-on-a-text) · [A topic per thing](#a-topic-per-thing) · [The thread of an answer](#the-thread-of-an-answer) · [Texts and languages](#texts-and-languages) · [When an event fails](#when-an-event-fails) · [When the pager breaks](#when-the-pager-breaks) · [/open in the chat](#open-in-the-chat) · [/clear in the chat](#clear-in-the-chat) · [Quiet hours](#quiet-hours) · [State](#state)
 
 ## What counts
 
@@ -48,7 +48,7 @@ The end of a run of GitHub Actions comes as the end of its check suite, `check_s
     - *Becomes:* An entry of the alarm of the repository; a pass of the same check takes it out
 - **A run ended**
     - *Counts when:* `release.yml` or `verify-release.yml` failed, outside a pull request; the build of a release, `build-release.yml`, is a reusable workflow that fails as the run of `release.yml`
-    - *Becomes:* An entry of the alarm; a pass that belongs to the failure takes it out: a later attempt of the run that failed, a run started by hand, or any pass after which no release is a draft any more
+    - *Becomes:* An entry of the alarm, that of a first attempt once its rerun didn't help ([below](#what-notifies-and-what-waits)); a pass that belongs to the failure takes it out: a later attempt of the run that failed, a run started by hand, or any pass after which no release is a draft any more
 - **A run ended on the default branch**
     - *Counts when:* Any other workflow failed, timed out or didn't start, in a run of the repository itself outside a pull request, such as one of a push, a schedule, a bot or a start by hand
     - *Becomes:* One message per workflow, once a rerun didn't help; each run that fails again edits it, and a run that passes the jobs that failed turns it ✅ ([below](#a-workflow-that-fails-on-main))
@@ -67,8 +67,8 @@ The end of a run of GitHub Actions comes as the end of its check suite, `check_s
 - **`repository_advisory` published**
     - *Counts when:* It is a report that the pager shows
     - *Becomes:* The same message: *✅ Published*
-- **`check_suite` completed on a branch of release-please, or its `pull_request` edited**
-    - *Counts when:* GitHub calls the pull request clean: open, of the repository itself, no draft, into the default branch, every required check green and up to date
+- **`check_suite` completed on a branch of release-please, or its `pull_request` edited or auto_merge_disabled**
+    - *Counts when:* GitHub calls the pull request clean: open, of the repository itself, no draft, into the default branch, every required check green and up to date; and auto-merge is off, since GitHub merges it by itself otherwise ([below](#what-notifies-and-what-waits))
     - *Becomes:* The release message with its notes and 🔀 **Merge**; new notes at the same head edit it in place
 - **`pull_request` synchronize, closed and merged or not; `release` published**
     - *Counts when:* It is the release that the message shows
@@ -109,6 +109,20 @@ A pager that speaks another language than English shows them in its own, as [the
   <img src="images/screenshots/chat-contribution-en.png" alt="A new issue in the topic of its contribution: sam-lee reports that the sync of paperless-sync stops when a tag has a slash, quoted in the message, with the buttons Draft a reply, Assistant again, Later and Ignore. A minute after Draft a reply, the same message, edited, shows the draft of a reply in the maintainer's voice, with the buttons Send, Edit, Later and Ignore">
 </picture>
 
+## What notifies, and what waits
+
+A message is worth its notification when something is left for you to do once you read it. So the pager gives what mostly ends by itself a moment, and tells of one cause once ([decision 0362](decisions/0362-only-what-waits-for-the-maintainer-notifies.md)):
+
+- **A release that merges by itself says nothing.** GitHub merges a pull request with auto-merge on within seconds of its last check, so its message would offer 🔀 Merge for something that is over. When it is still open half an hour later, the message comes after all, with the note that auto-merge is on; and it comes at once when auto-merge is turned off.
+- **A release that fails waits for its rerun,** as the failure of any other workflow does: ten minutes for one to start, and as long as it runs. A rerun that failed too pages at once.
+- **A failure waits for a newer run of its workflow** that is queued or runs already, such as that of the push with the fix, for an hour after it failed first at most.
+- **A workflow that comes and goes gets an hour.** When it was green less than twelve hours before, you saw its last failure today: the next one is news only if it stays.
+- **One cause notifies once.** When one push breaks several workflows, or the same workflow fails in several repositories, such as a scanner that a new advisory reached, the first message notifies. The others come quietly, each with its own buttons in its own topic, and name the one that they came with. When that one is green and another still fails, its next failure is a new message, which notifies.
+- **The pictures of your own pull request that merges by itself** come quietly.
+- **A second comment on a discussion** within ten minutes of the first replaces its message quietly, as the quick comments on an issue notify once.
+
+Nothing is lost: what came quietly is in its topic, and [/open](#open-in-the-chat) lists whatever still waits.
+
 ## The notes of a release in your language
 
 The repositories write their changelogs in English, and GitHub keeps them so. A pager in German shows the notes of a release in German all the same ([decision 0020](decisions/0020-the-notes-of-a-release-come-in-the-language-of-the-pager.md)):
@@ -145,8 +159,8 @@ The repositories write their changelogs in English, and GitHub keeps them so. A 
 - **Security**, *open*: 🛠 Start fix (unless every entry is a secret), ⏰ Later, ✖ Ignore
 - **Alarm, security**, *fixing*: ⏰ Later, ✖ Ignore; what fails anew once the fix answered brings the buttons of *open* back
 - **Vulnerability report**, *open*: ⏰ Later, ✖ Ignore
-- **Workflow**, *failing*: 🔁 Rerun, ✖ Ignore
-- **Workflow**, *rerunning*: ✖ Ignore
+- **Workflow**, *failing*: 🔁 Rerun, 🛠 Start fix, ✖ Ignore
+- **Workflow**, *rerunning, fixing*: ✖ Ignore
 - **Release**, *ready*: 🔀 Merge, ⏰ Later, ✖ Ignore
 - **Pictures**, *open*: ✖ Ignore
 - **Reminder**, *open*: ✅ Renewed, ⏰ Later
@@ -222,18 +236,24 @@ GitHub mails the actor of each run that fails, and the pager's agents act as the
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/diagrams/a-workflow-that-fails.dark.svg">
-  <img src="images/diagrams/a-workflow-that-fails.svg" alt="A workflow that fails on main: A run of a workflow fails on main, in a push, a schedule, a bot or a start by hand. A rerun that failed too shows at once. A first attempt waits unseen for ten minutes, since the bot of the checks reruns the tests and a release. When its rerun passes, nothing shows. Otherwise one message for the workflow comes, which notifies: the jobs that failed, each linked to its log, with Rerun and Ignore. Each run that fails again edits it in place, with how often and when. A run that passes the jobs that failed turns it green, and the next failure opens a new message in its topic.">
+  <img src="images/diagrams/a-workflow-that-fails.svg" alt="A workflow that fails on main: A run of a workflow fails on main, in a push, a schedule, a bot or a start by hand. A rerun that failed too shows at once. A first attempt waits unseen for ten minutes, since the bot of the checks reruns the tests and a release, and while a newer run is on its way. When one passes, nothing shows. Otherwise one message for the workflow comes, with the job, the step, the first error and the change that brought it, and with Rerun, Start fix and Ignore. It notifies, unless a failure for the same reason did. Each run that fails again edits it in place, with how often and when. A run that passes the jobs that failed turns it green, and the next failure opens a new message in its topic.">
 </picture>
 
 - **What counts:** a run of any workflow but those of a release, which have the alarm, that ends as *failure*, *timed out* or *startup failure* on the default branch, in a run of the repository itself outside a pull request: a push, a schedule, a bot such as *Findings* or *After the checks*, or a start by hand on `main`.
     - A run of a pull request, of another branch or of a fork means nothing, and neither does one that was cancelled or skipped: a pull request shows its checks itself.
     - A job of GitHub Actions that a ruleset requires is a part of its run and pages with it, and an issue of the bot-health bot counts as the run that it names.
-- **Once a rerun didn't help:** *After the checks*, the bot of the checks of the blueprint, runs the failed jobs of the tests and of a release once more within minutes. So the failure of a first attempt waits, unseen: once `WAIT` of `src/pager.ts`, 10 minutes, is over, the schedule reads the run. A rerun that still runs gets 10 minutes more, one that passed ends the thing without a message, and otherwise its message comes, 10 to 25 minutes after the failure. A rerun that failed too, the second attempt or a later one, shows at once.
-- **One message per workflow,** such as *🔴 Docs fails on main in Dennis-Otto/player-switch-for-autodarts*, in a topic of its own: the jobs that failed in the attempt that failed last, at most five, each linked to its log, or the run when GitHub doesn't list them, and when it failed. Each run that fails again edits it in place, without a notification: *Failed 3 times since 2026-11-08 at 08:47 UTC, the last time on 2026-11-08 at 11:20 UTC*, each moment in the time zone of `TIME_ZONE`, UTC without one.
+- **Once a rerun didn't help:** *After the checks*, the bot of the checks of the blueprint, runs the failed jobs of the tests and of a release once more within minutes. So the failure of a first attempt waits, unseen: once `WAIT` of `src/pager.ts`, 10 minutes, is over, the schedule reads the run. A rerun that still runs gets 10 minutes more, one that passed ends the thing without a message, and otherwise its message comes, 10 to 25 minutes after the failure. A newer run that is on its way gets 10 minutes more as well, for an hour at most, and a workflow that was green in the last twelve hours an hour from the start. A rerun that failed too, the second attempt or a later one, shows at once.
+- **One message per workflow,** such as *🔴 Docs fails on main in Dennis-Otto/player-switch-for-autodarts*, in a topic of its own: the jobs that failed in the attempt that failed last, at most five, each linked to its log and with the step that failed, or the run when GitHub doesn't list them, and when it failed. Each run that fails again edits it in place, without a notification: *Failed 3 times since 2026-11-08 at 08:47 UTC, the last time on 2026-11-08 at 11:20 UTC*, each moment in the time zone of `TIME_ZONE`, UTC without one.
 - **Green again:** a rerun of the run that failed that passes, or a newer run in which no job that failed ran without passing, turns it ✅. A newer run that skipped such a job, as *After the checks* runs one job per event, ends nothing, and a job that it doesn't list any more is gone from the workflow. The next failure opens a new message in its topic, which notifies.
-- **🔁 Rerun** runs the failed jobs of the newest run that failed again; **✖ Ignore** keeps the workflow quiet until a run of it passes.
+- **What broke it:** the first error that the first of those jobs shows on the page of its run, as a quote of 300 characters at most, and the change after which the workflow failed first, *Since: feat: a share link for every document (#309)*, linked to its commit, when a push brought it. An error that only names an exit code is left out. Both are shown as GitHub has them, escaped, and the control repository gets no word of the error: it reads the logs itself.
+- **🔁 Rerun** runs the failed jobs of the newest run that failed again; **🛠 Start fix** sends the run to the control repository, whose answer is a pull request, a reason why not, or 🔁 Rerun after an outage; **✖ Ignore** keeps the workflow quiet until a run of it passes.
 - **A rerun that is cancelled,** by hand or by the concurrency group of its workflow, ends without a result: the message, edited in place, fails again with 🔁 Rerun and the note *⏹ The rerun was cancelled.* Any other cancelled run means nothing, as before.
-- **What it costs:** a failure reads the jobs of its attempt once, with a token for `actions: read`, and writes its thing once; a pass reads the jobs of its run only while its workflow fails, and writes only when it ends the thing; a cancelled run reads its thing once and writes only when it ends a rerun of 🔁 Rerun. Each run comes once, as the end of its check suite, whose run the pager reads with the same token, so that a pass on main costs one read of Workers KV and a run that skipped its jobs costs nothing but its request ([Costs](costs.md)).
+- **What it costs:** a failure reads the jobs of its attempt once, with a token for `actions: read`, and writes its thing once; one that shows reads the errors of a job as well, with a token for `checks: read`; a pass reads the jobs of its run only while its workflow fails, and writes only when it ends the thing; a cancelled run reads its thing once and writes only when it ends a rerun of 🔁 Rerun. Each run comes once, as the end of its check suite, whose run the pager reads with the same token, so that a pass on main costs one read of Workers KV and a run that skipped its jobs costs nothing but its request ([Costs](costs.md)).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-workflow-en.dark.png">
+  <img src="images/screenshots/chat-workflow-en.png" alt="The topic 🔴 Docker E2E in paperless-sync of Repo Pager: Docker E2E fails on main, in the job nextcloud at the step Run the end-to-end tests, with its first error as a quote, that the link of a synced document opens no page in Nextcloud 35, and the change since which it fails, a share link for every synced document, with the buttons Rerun, Start fix and Ignore">
+</picture>
 
 ## A discussion
 
@@ -245,7 +265,7 @@ The pager asks the control repository for its draft as it comes, since its butto
 
 A draft that couldn't be asked for, as when the app isn't installed on the control repository, leaves the message with ✍️ **Draft a reply** and a note that says why.
 
-A discussion is one thing, keyed by its number, which GitHub counts together with those of issues and pull requests. A new comment of someone else makes itself the message that the reply answers, with a new draft: while the thing is open, a new message replaces the old one, and once its reply went, the thing opens again in its topic, where the old message stays as history.
+A discussion is one thing, keyed by its number, which GitHub counts together with those of issues and pull requests. A new comment of someone else makes itself the message that the reply answers, with a new draft: while the thing is open, a new message replaces the old one, quietly within ten minutes of the last, and once its reply went, the thing opens again in its topic, where the old message stays as history.
 
 A discussion that the maintainer ignored stays ignored, until ↩️ Bring back opens it again or its record expires 30 days later. No thing comes from a discussion of the maintainer, comments included, since GitHub tells its author of each comment itself, or from the app's own replies, which come back as comments of a bot.
 
@@ -315,7 +335,7 @@ A push of the maintainer or of a bot, such as a branch that a bot brings up to d
 
 A repository whose pictures show its app, such as paperless-unified-search, runs a visual check on each pull request that changes what they show: its `visual.yml` renders the pictures again, compares each with the committed one by its pixels, and keeps each one that looks different in an artifact of its run, before and after, with `report.json`, their list with the share of the pixels that changed. When the check passed on a pull request of the maintainer or of a bot that waits for him, the pager shows a few of those pictures in the chat, as [decision 0007](decisions/0007-the-pictures-of-a-visual-change-come-from-the-artifacts-of-its-check.md) explains, and no more than [decision 0029](decisions/0029-a-visual-change-sends-one-message-per-pull-request-with-the-few-changes-that-the-eye-sees.md) allows:
 
-- **Whose:** the pager asks GitHub for the pull request first. One of someone else, one from a fork, whose run names no pull request, and one that moved on to a newer head get nothing: what someone else's pull request renders is theirs, and a newer head brings a check of its own. Neither does a pull request of a bot, such as Renovate, Dependabot or the blueprint bot, that GitHub merges by itself, with the auto-merge that the bot turned on: it waits for no decision of yours, so its pictures stay in the report of its check. One without auto-merge, such as a refresh of the lock files that waits for you, gets them.
+- **Whose:** the pager asks GitHub for the pull request first. One of someone else, one from a fork, whose run names no pull request, and one that moved on to a newer head get nothing: what someone else's pull request renders is theirs, and a newer head brings a check of its own. Neither does a pull request of a bot, such as Renovate, Dependabot or the blueprint bot, that GitHub merges by itself, with the auto-merge that the bot turned on: it waits for no decision of yours, so its pictures stay in the report of its check. One without auto-merge, such as a refresh of the lock files that waits for you, gets them. Those of your own pull request with auto-merge come quietly.
 - **Where:** the release pull request that the pager shows gets them in the topic of the release, below a message of their own, so that its own message keeps 🔀 **Merge**; when the maintainer deleted that topic, they open a new one, with the release's own message first.
     - Any other, and a release pull request whose visual check passed before the release was ready, gets a thing of its own, such as *🖼 demo#8 Make it blue*, whose message says how many pictures look different and by how much at most, lists those whose change the eye sees, five at most, with how much of each changed, and links the run of the check, whose artifacts have them all, *the changes in red* only when they hold the comparison or the difference of one.
     - Its one button is ✖ **Ignore**, which stops its pictures; the merge or the close of the pull request, a release included, ends it, with ✅ in front of its topic.
@@ -370,7 +390,7 @@ The workflow of the maintainer's private control repository, which `CONTROL_REPO
     - *Client payload:* `item`, `repo`, `number`, `pull`, `language`; for a discussion also `discussion`: `true` and `comment`, the GraphQL id of the comment that the reply answers, if any; for an issue or a pull request that a comment opened or changed, `issueComment`, the id of that comment in the REST API, or `review` or `reviewComment`, the id of a review or of a comment in the code of a pull request in the REST API, which a control repository from before them ignores
 - **`pager-fix`**
     - *Sent by:* 🛠 Start fix
-    - *Client payload:* `item`, `repo`, `kind` (`alarm` or `alert`), `entries` with `label` and `url`, without a secret, without the upload of the social preview and without an entry whose `url` is not in `repo`, such as an event of GitHub on the app's *Advanced* page, each `label` cut to 300 characters, `language`; with no such entry, the button answers so and sends nothing. The `url` of a release run that failed names its attempt, such as `…/actions/runs/3/attempts/2`, so that the fix reads the jobs of that attempt and not those of a rerun that still runs
+    - *Client payload:* `item`, `repo`, `kind` (`alarm` or `alert`), `entries` with `label` and `url`, without a secret, without the upload of the social preview and without an entry whose `url` is not in `repo`, such as an event of GitHub on the app's *Advanced* page, each `label` cut to 300 characters, `language`; with no such entry, the button answers so and sends nothing. A failing workflow goes as `alarm` with one entry, the attempt that failed. The `url` of a release run that failed names its attempt, such as `…/actions/runs/3/attempts/2`, so that the fix reads the jobs of that attempt and not those of a rerun that still runs
 - **`pager-translate`**
     - *Sent by:* The message of a release in a pager that doesn't speak English, once per notes ([above](#the-notes-of-a-release-in-your-language))
     - *Client payload:* `item`, `repo`, `number`, `version`, `of` (the key of the notes, which the answer names), `lines` (the words of each item, without its scope, at most 15), `language`
@@ -400,7 +420,7 @@ The body is one of:
 - `{"type": "note", "text": "<answer>", "reply": {"item": "<id>", "text": "<reply>"}}`: an answer to a text that asked for a reply to the person of a contribution. The pager shows the answer, and below it the reply as the draft of the thing, with ✅ Send and ✏️ Edit, quietly, also when the thing was done; a draft that the maintainer wrote himself stays, and the reply is only to read then. A `reply` that doesn't check out is passed over, and the answer comes all the same. An older pager ignores it, and names no `drafts`, so it never gets one;
 - `{"type": "proposal", "text": "<answer>", "action": "<action>", "target": {"kind": "<kind>", "repo": "<owner/name>", "number": <number>}}`: an answer to free text that proposes one action, as a message of its own with a single ✅ Confirm button; a failing workflow is named by its file instead of a number, `"target": {"kind": "workflow", "repo": "<owner/name>", "path": "<file>"}`;
 - `{"type": "failed", "item": "<id>", "text": "<why>"}`: a draft or a fix that didn't come to be, such as when the weekly limit is reached. The thing goes back to the state before its button, with the reason as its note, in a new message, so that the button can run again;
-- `{"type": "failed", "item": "<id>", "text": "<why>", "action": "rerun"}`: a fix that made no change and proposes one action of its alarm or alert, such as 🔁 Rerun when the logs show an outage of GitHub or of a download. The thing goes back as above, with the reason as its note, but its message keeps its place, and the answer comes in the thing's topic as a proposal, with a single ✅ Confirm button, which notifies. A thing that doesn't offer the action then, such as an alarm whose entries name no run, comes back as for any failed job. An older pager ignores `action`, so either side may deploy first;
+- `{"type": "failed", "item": "<id>", "text": "<why>", "action": "rerun"}`: a fix that made no change and proposes one action of its alarm, alert or workflow, such as 🔁 Rerun when the logs show an outage of GitHub or of a download. The thing goes back as above, with the reason as its note, but its message keeps its place, and the answer comes in the thing's topic as a proposal, with a single ✅ Confirm button, which notifies. A thing that doesn't offer the action then, such as an alarm whose entries name no run, comes back as for any failed job. An older pager ignores `action`, so either side may deploy first;
 - `{"type": "failed", "text": "<why>"}`: free text whose answer didn't come to be, shown as a message of its own;
 - `{"type": "translation", "item": "<id>", "of": "<key>", "lines": ["<line>", …]}`: the notes of a release in the language of the pager, one line for each line of its `pager-translate`, in their order and without their scope, which edit its message in place. Notes that changed since, or a pager that speaks another language since it asked, answer 409, an answer that doesn't fit them 422, and the same answer again changes nothing. A translation that didn't come to be sends nothing, never a `failed` with the `item`, which would put a note on the release: its message keeps the English;
 - `{"type": "health"}`: the check of the workflow *Health*, once a day, which the pager answers with its [health](#the-health-of-the-pager), as JSON, and which changes nothing.
@@ -436,12 +456,12 @@ A proposal names its thing as the control repository knows it, and the pager loo
 | --- | --- | --- |
 | `merge` | `release` | none |
 | `assistant`, `draft` | `contribution` | the `number` of the issue, pull request or discussion |
-| `fix` | `alarm`, `alert` | none |
+| `fix` | `alarm`, `alert`, `workflow` | the `path` of a workflow |
 | `rerun` | `alarm`, `workflow` | the `path` of a workflow, as its `thing` names it |
 | `later` | `contribution`, `alarm`, `alert`, `release` | the `number` of a contribution |
 | `ignore` | any of the five | the `number` of a contribution, the `path` of a workflow |
 
-A failing workflow has no ⏰ Later, so a proposal of it names no workflow. Its 🔁 Rerun shows its button only while it fails, not while a rerun runs, as its own message does.
+A failing workflow has no ⏰ Later, so a proposal of it names no workflow. Its 🔁 Rerun and 🛠 Start fix show their button only while it fails, not while a rerun or a fix runs, as its own message does.
 
 ✅ Confirm carries the data of the thing's own button, so a press runs the action only while the thing still offers it, as any press does, and then the button goes.
 
@@ -863,6 +883,7 @@ Workers KV has no compare-and-swap, and a write shows in other places of the net
 - what the pager knows of the tokens of GitHub, their days and the short hash that says which `GITHUB_USER_TOKEN` it checked;
 - what the last runs read of the deliveries of GitHub, and when the next thing is due;
 - the last daily limit that was used up, the release of the pager that isn't live yet, the last album of photos that it answered, and how far the sweep of the old topics came;
+- what waits a moment before it notifies, and which workflows fail, by their repository, their file and their commit;
 - when it last compared the GitHub App with its manifest, which messages came in the quiet hours, and the message that told of a wrong setting.
 
 In Workers KV, a write every 15 minutes would take a tenth of its 1000 writes a day.
