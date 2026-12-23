@@ -315,6 +315,24 @@ window.CHAT = {
         }
       ]
     },
+    "releases": {
+      "title": "Repo Pager",
+      "subtitle": "bot",
+      "messages": [
+        {
+          "text": "📦 <b>Open releases: 3</b>\n🚀 <a>issue-assistant 2.3.0</a> is on its way\n🕐 <a>paperless-sync 1.7.0</a> waits for you\n✅ <a>repo-blueprint 1.30.0</a> is green · ⚠️ breaking changes\n\n🚀 publishes a release once its checks are green, and runs them if they wait.",
+          "buttons": [
+            [
+              "🚀 paperless-sync 1.7.0"
+            ],
+            [
+              "🚀 repo-blueprint 1.30.0"
+            ]
+          ],
+          "time": "11:20"
+        }
+      ]
+    },
     "night": {
       "title": "Repo Pager",
       "subtitle": "bot",
@@ -691,6 +709,24 @@ window.CHAT = {
             ]
           ],
           "time": "18:04"
+        }
+      ]
+    },
+    "releases": {
+      "title": "Repo Pager",
+      "subtitle": "Bot",
+      "messages": [
+        {
+          "text": "📦 <b>Offene Releases: 3</b>\n🚀 <a>issue-assistant 2.3.0</a> ist unterwegs\n🕐 <a>paperless-sync 1.7.0</a> wartet auf dich\n✅ <a>repo-blueprint 1.30.0</a> ist grün · ⚠️ inkompatible Änderungen\n\n🚀 veröffentlicht ein Release, sobald seine Checks grün sind, und startet sie, wenn sie warten.",
+          "buttons": [
+            [
+              "🚀 paperless-sync 1.7.0"
+            ],
+            [
+              "🚀 repo-blueprint 1.30.0"
+            ]
+          ],
+          "time": "11:20"
         }
       ]
     },

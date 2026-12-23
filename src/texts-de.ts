@@ -25,6 +25,7 @@ export const de: Catalog = {
   "button.clear": "🗑 Löschen",
 
   "command.open": "Was noch auf dich wartet",
+  "command.releases": "Jedes Release, das erscheinen könnte",
   "command.clear": "Die Themen von Erledigtem löschen",
   "command.status": "Wie es dem Pager geht",
   "command.help": "Was der Pager tut",
@@ -389,6 +390,24 @@ export const de: Catalog = {
   "open.later": "{thing} · ⏰ zurück am {time}",
   "open.more":
     "… und {count} weitere, für die diese Nachricht keinen Platz hat.",
+
+  "releases.title": "📦 <b>Offene Releases: {count}</b>",
+  "releases.none":
+    "📦 Kein Release ist offen: Nichts wartet darauf, zu erscheinen.",
+  "releases.waits": "🕐 {release} wartet auf dich",
+  "releases.green": "✅ {release} ist grün",
+  "releases.running": "⏳ {release} ist noch nicht grün",
+  "releases.wanted": "🚀 {release} ist unterwegs",
+  "releases.stopped":
+    "⛔ {release}: Ein Check hält es auf, wie seine Nachricht sagt",
+  "releases.breaking": "· ⚠️ inkompatible Änderungen",
+  "releases.how":
+    "🚀 veröffentlicht ein Release, sobald seine Checks grün sind, und startet sie, wenn sie warten.",
+  "releases.button": "🚀 {repo} {version}",
+  "answer.releasesOld":
+    "Diese Liste ist veraltet: Schick /releases noch einmal.",
+  "answer.releaseStopped":
+    "Nichts gestartet: Ein Check hält dieses Release auf. Seine Nachricht hat 🔁 Neu starten und 🛠 Fix starten.",
 
   "clear.none":
     "✅ Nichts aufzuräumen: Kein Thema einer erledigten Sache ist übrig.",

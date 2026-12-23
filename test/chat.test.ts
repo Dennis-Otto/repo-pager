@@ -12,6 +12,7 @@ import { type Missing, reminderText } from "../src/app.ts";
 import { keyboard } from "../src/buttons.ts";
 import { noted, proposalMessage } from "../src/control.ts";
 import { nightText } from "../src/open.ts";
+import { type Listed, said } from "../src/release-list.ts";
 import { render } from "../src/render.ts";
 import { REACTIONS } from "../src/telegram.ts";
 import { LANGUAGES, type Language, type Texts, texts } from "../src/texts.ts";
@@ -412,6 +413,33 @@ function thanked(language: Language, t: Texts): Contribution {
   };
 }
 
+/** The answer to /releases: one release on its way, one that waits, and one that is green. */
+function open(t: Texts): Message {
+  const listed = (
+    repo: string,
+    version: string,
+    standing: Listed["standing"],
+  ): Listed => ({
+    id: "i0123456789abcde",
+    repo: `Dennis-Otto/${repo}`,
+    installation: 9,
+    number: 1,
+    version,
+    url: `https://github.com/Dennis-Otto/${repo}/pull/1`,
+    standing,
+  });
+  const { text, keyboard: buttons } = said({ t }, [
+    listed("issue-assistant", "2.3.0", "wanted"),
+    listed("paperless-sync", "1.7.0", "waits"),
+    { ...listed("repo-blueprint", "1.30.0", "green"), breaking: true },
+  ]);
+  return {
+    text: text.replace(/<a href="[^"]*">/g, "<a>"),
+    buttons: buttons.map((row) => row.map((button) => button.text)),
+    time: "11:20",
+  };
+}
+
 /** Every picture in one language. */
 function scenes(language: Language): Record<string, Scene> {
   const t = texts(language);
@@ -549,6 +577,11 @@ function scenes(language: Language): Record<string, Scene> {
           time: "18:04",
         },
       ],
+    },
+    releases: {
+      title: "Repo Pager",
+      subtitle: words.bot,
+      messages: [open(t)],
     },
     night: {
       title: "Repo Pager",

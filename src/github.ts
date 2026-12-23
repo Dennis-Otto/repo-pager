@@ -18,6 +18,7 @@ import {
   type Installation,
   type IssueNow,
   nextCursor,
+  type OpenRelease,
   type Permissions,
   type PullRequest,
   type RunJob,
@@ -30,6 +31,7 @@ import {
   NoUserToken,
   UserTokenRefused,
 } from "./github-errors.ts";
+import { RELEASE_BRANCH } from "./rules.ts";
 import type { Fetch } from "./telegram.ts";
 import type { Contribution, Discussion, IssueComment } from "./things.ts";
 
@@ -111,6 +113,76 @@ const AUTO_MERGE_OFF = `mutation($pull: ID!) {
  * until the release is about to merge, so that its checks run once.
  */
 const NO_RUNS = "[skip ci]";
+
+/** The open release pull requests of an account, each with its last commit. */
+const OPEN_RELEASES = `query($query: String!) {
+  search(query: $query, type: ISSUE, first: 30) {
+    nodes {
+      ... on PullRequest {
+        id number title body url isDraft mergeStateStatus headRefName baseRefName
+        autoMergeRequest { enabledAt }
+        headRepository { nameWithOwner }
+        repository { nameWithOwner defaultBranchRef { name } }
+        commits(last: 1) { nodes { commit { oid message } } }
+      }
+    }
+  }
+}`;
+
+/** A release pull request as the search of the GraphQL API names it. */
+interface FoundRelease {
+  id: string;
+  number: number;
+  title: string;
+  body: string;
+  url: string;
+  isDraft: boolean;
+  mergeStateStatus: string;
+  headRefName: string;
+  baseRefName: string;
+  autoMergeRequest: object | null;
+  /** The repository of its branch, or null once a fork is gone. */
+  headRepository: { nameWithOwner: string } | null;
+  repository: {
+    nameWithOwner: string;
+    defaultBranchRef: { name: string };
+  };
+  /** Its last commit, which every pull request has. */
+  commits: { nodes: [{ commit: { oid: string; message: string } }] };
+}
+
+/** A release of the search in the words of the REST API, which the rules read. */
+function foundRelease(found: FoundRelease): OpenRelease {
+  const repo = found.repository.nameWithOwner;
+  const [{ commit }] = found.commits.nodes;
+  return {
+    repo,
+    pull: {
+      number: found.number,
+      node_id: found.id,
+      state: "open",
+      title: found.title,
+      body: found.body,
+      draft: found.isDraft,
+      mergeable_state: found.mergeStateStatus.toLowerCase(),
+      html_url: found.url,
+      auto_merge: found.autoMergeRequest,
+      head: {
+        ref: found.headRefName,
+        sha: commit.oid,
+        repo: { full_name: found.headRepository?.nameWithOwner ?? "" },
+      },
+      base: {
+        ref: found.baseRefName,
+        repo: {
+          full_name: repo,
+          default_branch: found.repository.defaultBranchRef.name,
+        },
+      },
+    },
+    waits: commit.message.includes(NO_RUNS),
+  };
+}
 
 /** The first line of the comment with which the release bot says that it releases once a day. */
 const DAILY_RELEASE = "<!-- The daily release of the release bot -->";
@@ -223,13 +295,17 @@ export class GitHub {
     return jwt;
   }
 
-  /** A token of the app for one repository, with only the permissions of a call. */
+  /**
+   * A token of the app for one repository, or for each of an installation without one,
+   * with only the permissions of a call.
+   */
   async token(
     installation: number,
-    repo: string,
+    repo: string | null,
     permissions: Permissions,
   ): Promise<string> {
-    const name = repo.split("/")[1] ?? repo;
+    const only =
+      repo === null ? {} : { repositories: [repo.split("/")[1] ?? repo] };
     const cacheKey = `${installation}|${repo}|${JSON.stringify(permissions)}`;
     const cached = tokens.get(cacheKey);
     if (cached !== undefined && cached.until > this.now()) {
@@ -241,7 +317,7 @@ export class GitHub {
         jwt,
         "POST",
         `/app/installations/${installation}/access_tokens`,
-        { repositories: [name], permissions },
+        { ...only, permissions },
       ),
     );
     tokens.set(cacheKey, {
@@ -323,6 +399,8 @@ export class GitHub {
   async installations(): Promise<Installation[]> {
     const found = await this.json<
       {
+        id?: number;
+        repository_selection?: string;
         account?: { login?: string } | null;
         html_url?: string;
         suspended_at?: string | null;
@@ -336,6 +414,8 @@ export class GitHub {
       ),
     );
     return found.map((each) => ({
+      id: each.id ?? 0,
+      selected: each.repository_selection === "selected",
       account: each.account?.login ?? "",
       url: each.html_url ?? "",
       suspended: typeof each.suspended_at === "string",
@@ -440,6 +520,55 @@ export class GitHub {
     }
     unchecked.set(cacheKey, waits);
     return waits;
+  }
+
+  /**
+   * The repositories that an installation covers, 500 at most: for one that covers only
+   * those that its owner selected.
+   */
+  async repositories(installation: number): Promise<Set<string>> {
+    const token = await this.token(installation, null, { metadata: "read" });
+    const names = new Set<string>();
+    for (let page = 1; page <= 5; page += 1) {
+      const { repositories, total_count: count } = await this.json<{
+        total_count: number;
+        repositories: { full_name: string }[];
+      }>(
+        await this.call(
+          token,
+          "GET",
+          `/installation/repositories?per_page=100&page=${page}`,
+        ),
+      );
+      for (const each of repositories) {
+        names.add(each.full_name);
+      }
+      if (page * 100 >= count) {
+        break;
+      }
+    }
+    return names;
+  }
+
+  /**
+   * The open release pull requests of an account, the newest first, with one search: what
+   * /releases lists, without a call for each repository. The search takes the start of the
+   * name of a branch, and finds what the token may read and whatever is public.
+   */
+  async openReleases(
+    installation: number,
+    account: string,
+  ): Promise<OpenRelease[]> {
+    const token = await this.token(installation, null, {
+      contents: "read",
+      pull_requests: "read",
+    });
+    const { search } = await this.graphql<{
+      search: { nodes: FoundRelease[] };
+    }>(token, OPEN_RELEASES, {
+      query: `is:pr is:open archived:false head:${RELEASE_BRANCH} user:${account}`,
+    });
+    return search.nodes.map(foundRelease);
   }
 
   /**

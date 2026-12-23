@@ -18,10 +18,9 @@ interface Command {
 
 /** The commands of the pager, the one that is asked most first. */
 export function commands(t: Texts): Command[] {
-  return (["open", "clear", "status", "help"] as const).map((command) => ({
-    command,
-    description: t(`command.${command}`),
-  }));
+  return (["open", "releases", "clear", "status", "help"] as const).map(
+    (command) => ({ command, description: t(`command.${command}`) }),
+  );
 }
 
 /**

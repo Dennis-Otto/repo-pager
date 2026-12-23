@@ -81,6 +81,10 @@ Each thing offers the buttons that fit its state, from a fixed list, and a press
 
 `/open` lists what still waits for you, by repository. **[/open](buttons.md#open-in-the-chat)**
 
+### /releases in the chat
+
+`/releases` lists every release that could go out now, each with a button that lets it go. **[/releases](buttons.md#releases-in-the-chat)**
+
 ### /clear in the chat
 
 `/clear` deletes the topics of everything that is done, after a question. **[/clear](buttons.md#clear-in-the-chat)**
@@ -166,6 +170,7 @@ Workers KV has no compare-and-swap, and a write shows in other places of the net
 - the last daily limit that was used up, the release of the pager that isn't live yet, the last album of photos that it answered, and how far the sweep of the old topics came;
 - what waits a moment before it notifies, and which workflows fail, by their repository, their file and their commit;
 - when it tells of what waits for long the next time;
+- which releases `/releases` listed last;
 - when it last compared the GitHub App with its manifest, which messages came in the quiet hours, and the message that told of a wrong setting.
 
 In Workers KV, a write every 15 minutes would take a tenth of its 1000 writes a day.

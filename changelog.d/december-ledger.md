@@ -1,3 +1,7 @@
+### Features
+
+- **`/releases` lists every release that could go out,** of every repository that the pager watches, each with a 🚀 of its own: also one that the chat doesn't show yet, and one that its release bot would publish by itself only once a day. One tap runs its checks and publishes it once they are green.
+
 ### Bug fixes
 
 - **An answered reminder stays answered:** ✅ Renewed on the reminder of Claude's token is the last word for that day. The same reminder came once more on the day itself, although the token was new, when `CLAUDE_TOKEN_EXPIRES` still had the old day. The message now says to write the new one.

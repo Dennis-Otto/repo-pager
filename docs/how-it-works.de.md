@@ -81,6 +81,10 @@ Jede Sache bietet die Knöpfe, die zu ihrem Zustand passen, aus einer festen Lis
 
 `/open` listet, was noch auf dich wartet, nach Repository. **[/open](buttons.de.md#open-im-chat)**
 
+### /releases im Chat
+
+`/releases` listet jedes Release, das jetzt erscheinen könnte, jedes mit einem Knopf, der es gehen lässt. **[/releases](buttons.de.md#releases-im-chat)**
+
 ### /clear im Chat
 
 `/clear` löscht die Themen von allem, was erledigt ist, nach einer Rückfrage. **[/clear](buttons.de.md#clear-im-chat)**
@@ -164,6 +168,7 @@ Workers KV kennt kein Compare-and-Swap, und ein Schreibvorgang zeigt sich an and
 - das letzte Tageslimit, das aufgebraucht war, das Release des Pagers, das noch nicht live ist, das letzte Album von Fotos, das er beantwortet hat, und wie weit der Durchgang durch die alten Themen kam;
 - was einen Moment wartet, bevor es benachrichtigt, und welche Workflows scheitern, mit ihrem Repository, ihrer Datei und ihrem Commit;
 - wann er das nächste Mal von dem erzählt, was lange wartet;
+- welche Releases `/releases` zuletzt gelistet hat;
 - wann er die GitHub-App zuletzt mit ihrem Manifest verglichen hat, welche Nachrichten in den Ruhezeiten kamen, und die Nachricht, die von einer falschen Einstellung sprach.
 
 In Workers KV nähme ein Schreibvorgang alle 15 Minuten ein Zehntel seiner 1000 Schreibvorgänge am Tag.

@@ -24,6 +24,7 @@ export const en = {
   "button.clear": "🗑 Delete them",
 
   "command.open": "What still waits for you",
+  "command.releases": "Every release that could go out",
   "command.clear": "Delete the topics of what is done",
   "command.status": "How the pager is",
   "command.help": "What the pager does",
@@ -378,6 +379,21 @@ export const en = {
   "open.week": "📅 <b>Waiting for you for more than {days} days: {count}</b>",
   "open.later": "{thing} · ⏰ back on {time}",
   "open.more": "… and {count} more, for which this message has no room.",
+
+  "releases.title": "📦 <b>Open releases: {count}</b>",
+  "releases.none": "📦 No release is open: nothing waits to be published.",
+  "releases.waits": "🕐 {release} waits for you",
+  "releases.green": "✅ {release} is green",
+  "releases.running": "⏳ {release} isn't green yet",
+  "releases.wanted": "🚀 {release} is on its way",
+  "releases.stopped": "⛔ {release}: a check stops it, as its message says",
+  "releases.breaking": "· ⚠️ breaking changes",
+  "releases.how":
+    "🚀 publishes a release once its checks are green, and runs them if they wait.",
+  "releases.button": "🚀 {repo} {version}",
+  "answer.releasesOld": "This list is out of date: send /releases again.",
+  "answer.releaseStopped":
+    "Nothing started: a check stops this release. Its message has 🔁 Rerun and 🛠 Start fix.",
 
   "clear.none": "✅ Nothing to clear: no topic of a done thing is left.",
   "clear.ask":

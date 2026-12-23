@@ -7,7 +7,7 @@
 
 What each button does and when a thing offers it, and the commands of the chat. `/status`, which says how the pager is, is under [When something breaks](when-something-breaks.md#status-in-the-chat).
 
-**On this page:** [The buttons](#the-buttons) · [/open in the chat](#open-in-the-chat) · [/clear in the chat](#clear-in-the-chat)
+**On this page:** [The buttons](#the-buttons) · [/open in the chat](#open-in-the-chat) · [/releases in the chat](#releases-in-the-chat) · [/clear in the chat](#clear-in-the-chat)
 
 ## The buttons
 
@@ -110,6 +110,22 @@ A thing that offers no button, such as a workflow whose rerun of *After the chec
 
 It costs one list of Workers KV, which leaves out every closed record by its time of expiration, and one read per open thing, which a command of the maintainer asks for rarely enough for the free plan. It acts on nothing and sends nothing to the control repository, and its answer goes into the thread that the question came from: like `/status`, it is the answer to a question, not a message that all is well.
 
+## /releases in the chat
+
+The pager says nothing of a release that goes out by itself, such as with the daily run of the release bot of the blueprint, and it shows one that waits for you only half an hour after it was first seen. `/releases` is for the one that you want now: it lists every open release pull request of the repositories that the pager serves, with a button for each (`src/release-list.ts`).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-releases-en.dark.png">
+  <img src="images/screenshots/chat-releases-en.png" alt="The answer of Repo Pager to /releases: Open releases: 3. issue-assistant 2.3.0 is on its way, paperless-sync 1.7.0 waits for you, and repo-blueprint 1.30.0 is green, with breaking changes. Below, that the button publishes a release once its checks are green and runs them if they wait, and one button each for paperless-sync 1.7.0 and repo-blueprint 1.30.0">
+</picture>
+
+- **What a line says:** 🕐 its checks wait for your word, ✅ it is green, ⏳ its checks aren't green yet, 🚀 it is on its way, or ⛔ a check stops it. *⚠️ breaking changes* stands beside a release that has some, and the name of each links to its pull request.
+- **🚀 with the name of a release** lets it go, as 🚀 **Release** of its own message does ([How a release goes out](releases-and-failures.md#how-a-release-goes-out)): its checks run if they wait, and it is published once they are green; one that is green already merges at once. The list then says that it is on its way, and the release gets its message and its topic, quietly, with ✋ **Hold back** for a press that slipped.
+- **Without a button** are a release that is on its way and one that a check stops, whose own message has 🔁 **Rerun** and 🛠 **Start fix**.
+- **A button names the version that the list showed.** When a merge made another version of it since, the press releases nothing and says so.
+
+It costs one search of GitHub for each account that the pager serves, and one read of Workers KV for each release. It lists up to 20 and links to the rest.
+
 ## /clear in the chat
 
 <picture>
@@ -125,4 +141,4 @@ It costs one list of Workers KV, which leaves out every closed record by its tim
 
 It costs a list of Workers KV for the question and one for the press, and a read and a write for each thing. Where `DONE_TOPIC_HOURS` is set, the schedule takes the topics by itself, and `/clear` only sooner.
 
-The menu of Telegram has `/clear`, `/open`, `/status` and `/help`, in the language of the pager: the schedule registers them once for each list, for your chat alone (`src/commands.ts`).
+The menu of Telegram has `/open`, `/releases`, `/clear`, `/status` and `/help`, in the language of the pager: the schedule registers them once for each list, for your chat alone (`src/commands.ts`).

@@ -7,7 +7,7 @@ import architecture from "../docs/architecture.md?raw";
 /** Every page of docs/, by its name without .md, such as messages or messages.de. */
 const PAGES = Object.fromEntries(
   Object.entries(
-    import.meta.glob<string>("../docs/*.md", {
+    import.meta.glob("../docs/*.md", {
       eager: true,
       query: "?raw",
       import: "default",

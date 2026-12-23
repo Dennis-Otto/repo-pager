@@ -7,7 +7,7 @@
 
 Was jeder Knopf tut und wann eine Sache ihn bietet, und die Befehle des Chats. `/status`, das sagt, wie es dem Pager geht, steht unter [Wenn etwas kaputtgeht](when-something-breaks.de.md#status-im-chat).
 
-**Auf dieser Seite:** [Die Knöpfe](#die-knöpfe) · [/open im Chat](#open-im-chat) · [/clear im Chat](#clear-im-chat)
+**Auf dieser Seite:** [Die Knöpfe](#die-knöpfe) · [/open im Chat](#open-im-chat) · [/releases im Chat](#releases-im-chat) · [/clear im Chat](#clear-im-chat)
 
 ## Die Knöpfe
 
@@ -109,6 +109,22 @@ Eine Sache, die keinen Knopf bietet, etwa ein Workflow, dessen Neustart durch *A
 
 Sie kostet eine Liste von Workers KV, die jeden geschlossenen Eintrag an seiner Zeit des Verfalls auslässt, und einen Lesevorgang pro offener Sache, was ein Befehl des Maintainers selten genug für den kostenlosen Tarif verlangt. Sie handelt auf nichts und schickt dem Steuer-Repository nichts, und ihre Antwort geht in den Thread, aus dem die Frage kam: Wie `/status` ist sie die Antwort auf eine Frage, keine Nachricht, dass alles gut ist.
 
+## /releases im Chat
+
+Von einem Release, das von selbst erscheint, etwa mit dem täglichen Lauf des Release-Bots des Blueprints, sagt der Pager nichts, und eines, das auf dich wartet, zeigt er erst eine halbe Stunde, nachdem er es zuerst sah. `/releases` ist für das eine, das du jetzt willst: Es listet jeden offenen Release-Pull-Request der Repositorys, die der Pager bedient, mit einem Knopf für jeden (`src/release-list.ts`).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/screenshots/chat-releases-de.dark.png">
+  <img src="images/screenshots/chat-releases-de.png" alt="Die Antwort von Repo Pager auf /releases: Offene Releases: 3. issue-assistant 2.3.0 ist unterwegs, paperless-sync 1.7.0 wartet auf dich, und repo-blueprint 1.30.0 ist grün, mit inkompatiblen Änderungen. Darunter, dass der Knopf ein Release veröffentlicht, sobald seine Checks grün sind, und sie startet, wenn sie warten, und je ein Knopf für paperless-sync 1.7.0 und repo-blueprint 1.30.0">
+</picture>
+
+- **Was eine Zeile sagt:** 🕐 seine Checks warten auf dein Wort, ✅ es ist grün, ⏳ seine Checks sind noch nicht grün, 🚀 es ist unterwegs, oder ⛔ ein Check hält es auf. *⚠️ inkompatible Änderungen* steht neben einem Release, das welche hat, und der Name jedes Releases führt zu seinem Pull Request.
+- **🚀 mit dem Namen eines Releases** lässt es gehen, wie 🚀 **Veröffentlichen** seiner eigenen Nachricht ([Wie ein Release erscheint](releases-and-failures.de.md#wie-ein-release-erscheint)): Seine Checks laufen, wenn sie warten, und es erscheint, sobald sie grün sind; eines, das schon grün ist, wird sofort gemergt. Die Liste sagt dann, dass es unterwegs ist, und das Release bekommt seine Nachricht und sein Thema, still, mit ✋ **Zurückhalten** für einen Druck, der danebenging.
+- **Ohne Knopf** sind ein Release, das unterwegs ist, und eines, das ein Check aufhält: Dessen eigene Nachricht hat 🔁 **Neu starten** und 🛠 **Fix starten**.
+- **Ein Knopf nennt die Version, die die Liste zeigte.** Hat ein Merge seither eine andere daraus gemacht, veröffentlicht der Druck nichts und sagt das.
+
+Es kostet eine Suche von GitHub für jedes Konto, das der Pager bedient, und einen Lesezugriff auf Workers KV für jedes Release. Es listet bis zu 20 und verweist auf den Rest.
+
 ## /clear im Chat
 
 <picture>
@@ -124,4 +140,4 @@ Sie kostet eine Liste von Workers KV, die jeden geschlossenen Eintrag an seiner 
 
 Es kostet je eine Auflistung von Workers KV für die Frage und für den Druck, und ein Lesen und ein Schreiben pro Sache. Wo `DONE_TOPIC_HOURS` gesetzt ist, nimmt der Zeitplan die Themen von selbst, und `/clear` nur früher.
 
-Das Menü von Telegram hat `/clear`, `/open`, `/status` und `/help`, in der Sprache des Pagers: Der Zeitplan registriert sie einmal für jede Liste, nur für deinen Chat (`src/commands.ts`).
+Das Menü von Telegram hat `/open`, `/releases`, `/clear`, `/status` und `/help`, in der Sprache des Pagers: Der Zeitplan registriert sie einmal für jede Liste, nur für deinen Chat (`src/commands.ts`).

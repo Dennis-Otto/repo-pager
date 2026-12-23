@@ -30,6 +30,6 @@ Option 3.
 
 ## Consequences
 
-The replay brings 122 messages that notify in place of 165 while the checks run with every push, and 113 with the new release bot: 22 releases, each of which waited for half an hour for somebody to want it. A maintainer who wants a release within minutes of a merge finds it on GitHub, not in the chat.
+The replay brings 122 messages that notify in place of 165 while the checks run with every push, and 113 with the new release bot: 22 releases, each of which waited for half an hour for somebody to want it. A maintainer who wants a release within minutes of a merge asks for it with `/releases`, which lists every open release with a 🚀 of its own, also those that the release bot releases by itself: it is the answer to a question, from one search of GitHub for each account, so the chat says no more by itself than before.
 
 A release that the pager carries needs the pager to be up when its checks end; the schedule looks after it once an hour. `GITHUB_USER_TOKEN` acts in the maintainer's name for one thing more, with the permission that it had.

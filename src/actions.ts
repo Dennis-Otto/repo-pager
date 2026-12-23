@@ -67,11 +67,12 @@ const refused = (text: string): Reply => ({ text, alert: true });
  * be reached: a second press of a button that the message still shows is then
  * refused as out of date, rather than acting on GitHub twice, the press still gets
  * the answer of its action, and the next change of the thing shows the right
- * message.
+ * message. A thing that the chat didn't show, such as a release of /releases, gets its
+ * first message quietly, since its maintainer has just pressed.
  */
 export async function acted(context: Context, item: Item): Promise<void> {
   try {
-    await show(context, item);
+    await show(context, item, false, item.messageId === null);
   } catch (error) {
     console.warn(
       `Telegram shows no change after an action on GitHub: ${describe(error)}; kept the new state`,
@@ -533,6 +534,27 @@ export async function deleteTopic(
 }
 
 /**
+ * What a press says when GitHub refused what it asked for, had no answer in time, or
+ * when nothing may act in the maintainer's name. Any other error passes on.
+ */
+export function refusal(context: Context, error: unknown): Reply {
+  if (error instanceof NoUserToken) {
+    return refused(context.t("answer.noUserToken"));
+  }
+  if (error instanceof UserTokenRefused) {
+    return refused(context.t("answer.userTokenRefused"));
+  }
+  // A call that ran past its deadline may have acted all the same.
+  if (error instanceof NoAnswer) {
+    return refused(context.t("answer.noAnswer"));
+  }
+  if (error instanceof GitHubError) {
+    return refused(context.t("answer.refused", { detail: error.detail }));
+  }
+  throw error;
+}
+
+/**
  * Run the action of a pressed button on its thing, if the thing still offers it:
  * every action but 🗑 Delete topic, which acts on a topic (deleteTopic()).
  */
@@ -617,19 +639,6 @@ export async function press(
         return await choose(context, item as Decision, pressed.version);
     }
   } catch (error) {
-    if (error instanceof NoUserToken) {
-      return refused(context.t("answer.noUserToken"));
-    }
-    if (error instanceof UserTokenRefused) {
-      return refused(context.t("answer.userTokenRefused"));
-    }
-    // A call that ran past its deadline may have acted all the same.
-    if (error instanceof NoAnswer) {
-      return refused(context.t("answer.noAnswer"));
-    }
-    if (error instanceof GitHubError) {
-      return refused(context.t("answer.refused", { detail: error.detail }));
-    }
-    throw error;
+    return refusal(context, error);
   }
 }
