@@ -343,7 +343,15 @@ Then `git push`: the push to `main` goes live by itself when Workers Builds depl
 
 ### An app from an older manifest
 
-A release may bring a permission or an event that the GitHub App of your instance doesn't have yet. The pager tells you so by itself, in the topic *🔔 GitHub App of the pager* and in `/status`, with what is missing and the page that adds it ([How it works](how-it-works.md#what-the-github-app-lacks)). You add it in the settings of the app, under *Permissions & events*; this is what each is for:
+A release may bring a permission or an event that the GitHub App of your instance doesn't have yet. The pager tells you so by itself, in the topic *🔔 GitHub App of the pager* and in `/status`, with what is missing and the page that adds it ([How it works](how-it-works.md#what-the-github-app-lacks)). You add it in the settings of the app, under *Permissions & events*, and an event needs its permission first:
+
+1. Set the permission further up on that page, under *Repository permissions*, such as *Repository security advisories: Read-only* for the event *Repository advisory*. The page lists an event only once the app has the permission that it needs; the reminder names it for each missing event.
+2. Tick the event further down, under *Subscribe to events*.
+3. If the list doesn't have the event although its permission is set, set that permission to *No access* and back: the list then looks again.
+4. Save the changes, and accept a new permission for each installation.
+5. If the event still isn't there, leave it and press ✅ **Done** on the reminder. It stays away until something else is missing, over every later version of the pager, and `/status` still names the event. What it stands for, such as a private vulnerability report, then comes at most by mail from GitHub.
+
+This is what each is for:
 
 - **Check run and Workflow run to drop:** such an app has the events *Check run* and *Workflow run*, which used up the free plan of Cloudflare on a busy day of a fleet of repositories: on 2026-11-16, ten repositories ran 11,746 runs of GitHub Actions, which came as about 160,000 deliveries.
     - Drop both in the settings of the app, under *Permissions & events*, at the end of the page under *Subscribe to events*: untick **Check run** and **Workflow run**, keep **Check suite** ticked, and save the changes with the button at the bottom.

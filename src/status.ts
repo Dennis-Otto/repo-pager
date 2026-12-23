@@ -8,7 +8,7 @@
  * decision 0013 turned down: the check from outside stays what catches a dead
  * pager. Like the health, it names no secret and changes nothing.
  */
-import { missingWords } from "./app.ts";
+import { isPutAside, missingWords } from "./app.ts";
 import { errorOf, type Failure, type Health, health } from "./health.ts";
 import { NAMES as LIMIT_NAMES, type LimitHit } from "./limits.ts";
 import type { Context } from "./pager.ts";
@@ -114,18 +114,32 @@ function telegram(context: Context, state: Health["telegram"]): string[] {
   return lines;
 }
 
+/** The most characters of one thing that the app lacks: the steps of every event at once fit. */
+const MAX_LACK = 1800;
+
 /**
  * Whether GitHub takes the key of the app, and one line for each thing that the app
- * or an installation of it lacks, since GitHub sends no event of it.
+ * or an installation of it lacks, since GitHub sends no event of it, with the steps for
+ * an event, and whether the maintainer put all of that aside.
  */
-function github(context: Context, state: Health["github"]): string[] {
+async function github(
+  context: Context,
+  state: Health["github"],
+): Promise<string[]> {
   const { t } = context;
   if (!state.ok) {
     return [t("status.githubRefused", { error: html(state.error) })];
   }
-  return state.missing === undefined
-    ? [t("status.github")]
-    : missingWords(t, state.missing).map((each) => `⚠️ ${html(each, 1000)}`);
+  if (state.missing === undefined) {
+    return [t("status.github")];
+  }
+  const { missing } = state;
+  return [
+    ...missingWords(t, missing).map((each) => `⚠️ ${html(each, MAX_LACK)}`),
+    ...((await isPutAside(context, missing))
+      ? [t("status.appAside", { done: t("button.doneApp") })]
+      : []),
+  ];
 }
 
 /** How long /status names a daily limit that the pager used up. */
@@ -231,7 +245,7 @@ export async function status(context: Context): Promise<string> {
     ...failure(context, now.failure, now.schedule),
     ...limit(context, now.limit),
     ...telegram(context, now.telegram),
-    ...github(context, now.github),
+    ...(await github(context, now.github)),
     await control(context),
     ...tokens(context, now.tokens),
   ].join("\n");

@@ -339,7 +339,15 @@ Dann `git push`: Der Push auf `main` geht von selbst live, wenn Workers Builds d
 
 ### Eine App aus einem älteren Manifest
 
-Ein Release kann ein Recht oder ein Ereignis bringen, das die GitHub-App deiner Instanz noch nicht hat. Der Pager sagt es dir von selbst, im Thema *🔔 GitHub-App des Pagers* und in `/status`, mit dem, was fehlt, und der Seite, die es ergänzt ([So arbeitet er](how-it-works.de.md#was-der-github-app-fehlt)). Du ergänzt es in den Einstellungen der App, unter *Permissions & events*; wofür jedes da ist:
+Ein Release kann ein Recht oder ein Ereignis bringen, das die GitHub-App deiner Instanz noch nicht hat. Der Pager sagt es dir von selbst, im Thema *🔔 GitHub-App des Pagers* und in `/status`, mit dem, was fehlt, und der Seite, die es ergänzt ([So arbeitet er](how-it-works.de.md#was-der-github-app-fehlt)). Du ergänzt es in den Einstellungen der App, unter *Permissions & events*, und ein Ereignis braucht zuerst seine Berechtigung:
+
+1. Setz die Berechtigung weiter oben auf dieser Seite, unter *Repository permissions*, etwa *Repository security advisories: Read-only* für das Ereignis *Repository advisory*. Die Seite listet ein Ereignis erst, wenn die App die Berechtigung hat, die es braucht; die Erinnerung nennt sie für jedes fehlende Ereignis.
+2. Hak das Ereignis weiter unten an, unter *Subscribe to events*.
+3. Fehlt es in der Liste, obwohl seine Berechtigung gesetzt ist, stell die Berechtigung auf *No access* und wieder zurück: Dann sieht die Liste neu nach.
+4. Speichere die Änderungen und nimm eine neue Berechtigung für jede Installation an.
+5. Fehlt das Ereignis immer noch, lass es und drück ✅ **Erledigt** auf der Erinnerung. Sie bleibt dann weg, bis etwas anderes fehlt, auch über jede spätere Version des Pagers, und `/status` nennt das Ereignis weiter. Wofür es steht, etwa eine vertrauliche Meldung einer Sicherheitslücke, kommt dann höchstens per Mail von GitHub.
+
+Wofür jedes da ist:
 
 - **Check run und Workflow run abwählen:** Eine solche App hat die Ereignisse *Check run* und *Workflow run*, die an einem vollen Tag einer Flotte von Repositorys den kostenlosen Plan von Cloudflare aufgebraucht haben: Am 2026-11-16 liefen in zehn Repositorys 11.746 Läufe von GitHub Actions, die als etwa 160.000 Zustellungen kamen.
     - Nimm beide in den Einstellungen der App heraus, unter *Permissions & events*, am Ende der Seite unter *Subscribe to events*: Entferne den Haken bei **Check run** und **Workflow run**, lass **Check suite** angehakt und speichere mit dem Knopf unten.

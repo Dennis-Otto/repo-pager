@@ -50,7 +50,7 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `together.ts`: Workflows that fail for one reason, of which only the first notifies.
 - `broken.ts`: What broke a workflow: the first error of its job that says more than an exit code.
 - `tokens.ts`: The days on which the three tokens of the maintainer expire, and their reminders.
-- `app.ts`: What the GitHub App and its installations lack of `github-app.json`, for `/status`, the health and a reminder.
+- `app.ts`: What the GitHub App and its installations lack of `github-app.json`, for `/status`, the health and a reminder, with the permission that each event needs from `github-app-events.json`, and what the maintainer put aside of it.
 - `sweep.ts`: The one sweep of the topics that were done before `DONE_TOPIC_HOURS` came.
 - `advisories.ts`: A private vulnerability report, and its reminder on the day before its acknowledgement is due, which reads only the state of the advisory.
 - `deliveries.ts`: The events of GitHub that failed, which the schedule has GitHub deliver again, three attempts in all, within the 50 calls of a request; an event whose attempts all failed is an entry of the alarm of the control repository.

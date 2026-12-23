@@ -3,10 +3,12 @@
 // a reminder that comes once and ends by itself.
 import { describe, expect, it, vi } from "vitest";
 
-import { APP as LOOK, LOOK_AGAIN, type Look } from "../src/app.ts";
+import { ASIDE, APP as LOOK, LOOK_AGAIN, type Look } from "../src/app.ts";
+import { CLEAR } from "../src/clear.ts";
 import { health } from "../src/health.ts";
 import { runSchedule } from "../src/schedule.ts";
 import type { Settings } from "../src/settings.ts";
+import { LANGUAGES, texts } from "../src/texts.ts";
 import type { Reminder } from "../src/things.ts";
 import { handleUpdate } from "../src/updates.ts";
 import { VERSION } from "../src/version.ts";
@@ -69,6 +71,37 @@ async function appWorld(
   withTopics(w.net);
   answers(w, found, installations);
   return w;
+}
+
+/** Press a button of the reminder, in its own message. */
+async function press(w: World, data: string): Promise<string> {
+  return handleUpdate(w.context, {
+    callback_query: { id: "1", from: { id: CHAT }, data },
+  });
+}
+
+/** The answer to /status, line by line. */
+async function status(w: World): Promise<string[]> {
+  w.net.calls = [];
+  await handleUpdate(w.context, {
+    message: {
+      message_id: 1,
+      chat: { id: CHAT },
+      from: { id: CHAT },
+      text: "/status",
+    },
+  });
+  return (sent(w)[0] ?? "").split("\n");
+}
+
+/** What the next look at the app sends, as after a new version of the pager. */
+async function newVersion(w: World, hours = 1): Promise<string[]> {
+  const look = (await w.context.local.get<Look>(LOOK)) as Look;
+  await w.context.local.put<Look>(LOOK, { ...look, version: "0.0.1" });
+  w.clock.now += hours * LOOK_AGAIN;
+  w.net.calls = [];
+  await runSchedule(w.context);
+  return sent(w);
 }
 
 /** The texts of the messages that the run sent. */
@@ -200,7 +233,15 @@ describe("the reminder of what the GitHub App lacks", () => {
       [
         "🔔 GitHub keeps something from the pager, so what depends on it never comes:",
         `• The GitHub App lacks permissions that this version of the pager uses: Actions: Read and write, Discussions: Read and write. Add them at ${PAGE} and then accept them for each installation.`,
-        `• The GitHub App isn't subscribed to events that this version of the pager reads: Discussion, Discussion comment. Tick them under “Subscribe to events” at ${PAGE} and save.`,
+        "• The GitHub App isn't subscribed to events that this version of the pager reads: Discussion, Discussion comment.",
+        `1. Open ${PAGE}`,
+        "2. Under “Repository permissions”, this has to be set:",
+        "– Discussions: at least Read and write, for Discussion, Discussion comment",
+        "3. Tick each missing event further down, under “Subscribe to events”. The list only has it once its permission is set.",
+        "4. It isn't there although the permission is set? Set that to “No access” and back, and the list looks again.",
+        "5. Save the changes.",
+        "6. If it still isn't there, leave it. Then at most a mail from GitHub tells you of: new discussions, comments on discussions.",
+        "You can't fix it? ✅ Done keeps this quiet until something else is missing, and /status still shows it.",
       ].join("\n"),
     ]);
     const message = w.net.telegram("sendMessage")[0]?.body;
@@ -259,9 +300,7 @@ describe("the reminder of what the GitHub App lacks", () => {
   it("stays closed with ✅ Done while the same is missing, and is looked at once a day", async () => {
     const w = await appWorld(OLD);
     const [id] = await runSchedule(w.context);
-    await handleUpdate(w.context, {
-      callback_query: { id: "1", from: { id: CHAT }, data: `done:${id}` },
-    });
+    await press(w, `done:${id}`);
     w.clock.now += LOOK_AGAIN;
     expect(await runSchedule(w.context)).toEqual([]);
     expect((await w.context.local.get<Look>(LOOK))?.reminded).toBeUndefined();
@@ -280,6 +319,214 @@ describe("the reminder of what the GitHub App lacks", () => {
     w.net.calls = [];
     await runSchedule(w.context);
     expect(w.net.telegram("editMessageText")).toEqual([]);
+  });
+
+  it("names the permission of each missing event, the lowest level that it needs, in German too", async () => {
+    const w = await appWorld(
+      app({}, ["repository_advisory", "issue_comment", "issues"]),
+      [],
+      { language: "de" },
+    );
+    await runSchedule(w.context);
+    expect(sent(w)).toEqual([
+      [
+        "🔔 GitHub hält etwas vom Pager fern, also kommt nie, was davon abhängt:",
+        "• Die GitHub-App hat Ereignisse nicht abonniert, die diese Version des Pagers liest: Issue comment, Issues, Repository advisory.",
+        `1. Öffne ${PAGE}`,
+        "2. Unter „Repository permissions“ muss gesetzt sein:",
+        "– Issues: mindestens Read-only, für Issue comment, Issues",
+        "– Repository security advisories: mindestens Read-only, für Repository advisory",
+        "3. Hak jedes fehlende Ereignis weiter unten an, unter „Subscribe to events“. Es steht erst in der Liste, wenn seine Berechtigung gesetzt ist.",
+        "4. Es fehlt dort, obwohl die Berechtigung gesetzt ist? Stell sie auf „No access“ und wieder zurück, dann sieht die Liste neu nach.",
+        "5. Speichere die Änderungen.",
+        "6. Fehlt es immer noch, lass es. Dann meldet dir höchstens eine Mail von GitHub: Kommentare zu Issues und Pull Requests, neue Issues, private Meldungen von Sicherheitslücken.",
+        "Es geht nicht? ✅ Erledigt hält das still, bis etwas anderes fehlt, und /status zeigt es weiter.",
+      ].join("\n"),
+    ]);
+  });
+
+  it("shows every step, in the reminder and in /status, for an app that lacks everything", async () => {
+    for (const language of LANGUAGES) {
+      const w = await appWorld(
+        {
+          slug: "a-repo-pager-whose-name-is-as-long",
+          owner: {
+            login: "an-organization-whose-name-is-long-too",
+            type: "Organization",
+          },
+        },
+        [],
+        { language },
+      );
+      await runSchedule(w.context);
+      const [text = ""] = sent(w);
+      const t = texts(language);
+      expect(text).toContain(t("app.lost.secret_scanning_alert"));
+      expect(text).toContain(
+        t("reminder.appQuiet", { done: t("button.doneApp") }),
+      );
+      expect(text).not.toContain("…");
+      const lines = (await status(w)).join("\n");
+      expect(lines).toContain(`${t("app.lost.secret_scanning_alert")}.`);
+      // Telegram takes no longer message.
+      expect(lines.length).toBeLessThan(4096);
+    }
+  });
+
+  it("says once what comes only by mail when it is put aside, and /status that it is", async () => {
+    const w = await appWorld(app({}, ["repository_advisory"]));
+    const [id] = await runSchedule(w.context);
+    const line =
+      "🔕 Put aside with ✅ Done: the pager reminds of it only when something else is missing.";
+    expect(await status(w)).not.toContain(line);
+
+    w.net.calls = [];
+    await press(w, `done:${id}`);
+    expect(w.net.telegram("editMessageText")[0]?.body.text).toContain(
+      "<i>🔕 Put aside until something else is missing; /status still shows it. Until then, at most a mail from GitHub tells you of: private vulnerability reports.</i>",
+    );
+    const lines = await status(w);
+    expect(lines).toContain(
+      "⚠️ The GitHub App isn't subscribed to events that this version of the pager reads: Repository advisory.",
+    );
+    expect(lines).toContain(line);
+
+    // Without an event, no mail of GitHub stands in for what is missing.
+    const other = await appWorld(app({ actions: "read" }));
+    const [permission] = await runSchedule(other.context);
+    other.net.calls = [];
+    await press(other, `done:${permission}`);
+    expect(other.net.telegram("editMessageText")[0]?.body.text).toContain(
+      "<i>🔕 Put aside until something else is missing; /status still shows it.</i>",
+    );
+  });
+
+  it("stays quiet after ✅ Done with each new version, also without its topic and its record", async () => {
+    const w = await appWorld(app({}, ["repository_advisory"]));
+    const [id] = await runSchedule(w.context);
+    await press(w, `done:${id}`);
+    expect(await newVersion(w)).toEqual([]);
+    // 🗑 Delete topic, /clear and DONE_TOPIC_HOURS delete the topic with its message.
+    await press(w, `delete:${id}`);
+    await press(w, CLEAR);
+    expect((await w.context.store.get(id as string))?.cleared).toBe(true);
+    expect(await newVersion(w)).toEqual([]);
+    // The record of a done thing goes after 30 days.
+    await w.context.store.forget(id as string);
+    expect(await newVersion(w, 31 * 24)).toEqual([]);
+    expect(await newVersion(w)).toEqual([]);
+    expect(await reminders(w)).toEqual([]);
+  });
+
+  it("stays quiet after ✅ Done when a part of what was missing is there", async () => {
+    const w = await appWorld(
+      app({ secret_scanning_alerts: undefined }, [
+        "repository_advisory",
+        "secret_scanning_alert",
+      ]),
+    );
+    const [id] = await runSchedule(w.context);
+    await press(w, `done:${id}`);
+    answers(w, app({}, ["repository_advisory"]));
+    expect(await newVersion(w)).toEqual([]);
+    expect(await w.context.local.get(ASIDE)).toEqual([
+      "event Repository advisory",
+    ]);
+  });
+
+  it("comes again after ✅ Done with something else, or with what was there in between", async () => {
+    const without = app({}, ["repository_advisory"]);
+    const w = await appWorld(without);
+    const [id] = await runSchedule(w.context);
+    await press(w, `done:${id}`);
+
+    // Something else: the new reminder names all of it.
+    answers(w, app({}, ["repository_advisory", "issues"]));
+    expect((await newVersion(w))[0]).toContain(
+      "reads: Issues, Repository advisory.",
+    );
+    // Once that is there, only what was put aside is left: the reminder ends in place.
+    answers(w, without);
+    expect(await newVersion(w)).toEqual([]);
+    expect(w.net.telegram("editMessageText")[0]?.body.text).toContain(
+      "🔕 Put aside until something else is missing",
+    );
+    expect(await reminders(w)).toEqual([]);
+
+    // There in between, and missing again: the same reminder opens again.
+    answers(w, APP);
+    expect(await newVersion(w)).toEqual([]);
+    expect(await w.context.local.get(ASIDE)).toEqual([]);
+    answers(w, without);
+    expect(await newVersion(w)).toHaveLength(1);
+    const [open] = await reminders(w);
+    expect(open?.id).toBe(id);
+    expect(open?.note).toBeNull();
+  });
+
+  it("is edited in place while it is open, when a part is there or the pager has other words", async () => {
+    const w = await appWorld(OLD);
+    const [id] = await runSchedule(w.context);
+    answers(w, app({}, ["discussion"]));
+    expect(await newVersion(w)).toEqual([]);
+    const [open] = await reminders(w);
+    expect(open?.id).toBe(id);
+    expect(open?.text).toContain("reads: Discussion.");
+    expect(w.net.telegram("editMessageText")).toHaveLength(1);
+    // The same words again cost no edit.
+    expect(await newVersion(w)).toEqual([]);
+    expect(w.net.telegram("editMessageText")).toEqual([]);
+
+    // ⏰ Later brings it back once, with the words of now.
+    await press(w, `later:${id}`);
+    w.clock.now += 4 * LOOK_AGAIN;
+    w.net.calls = [];
+    await runSchedule(w.context);
+    expect(sent(w)).toEqual([`🔔 ${open?.text}`]);
+  });
+
+  it("keeps what was closed or is open from before the pager noted what it named", async () => {
+    const found = app({}, ["repository_advisory"]);
+    const old = async (w: World, id: string, change: Partial<Reminder>) => {
+      const item = (await w.context.store.get(id)) as Reminder;
+      delete item.lacks;
+      await w.context.store.put({ ...item, ...change });
+    };
+    // Closed with ✅ Done by that version, whose note of the look has no word of it.
+    const w = await appWorld(found);
+    const [id = ""] = await runSchedule(w.context);
+    await old(w, id, { state: "done" });
+    expect(await newVersion(w)).toEqual([]);
+    await w.context.store.forget(id);
+    expect(await newVersion(w)).toEqual([]);
+
+    // Open: it gets the words of this version, in place, and ✅ Done holds.
+    const open = await appWorld(found);
+    const [other = ""] = await runSchedule(open.context);
+    await old(open, other, { text: "Tick them and save." });
+    expect(await newVersion(open)).toEqual([]);
+    expect(open.net.telegram("editMessageText")[0]?.body.text).toContain(
+      "1. Open ",
+    );
+    await press(open, `done:${other}`);
+    await open.context.store.forget(other);
+    expect(await newVersion(open)).toEqual([]);
+
+    // Pressed before the first look of this version, which knows it by its record then.
+    const early = await appWorld(found);
+    const [pressed = ""] = await runSchedule(early.context);
+    await old(early, pressed, {});
+    await press(early, `done:${pressed}`);
+    expect(await newVersion(early)).toEqual([]);
+
+    // Ended by that version itself, since nothing was missing: it opens again.
+    const ended = await appWorld(found);
+    const [last = ""] = await runSchedule(ended.context);
+    await old(ended, last, {
+      state: "done",
+      note: "✅ The GitHub App has all that it needs now.",
+    });
+    expect(await newVersion(ended)).toHaveLength(1);
   });
 
   it("looks at once with a new version, and never without the calls for a message", async () => {

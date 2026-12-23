@@ -585,6 +585,11 @@ export interface Reminder extends Base {
   expired?: true;
   /** It names what the GitHub App lacks (src/app.ts), and no token. */
   app?: true;
+  /**
+   * What the GitHub App lacked when it came, each in a few words that src/app.ts
+   * compares; none in one from before the pager kept it.
+   */
+  lacks?: string[];
 }
 
 /**

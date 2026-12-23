@@ -346,6 +346,10 @@ export const de: Catalog = {
   "note.tokenRenewed":
     "🔑 Das Token wurde erneuert oder entfernt, also ist diese Erinnerung erledigt.",
   "note.appComplete": "✅ Die GitHub-App hat jetzt alles, was sie braucht.",
+  "note.appAside":
+    "🔕 Beiseitegelegt, bis etwas anderes fehlt; /status zeigt es weiter.",
+  "note.appLost":
+    "Bis dahin meldet dir höchstens eine Mail von GitHub: {lost}.",
   "note.noAnswer":
     "⌛ Keine Antwort vom Steuer-Repository binnen einer Stunde: Sein Lauf im Actions-Tab sagt, warum.",
 
@@ -424,7 +428,22 @@ export const de: Catalog = {
   "app.permissions":
     "Der GitHub-App fehlen Berechtigungen, die diese Version des Pagers nutzt: {names}. Gib sie ihr auf {url} und nimm sie dann für jede Installation an.",
   "app.events":
-    "Die GitHub-App hat Ereignisse nicht abonniert, die diese Version des Pagers liest: {names}. Hak sie unter „Subscribe to events“ auf {url} an und speichere.",
+    "Die GitHub-App hat Ereignisse nicht abonniert, die diese Version des Pagers liest: {names}.\n1. Öffne {url}\n2. Unter „Repository permissions“ muss gesetzt sein:\n{permissions}\n3. Hak jedes fehlende Ereignis weiter unten an, unter „Subscribe to events“. Es steht erst in der Liste, wenn seine Berechtigung gesetzt ist.\n4. Es fehlt dort, obwohl die Berechtigung gesetzt ist? Stell sie auf „No access“ und wieder zurück, dann sieht die Liste neu nach.\n5. Speichere die Änderungen.\n6. Fehlt es immer noch, lass es. Dann meldet dir höchstens eine Mail von GitHub: {lost}.",
+  "status.appAside":
+    "🔕 Mit {done} beiseitegelegt: Der Pager erinnert erst wieder, wenn etwas anderes fehlt.",
+  "app.eventPermission": "– {permission}: mindestens {level}, für {names}",
+  "app.lost.check_suite": "gescheiterte Läufe von Workflows",
+  "app.lost.code_scanning_alert": "Warnungen von Code Scanning",
+  "app.lost.discussion": "neue Diskussionen",
+  "app.lost.discussion_comment": "Kommentare zu Diskussionen",
+  "app.lost.issue_comment": "Kommentare zu Issues und Pull Requests",
+  "app.lost.issues": "neue Issues",
+  "app.lost.pull_request": "neue Pull Requests",
+  "app.lost.pull_request_review": "Reviews von Pull Requests",
+  "app.lost.pull_request_review_comment": "Kommentare in Reviews",
+  "app.lost.release": "veröffentlichte Releases",
+  "app.lost.repository_advisory": "private Meldungen von Sicherheitslücken",
+  "app.lost.secret_scanning_alert": "geleakte Secrets",
   "app.unaccepted":
     "{account} hat Berechtigungen noch nicht angenommen, um die die GitHub-App bittet: {names}. Nimm sie auf {url} an.",
   "app.suspended":
@@ -504,6 +523,8 @@ export const de: Catalog = {
 
   "reminder.app":
     "GitHub hält etwas vom Pager fern, also kommt nie, was davon abhängt:",
+  "reminder.appQuiet":
+    "Es geht nicht? {done} hält das still, bis etwas anderes fehlt, und /status zeigt es weiter.",
   "reminder.days.one": "1 Tag",
   "reminder.days.many": "{days} Tagen",
   "reminder.soon":
