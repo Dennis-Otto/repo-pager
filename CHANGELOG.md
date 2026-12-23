@@ -7,6 +7,14 @@ requests when there is none.
 
 ## Unreleased
 
+## [0.17.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.16.0...v0.17.0) (2026-12-23)
+
+
+### Features
+
+* only what waits for you notifies, and a failing workflow says what broke ([#362](https://github.com/Dennis-Otto/repo-pager/issues/362)) ([ddad5a7](https://github.com/Dennis-Otto/repo-pager/commit/ddad5a79b5c2d29b965669bf34f9a7fb19584b4a))
+* **telegram:** ask about a contribution from anywhere, and hear once a week of what waits for long ([#363](https://github.com/Dennis-Otto/repo-pager/issues/363)) ([178835c](https://github.com/Dennis-Otto/repo-pager/commit/178835c1f9e9ec1bb93a464e64ea86e300e74906))
+
 ## [0.16.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.15.0...v0.16.0) (2026-12-23)
 
 ### Features
