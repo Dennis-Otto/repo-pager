@@ -6,6 +6,7 @@ import { env } from "cloudflare:test";
 import { expect } from "vitest";
 
 import manifest from "../github-app.json";
+import { COMMANDS, commands } from "../src/commands.ts";
 import { makeContext } from "../src/context.ts";
 import type { Deadlines } from "../src/deadlines.ts";
 import { forget } from "../src/github.ts";
@@ -267,7 +268,10 @@ export interface World {
   sleeps: number[];
 }
 
-/** A fresh world: an empty KV, no cached token, the network and the clock. */
+/**
+ * A fresh world: an empty KV, no cached token, the network and the clock, and a
+ * Telegram whose menu has the commands of the pager.
+ */
 export async function world(
   overrides: Partial<Settings> = {},
   deadlines?: Deadlines,
@@ -290,6 +294,7 @@ export async function world(
     undefined,
     deadlines,
   );
+  await context.local.put(COMMANDS, JSON.stringify(commands(context.t)));
   return { net, context, clock, sleeps };
 }
 

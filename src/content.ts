@@ -10,8 +10,11 @@
 /** The most characters of a body that the pager reads; GitHub keeps 65536 at most. */
 const MAX_BODY = 65536;
 
-/** The most characters of the start of a text that a message quotes. */
-export const MAX_EXCERPT = 500;
+/**
+ * The most characters of the start of a text that a message quotes: nearly every
+ * comment as a whole, and of a long report enough to know what it is about.
+ */
+export const MAX_EXCERPT = 1500;
 
 /**
  * A text of at most max characters of UTF-16, cut between two characters, with …

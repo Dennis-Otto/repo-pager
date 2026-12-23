@@ -394,7 +394,7 @@ describe("a draft that the maintainer wrote himself", () => {
     });
     expect(draft?.text).toContain("Only for you to read");
     // Its old message went with the topic, which is renamed and never deleted.
-    expect(w.net.telegram("deleteMessage")[0]?.body.message_id).toBe(7);
+    expect(w.net.telegram("editMessageText")[0]?.body.message_id).toBe(7);
     expect(w.net.telegram("editForumTopic")[0]?.body).toMatchObject({
       message_thread_id: 900,
       name: "↪️ Moved: 💬 demo#12 It breaks",
@@ -513,7 +513,6 @@ describe("the answers of Claude", () => {
         number: 3,
       }),
       proposal("later", { kind: "workflow", repo: REPO, path: WORKFLOW }),
-      proposal("fix", { kind: "workflow", repo: REPO, path: WORKFLOW }),
     ]) {
       expect((await send(w, value)).status, JSON.stringify(value)).toBe(400);
     }

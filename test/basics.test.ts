@@ -287,6 +287,7 @@ describe("settings", () => {
         PICTURES: "10",
         DONE_TOPIC_HOURS: "a day",
         QUIET_HOURS: "at night",
+        WAITING_DAYS: "never",
       }),
     ).toEqual([
       "TELEGRAM_CHAT_ID (a number)",
@@ -297,6 +298,7 @@ describe("settings", () => {
       "PICTURES (the pictures of an album, from 0 to 3)",
       "DONE_TOPIC_HOURS (hours from 0 to 336, or nothing to keep the topics)",
       "QUIET_HOURS (two times such as 22:00-07:00, or nothing to notify at any hour)",
+      "WAITING_DAYS (the days after which what waits is told of again, from 1 to 90, or nothing)",
     ]);
     expect(wrongOf({ ...complete, TELEGRAM_BOT_TOKEN: "" })).toEqual([
       "TELEGRAM_BOT_TOKEN",
@@ -312,6 +314,16 @@ describe("settings", () => {
     const none = read("");
     expect("settings" in none && none.settings).not.toHaveProperty(
       "quietHours",
+    );
+  });
+
+  it("reads the days of WAITING_DAYS, none when it is empty", () => {
+    const read = (WAITING_DAYS: string) =>
+      readSettings({ ...complete, WAITING_DAYS } as unknown as PagerEnv);
+    expect(read("7")).toMatchObject({ settings: { waitingDays: 7 } });
+    const none = read("");
+    expect("settings" in none && none.settings).not.toHaveProperty(
+      "waitingDays",
     );
   });
 
@@ -530,14 +542,14 @@ describe("the text of a message", () => {
     );
   });
 
-  it("quotes the start of what a contribution says, escaped and folded", () => {
+  it("quotes the start of what a contribution says, escaped", () => {
     const said = contribution({
       excerpt:
         '</blockquote><a href="https://evil.example/">x</a> <b>&amp;</b> <tg-spoiler>',
     });
     const text = render(said, START, en);
     expect(text).toContain(
-      '<a href="https://github.com/Dennis-Otto/demo/issues/12">#12 Title</a>\n<blockquote expandable>&lt;/blockquote&gt;&lt;a href=&quot;https://evil.example/&quot;&gt;x&lt;/a&gt; &lt;b&gt;&amp;amp;&lt;/b&gt; &lt;tg-spoiler&gt;</blockquote>',
+      '<a href="https://github.com/Dennis-Otto/demo/issues/12">#12 Title</a>\n<blockquote>&lt;/blockquote&gt;&lt;a href=&quot;https://evil.example/&quot;&gt;x&lt;/a&gt; &lt;b&gt;&amp;amp;&lt;/b&gt; &lt;tg-spoiler&gt;</blockquote>',
     );
     expect(text.match(/<blockquote/g)).toHaveLength(1);
     // The quote comes before the draft, which stays whole.
@@ -547,11 +559,11 @@ describe("the text of a message", () => {
       en,
     );
     expect(drafted).toMatch(
-      /<blockquote expandable>It breaks<\/blockquote>\n\n<b>Draft of a reply<\/b>.*\n<blockquote>Thanks<\/blockquote>$/,
+      /<blockquote>It breaks<\/blockquote>\n\n<b>Draft of a reply<\/b>.*\n<blockquote>Thanks<\/blockquote>$/,
     );
     // A closed thing still says what it was about.
     expect(render({ ...said, state: "sent" }, START, en)).toContain(
-      "<blockquote expandable>",
+      "<blockquote>",
     );
     expect(render(contribution(), START, en)).not.toContain("blockquote");
   });

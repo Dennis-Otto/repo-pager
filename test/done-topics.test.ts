@@ -13,7 +13,7 @@ import { hmacHex } from "../src/crypto.ts";
 import { SUBREQUESTS } from "../src/deliveries.ts";
 import { DUE, type Due } from "../src/due.ts";
 import { open } from "../src/open.ts";
-import { apply, show } from "../src/pager.ts";
+import { apply, MAX_FORMERS, show } from "../src/pager.ts";
 import { render } from "../src/render.ts";
 import type { Signal } from "../src/rules.ts";
 import { CLEAR_FOR, MAX_CLEARS, runSchedule } from "../src/schedule.ts";
@@ -765,12 +765,27 @@ describe("the topics of the versions before a release", () => {
     warn.mockRestore();
   });
 
-  it("hands nothing over where the instance keeps its done topics, or the topic went already", async () => {
-    const kept = await chat();
-    await ready(kept, "1.2.3", "abc");
-    await published(kept, "1.2.3");
-    await ready(kept, "1.3.0", "def");
-    expect(await release(kept)).not.toHaveProperty("formers");
+  it("hands the newest over where the instance keeps its done topics, for /clear alone", async () => {
+    const w = await chat();
+    await ready(w, "1.2.3", "abc");
+    await published(w, "1.2.3");
+    // As many as it keeps, from the versions before.
+    const formers = Array.from({ length: MAX_FORMERS }, (_, index) => ({
+      thread: 100 + index,
+      doneAt: START - HOUR,
+    }));
+    await w.context.store.put({ ...(await release(w)), formers });
+    await ready(w, "1.3.0", "def");
+    expect((await release(w)).formers).toEqual([
+      ...formers.slice(1),
+      { thread: 900, doneAt: START },
+    ]);
+    w.clock.now = START + 400 * HOUR;
+    await runSchedule(w.context);
+    expect(deleted(w)).toEqual([]);
+  });
+
+  it("hands nothing over when the topic went already", async () => {
     const cleared = await chat({ doneTopicHours: 1 });
     await ready(cleared, "1.2.3", "abc");
     await published(cleared, "1.2.3");

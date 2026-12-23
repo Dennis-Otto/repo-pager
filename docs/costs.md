@@ -43,7 +43,7 @@ The Worker checks the signature of a delivery and reads the rules itself, so an 
 
 A run comes as the end of its check suite: GitHub sends that event once per run, where *Workflow run* comes three times per run and *Check run* twice for each job, about 14 deliveries per run of five jobs. The pager reads the run of a suite that can mean something, one call of GitHub, which costs nothing of Cloudflare's limits.
 
-A failure that shows after its rerun didn't help writes its thing and the link of its topic, two writes. A run of a tag or of a branch without a pull request is read as well, since a release workflow such as the verification of a release published by hand runs there; a fleet whose checks run on pull requests has few of them.
+A failure that shows after its rerun didn't help writes its thing and the link of its topic, two writes, and a row of the storage of the Durable Object, which knows the workflows that fail. The first failure of a release and a release that merges by itself wait there as well, two rows each, without a write of Workers KV. A run of a tag or of a branch without a pull request is read as well, since a release workflow such as the verification of a release published by hand runs there; a fleet whose checks run on pull requests has few of them.
 
 Without *Check run*, the pager no longer sees a failing check of another app than GitHub Actions on `main`, such as an outside CI: the runs of GitHub Actions page through their check suites, the checks of other apps don't. Tick *Check run* if such a check should page you; it costs two requests of the Worker per job of every run.
 
@@ -52,6 +52,10 @@ A run of the schedule, every 15 minutes, is a request of the Worker and of the D
 The topic of a thing that is done goes in such a run, once the hours of `DONE_TOPIC_HOURS` are over, and costs no request of its own: the write that makes the thing done notes when, in the metadata of its record, so the note of what is due wakes the list only when a topic is due, and each deleted topic costs one read and one write of Workers KV and one call of Telegram, ten things per run at most; a topic of a version before a release costs one more call and shares the write of the release.
 
 A press of 🗑 Delete topic is a request of the Worker and of the Durable Object, like any press, with the same read and write; in a topic that is no longer that of its thing, it writes only for a release that kept the topic for the schedule.
+
+`/clear` costs one list of Workers KV for its question, and its button another, with a read and a write of each thing and one call of Telegram per topic, 20 topics at most.
+
+A text to the control repository, a draft and a fix set the alarm of the Durable Object, which looks after two minutes whether the job waits for a runner: two rows of its storage, and for each look a request of the object, two rows and at most four calls of GitHub, without a read or a write of Workers KV. Most jobs are answered within one or two looks, and no job gets more than eleven.
 
 A report of a run in its topic comes with 🗑 Delete topic and a small record ([decision 0035](decisions/0035-the-topic-of-a-report-goes-like-the-topic-of-a-done-thing.md)):
 

@@ -7,6 +7,66 @@ requests when there is none.
 
 ## Unreleased
 
+## [0.17.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.16.0...v0.17.0) (2026-12-23)
+
+### Features
+
+- **Your phone rings for what waits for you, and for nothing that ends by itself.** A replay of two busy weeks of ten repositories brings half as many notifications as before, and none of those from people is missing:
+  - A release with auto-merge on says nothing any more: GitHub merges it in the moment in which its checks pass. If it is still open half an hour later, its message comes, and says so.
+  - A release that fails waits for its rerun, as every other workflow does, and any failure waits while a newer run of its workflow is on its way.
+  - A workflow that was green a few hours ago gets an hour before it rings again.
+  - The same workflow in several repositories, or several workflows of one push, ring once. The others come quietly, with their own buttons, and name the first.
+  - The pictures of your own pull request that merges by itself come quietly, and so does a second comment on a discussion within ten minutes.
+- **A failing workflow says what broke:** the step, the first error that says more than an exit code, and the change after which it failed. More often than not, that is all that you would have opened the log for.
+- **🛠 Start fix** is there for every failing workflow now, beside 🔁 Rerun. It needs no change in your control repository.
+- **Ask about a contribution from anywhere in the chat:** *what can I answer in paperless-sync#724?* in General, or the address of its page, is about that thing now, as in its own topic, and brings the reply as a draft with ✅ **Send**. A reply to a message that names one works as well. Your control repository needs nothing new.
+- **What waits for long comes back once a week,** if you want it: set `WAITING_DAYS` in `wrangler.jsonc`, such as `7`, and one message each Monday morning lists what has waited for you for longer than that. Empty, as it comes, nothing changes.
+- **🗑 Delete topic** is there in a topic that a thing left as well, *↪️ Moved*, which only went by hand before.
+
+### Bug fixes
+
+- **The daily health check notices that you blocked the bot:** Telegram still takes its token then, so the check passed while no message could reach you.
+- **The notes of a release can no longer be translated twice:** a second write of a record within a second, which Cloudflare refuses, waits for its second. The event failed before and came again, and with it a second run of Claude for the same notes.
+- **A press that waited too long for its answer** tells you why it did nothing, in a message, and takes its button away all the same.
+- **A German line of the notes with a link before a comma** stays German.
+
+## [0.16.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.15.0...v0.16.0) (2026-12-23)
+
+### Features
+
+- **A question in the topic of a thing is answered with the thing at hand:** *what can I answer him?* below a comment, or *why?* below a failure. Claude reads the thread, the notes or the logs on GitHub itself. This part comes with the next pull request of the workflow *Template* in your control repository.
+- **And brings the reply:** when you ask what to answer, the reply comes below the answer in the language of the person, with ✅ **Send** and ✏️ **Edit**, also when the thing was done already.
+- **❤️ React** answers a comment at one tap: a heart on it on GitHub, and the thing is done. It is there for every comment that waits, and for the thanks with which someone closed their issue.
+- **A quote shows more:** up to 1,500 characters of a comment or an issue, and one of up to ten lines is open at once, without a tap to unfold it.
+- **The chat says when GitHub has no free runner:** two minutes after your question, or in the message of the thing for a draft and a fix, instead of nothing until the answer comes.
+- **⏰ Later with a choice:** a press puts the thing aside for the usual hours, as before, and the message then also offers ⏰ **In the morning** and ⏰ **In a week**. The morning is the end of your quiet hours, or eight o'clock, in your time zone, and the message names the exact time.
+- **`/clear` tidies the chat:** it says how many done things still have a topic, and one press deletes all of those topics, those of ignored things and of earlier releases included. What still waits for you stays.
+- **The menu of Telegram** gets the commands of the pager by itself, in your language, and a new command with the release that brings it. The step of the set-up for it is gone.
+
+### Bug fixes
+
+- **A comment no longer looks done because someone marked an answer.** Thanks and the mark often come within seconds of each other, and the comment then showed ✅ with 🗑 alone. Now it waits for you, and says that an answer was marked.
+- **A comment below a question that has its answer comes at all:** a further question there was dropped without a word.
+
+## [0.15.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.14.0...v0.15.0) (2026-12-22)
+
+### Features
+
+- **Quiet hours:** set `QUIET_HOURS` in `wrangler.jsonc`, such as `22:00-07:00` in your time zone, and no message notifies between these two times. Each still comes at once, silently and with its buttons, and after them one message lists what came and still waits for you; when nothing does, none comes. Empty, as it is, everything stays as it was.
+- **The pager says what your GitHub App lacks:** a release that reads a new event or uses a new permission stayed silent about it until you followed its notes. Now the pager compares your app and its installations with its manifest once a day and after each update, and reminds you once, with what is missing and the page of GitHub that adds it. The reminder closes by itself once nothing is missing, and `/status` names the same.
+- **A wrong setting says so in the chat:** with a secret that isn't set, or a value in `wrangler.jsonc` that the pager can't take, it used to stand still with a line in the log alone. Now it sends one message that names each such setting and what it takes, answers any text with the same, and marks the message ✅ once the settings are right.
+- `/status` names the last daily limit of the free plan of Cloudflare that was used up, for a week.
+- **One script sets a pager up:** `node scripts/set-up.mjs` in your copy asks for the few things that only you know, and does the rest of the set-up with them: your values in `wrangler.jsonc`, the private control repository, the Worker on Cloudflare, your chat id, every secret, the webhook and the commands of the bot, and the GitHub App. At the end it asks the new pager how it is. Run it again whenever it stopped: it goes on with what is missing. The steps by hand stay as they were.
+
+### Bug fixes
+
+- **🗑 Delete topic deletes the topic in which you press it, every time.** Once the next version of a repository was ready, the topic of the version before answered *This button is out of date* and stayed, and once that version was published too, the press deleted its topic instead. The same button now also works in the topic of a thing that the pager has forgotten after 30 days, and in that of a workflow that is green again and has just failed anew. Only the topic of a thing that is open again stays, and the press says so. The buttons that are in your chat already work too.
+- **A button that no longer does anything says why:** in place of *This button is out of date*, the answer names how the thing is now, such as *✅ Green again*, and its message then has the buttons that act. An older message keeps 🗑 Delete topic.
+- The ✅ topic of a workflow that failed once more and then passed on its own goes after `DONE_TOPIC_HOURS` again; it stayed for good.
+- 🔁 Rerun on a workflow that passed in the meantime turns its message ✅, instead of only saying so.
+- A done thing that Telegram keeps out of its topic no longer shows a 🗑 that has nothing to delete, and one that gets a new topic now has it.
+- **A new issue in an outage is no longer lost:** when the pager failed on the event of a new issue or pull request, such as in an outage of Telegram, any newer event of an issue in that repository kept it from coming again, also the label that a bot put on it a minute later. Now it always comes again, with the title and the text that it has by then, unless it was closed in the meantime.
+
 ## [0.14.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.13.0...v0.14.0) (2026-12-22)
 
 ### Features

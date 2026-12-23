@@ -20,6 +20,8 @@ Die Geheimnisse des Workers liegen nur in Cloudflare, und die deines Steuer-Repo
 Ein Skript geht die Schritte dieser Seite mit dir durch, von einer Kopie dieses Repositorys bis zu einem Pager, der auf `/status` antwortet. Leg deine Kopie an, einen Fork oder ein eigenes Repository, dann führ in einem Checkout davon aus, in jeder Shell:
 
 ```sh
+gh repo fork Dennis-Otto/repo-pager --clone
+cd repo-pager
 npm ci --ignore-scripts
 node scripts/set-up.mjs
 ```
@@ -28,13 +30,13 @@ Es fragt, auf Englisch, nacheinander nach dem Wenigen, was nur du weißt: nach d
 
 - schreibt es deine Werte in `wrangler.jsonc` und legt dein privates Steuer-Repository aus seiner Vorlage an;
 - stellt es den Worker bereit, wofür Wrangler dich im Browser bei Cloudflare anmelden lässt;
-- findet es deine Chat-ID selbst, sobald du im Chat mit deinem Bot auf **Start** drückst, und setzt den Webhook und die Befehle des Bots;
+- findet es deine Chat-ID selbst, sobald du im Chat mit deinem Bot auf **Start** drückst, und setzt den Webhook des Bots;
 - erzeugt es die zufälligen Geheimnisse und legt jedes Geheimnis in Cloudflare und im Steuer-Repository ab, nie in einer Datei, in der Historie deiner Shell oder auf dem Bildschirm;
 - registriert es die GitHub-App, die du auf einer Seite von GitHub bestätigst und dann installierst;
 - bietet es das Freiwillige an, dein Token für ✅ **Senden** und die Tokens für Claude, jedes mit der Seite von GitHub, auf der seine Berechtigungen schon ausgefüllt sind;
 - fragt es den neuen Pager, wie es ihm geht, und sagt, was noch nicht stimmt.
 
-Halt es an, wann du willst, und führ es noch einmal aus: Es behält, was da ist, und macht mit dem weiter, was fehlt. Am Ende committe `wrangler.jsonc`, schalt die [Workflows deiner Kopie](#deine-kopie) ab und schreib in `pager/voice.md` deines Steuer-Repositorys, wie du schreibst.
+Halt es an, wann du willst, und führ es noch einmal aus: Es behält, was da ist, und macht mit dem weiter, was fehlt. Am Ende committe `wrangler.jsonc` und push es, denn von dort nimmt die nächste Bereitstellung deine Werte: `git commit --all --message "Meine Werte"`, dann `git push`. Schalt die [Workflows deiner Kopie](#deine-kopie) ab und schreib in `pager/voice.md` deines Steuer-Repositorys, wie du schreibst.
 
 Der Rest dieser Seite hat dieselben Schritte von Hand, mit dem, wofür jeder da ist: Lies einen Teil davon, wenn das Skript ihn nennt, wenn du wissen willst, was es getan hat, oder um es auf deine Art zu tun.
 
@@ -64,11 +66,12 @@ Leg eine Kopie dieses Repositorys an: einen Fork oder ein eigenes Repository. `w
 - **`MAINTAINER_LOGIN`:** Dein Konto auf GitHub, nur der Name, etwa `octocat`: Mit einem `@` oder einer Adresse beantwortet der Pager keine Anfrage, und sein Protokoll sagt es
 - **`OWNERS`:** Leer, oder die Organisationen, deren Repositorys der Pager auch beobachtet, durch Kommas getrennt, etwa `octo-org`: Lies zuerst [Repositorys einer Organisation](#repositorys-einer-organisation)
 - **`CONTROL_REPOSITORY`:** Dein privates Steuer-Repository, das du unten anlegst und in Schritt 7 einrichtest, etwa `octocat/repo-pager-control`
-- **`LATER_HOURS`:** Wie viele Stunden ⏰ Später eine Sache beiseitelegt, von 1 bis 336; `4`, wie es ist
+- **`LATER_HOURS`:** Wie viele Stunden ⏰ Später eine Sache beiseitelegt, von 1 bis 336; `4`, wie es ist. Nach dem Druck bietet es auch den nächsten Morgen und eine Woche an
 - **`LANGUAGE`:** `de` für Deutsch, `en` oder leer für Englisch
 - **`CLAUDE_TOKEN_EXPIRES`:** Der Tag, an dem dein Token von Claude abläuft, oder leer
 - **`TIME_ZONE`:** Deine Zeitzone, ein Name der [IANA](https://de.wikipedia.org/wiki/Zeitzonen-Datenbank) wie `Europe/Berlin` oder `America/New_York`, in der der Pager jeden Zeitpunkt einer Nachricht schreibt, etwa wann ein Workflow scheiterte; leer für UTC
 - **`QUIET_HOURS`:** Zwei Uhrzeiten in dieser Zeitzone, zwischen denen keine Nachricht benachrichtigt, etwa `22:00-07:00`: Jede kommt still, und was danach noch wartet, kommt als eine Nachricht ([Ruhezeiten](how-it-works.de.md#ruhezeiten)); leer, wie es ist, um zu jeder Stunde zu benachrichtigen
+- **`WAITING_DAYS`:** Nach wie vielen Tagen das, was noch auf dich wartet, noch einmal kommt, in [einer Nachricht jeden Montagmorgen](how-it-works.de.md#was-lange-wartet), von `1` bis `90`, etwa `7`; leer, wie es ist, für keine solche Nachricht
 - **`PICTURES`:** Wie viele Bilder das Album einer [sichtbaren Änderung](how-it-works.de.md#die-bilder-einer-sichtbaren-änderung) höchstens zeigt, die größten Änderungen, die das Auge sieht: `3` oder leer für drei, weniger für weniger, `0` für kein Album, nur die Nachricht
 - **`DONE_TOPIC_HOURS`:** Wie viele Stunden das [Thema einer erledigten Sache](how-it-works.de.md#ein-thema-pro-sache) bleibt, mit ✅ und seinem Knopf 🗑 Thema löschen, bevor der Pager es mit jeder Nachricht löscht: `24` für einen Tag, `0` mit dem nächsten Lauf des Zeitplans, leer, um jedes erledigte Thema zu behalten, bis du es löschst
 
@@ -215,7 +218,7 @@ Scheitert Wrangler danach doch an einem, nennt das Skript die Geheimnisse, die g
 Die App ist privat, nur das Konto, dem sie gehört, kann sie installieren: deins oder die Organisation von `--org`. Um sie auf mehr als einem Konto zu installieren, mach sie öffentlich, wie [Repositorys einer Organisation](#repositorys-einer-organisation) beschreibt. Ihre Rechte:
 
 - **Actions** (Read and write): Ein Workflow, der auf `main` scheitert, und die Jobs, die in ihm scheiterten; 🔁 Neu starten, das einen gescheiterten Lauf liest und seine gescheiterten Jobs erneut startet; die Bilder eines Visual Checks
-- **Checks** (Read): Das Ende jedes Laufs eines Workflows, als Ende seiner Check-Suite; ein Release, dessen Checks fertig sind; mit dem Ereignis *Check run*, das nur du ankreuzt, ein Pflicht-Check einer anderen App als GitHub Actions, der auf `main` scheitert
+- **Checks** (Read): Das Ende jedes Laufs eines Workflows, als Ende seiner Check-Suite, und der Fehler eines gescheiterten; ein Release, dessen Checks fertig sind; mit dem Ereignis *Check run*, das nur du ankreuzt, ein Pflicht-Check einer anderen App als GitHub Actions, der auf `main` scheitert
 - **Code scanning alerts** (Read): Ein Alarm mit Schweregrad high oder critical
 - **Contents** (Read and write): 🔀 Mergen eines Releases; die Ereignisse an das Steuer-Repository; ob ein Release nach einem gescheiterten Release noch ein Entwurf ist, was GitHub nur einem Token zeigt, das die Inhalte schreiben darf
 - **Discussions** (Read and write): Eine neue Diskussion oder ein Kommentar zu einer; ✅ Senden einer Antwort in einer Diskussion, als App
@@ -263,13 +266,7 @@ curl -s "https://api.telegram.org/bot$TOKEN/getWebhookInfo"
 
 `max_connections=1` lässt Telegram ein Update nach dem anderen schicken, damit ein zweimal gedrückter Knopf nur einmal wirkt. `getWebhookInfo` nennt die Adresse und, nach einer gescheiterten Zustellung, den Fehler.
 
-Damit das Menü von Telegram die Befehle des Pagers anbietet, registrier sie einmal; die Worte sind die Beschreibungen im Menü, in jeder Sprache:
-
-```sh
-curl -s "https://api.telegram.org/bot${TOKEN:?lies das Token des Bots ein wie in Schritt 1}/setMyCommands" \
-  -H 'Content-Type: application/json' \
-  -d '{"commands":[{"command":"open","description":"Was noch auf mich wartet"},{"command":"status","description":"Wie es dem Pager geht"},{"command":"help","description":"Was der Pager tut"}]}'
-```
+Das Menü von Telegram bekommt die Befehle des Pagers, etwa `/open`, von selbst, mit dem ersten Lauf seines Zeitplans.
 
 ## 6. Ausprobieren
 

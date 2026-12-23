@@ -4,7 +4,7 @@ import { env } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 
 import { press } from "../src/actions.ts";
-import { allowed } from "../src/buttons.ts";
+import { allowed, headTag } from "../src/buttons.ts";
 import { MAX_EXCERPT, NOTES_MARK } from "../src/content.ts";
 import { apply, LATE, QUIET, show } from "../src/pager.ts";
 import type { Signal } from "../src/rules.ts";
@@ -57,6 +57,13 @@ function bytes(value: unknown): number {
 
 async function stored(w: World, key: string): Promise<Item | null> {
   return w.context.store.get(await itemId(key));
+}
+
+/** The labels of the buttons of a message that went to Telegram, in their order. */
+function labelsOf(body: {
+  reply_markup: { inline_keyboard: { text: string }[][] };
+}): string[] {
+  return body.reply_markup.inline_keyboard.flat().map((button) => button.text);
 }
 
 describe("contributions", () => {
@@ -168,7 +175,7 @@ describe("contributions", () => {
       excerpt: "It crashes <here>",
     });
     expect(w.net.telegram("sendMessage")[0]?.body.text).toContain(
-      "<blockquote expandable>It crashes &lt;here&gt;</blockquote>",
+      "<blockquote>It crashes &lt;here&gt;</blockquote>",
     );
   });
 
@@ -181,7 +188,7 @@ describe("contributions", () => {
       keys.contribution(REPO, 12),
     )) as Contribution;
     const { excerpt: _excerpt, ...before } = thing;
-    expect(bytes(thing) - bytes(before)).toBeLessThan(1600);
+    expect(bytes(thing) - bytes(before)).toBeLessThan(4600);
   });
 });
 
@@ -400,7 +407,10 @@ describe("discussions", () => {
         { text: "✅ Send", callback_data: `send:${id}:4` },
         { text: "✏️ Edit", callback_data: `edit:${id}` },
       ],
-      [{ text: "✖ Ignore", callback_data: `ignore:${id}` }],
+      [
+        { text: "❤️ React", callback_data: `heart:${id}:${headTag("DC_7")}` },
+        { text: "✖ Ignore", callback_data: `ignore:${id}` },
+      ],
     ]);
   });
 
@@ -425,6 +435,8 @@ describe("discussions", () => {
         type: "discussion-done",
         number: 31,
         reason: reason as keyof typeof notes,
+        // Marked by the maintainer himself (test/answering.test.ts has the others).
+        ...(reason === "answered" ? { own: true } : {}),
       };
       expect(await apply(w.context, done)).toBe(`discussion done: ${reason}`);
       const closed = await thing(w);
@@ -434,11 +446,12 @@ describe("discussions", () => {
       expect(closed.discussion).toEqual({ node: "D_1", comment: "DC_7" });
       // Its buttons go and its draft with them, in place, which notifies nobody.
       const edited = w.net.telegram("editMessageText").at(-1)?.body;
-      expect(edited).toMatchObject({
-        message_id: 101,
-        // Done, its only button deletes its topic.
-        reply_markup: { inline_keyboard: DELETE_TOPIC },
-      });
+      expect(edited).toMatchObject({ message_id: 101 });
+      // Done, its buttons delete its topic, and answer a comment that is still there.
+      expect(labelsOf(edited)).toEqual([
+        ...(["answered", "closed"].includes(reason) ? ["❤️ React"] : []),
+        "🗑 Delete topic",
+      ]);
       expect(edited.text).toContain("✅ Done.");
       expect(edited.text).toContain(`<i>${note}</i>`);
       expect(edited.text).not.toContain("Read the README.");
@@ -646,14 +659,11 @@ describe("comments on issues and pull requests", () => {
     expect(edited.text).toContain(
       `<a href="${ISSUE}#issuecomment-99">#12 It breaks</a>`,
     );
-    // The buttons stay those of a new issue.
-    expect(
-      edited.reply_markup.inline_keyboard
-        .flat()
-        .map((button: { text: string }) => button.text),
-    ).toEqual([
+    // The buttons are those of a new issue, and ❤️ for the comment.
+    expect(labelsOf(edited)).toEqual([
       "✍️ Draft a reply",
       "🤖 Assistant again",
+      "❤️ React",
       "⏰ Later",
       "✖ Ignore",
     ]);
@@ -727,10 +737,13 @@ describe("comments on issues and pull requests", () => {
         ],
       },
     });
-    // Its old message went with the topic, and the topic that it left is renamed.
-    expect(
-      w.net.telegram("deleteMessage").map((call) => call.body.message_id),
-    ).toEqual([100]);
+    // Its old message would keep 🗑 Delete topic, had it not gone with the topic, and the
+    // topic that it left is renamed.
+    expect(w.net.telegram("deleteMessage")).toHaveLength(0);
+    expect(w.net.telegram("editMessageText").at(-1)?.body).toMatchObject({
+      message_id: 100,
+      reply_markup: { inline_keyboard: DELETE_TOPIC },
+    });
     expect(w.net.telegram("editForumTopic").map((call) => call.body)).toEqual([
       expect.objectContaining({
         message_thread_id: 900,
@@ -752,7 +765,7 @@ describe("comments on issues and pull requests", () => {
     await apply(w.context, { ...commented(99), excerpt: "The comment" });
     expect((await thing(w)).excerpt).toBe("The comment");
     expect(w.net.telegram("editMessageText")[0]?.body.text).toContain(
-      "<blockquote expandable>The comment</blockquote>",
+      "<blockquote>The comment</blockquote>",
     );
     // A comment that says nothing quotes nothing, not an older text.
     await apply(w.context, commented(100));
@@ -887,9 +900,15 @@ describe("comments on issues and pull requests", () => {
     expect(message.reply_markup.inline_keyboard).toEqual([
       [
         { text: "✍️ Draft a reply", callback_data: `draft:${id}` },
-        { text: "⏰ Later", callback_data: `later:${id}` },
+        {
+          text: "❤️ React",
+          callback_data: `heart:${id}:${headTag("issueComment:99")}`,
+        },
       ],
-      [{ text: "✖ Ignore", callback_data: `ignore:${id}` }],
+      [
+        { text: "⏰ Later", callback_data: `later:${id}` },
+        { text: "✖ Ignore", callback_data: `ignore:${id}` },
+      ],
     ]);
   });
 
@@ -1094,11 +1113,12 @@ describe("comments on issues and pull requests", () => {
       expect(closed).not.toHaveProperty("jobStarted");
       expect(closed.comment).toEqual({ id: 99, noticed: START });
       const edited = w.net.telegram("editMessageText").at(-1)?.body;
-      expect(edited).toMatchObject({
-        message_id: 100,
-        // Done, its only button deletes its topic.
-        reply_markup: { inline_keyboard: DELETE_TOPIC },
-      });
+      expect(edited).toMatchObject({ message_id: 100 });
+      // Done, its buttons delete its topic, and answer a comment that is still there.
+      expect(labelsOf(edited)).toEqual([
+        ...(["closed", "merged"].includes(reason) ? ["❤️ React"] : []),
+        "🗑 Delete topic",
+      ]);
       expect(edited.text).toContain("✅ Done.");
       expect(edited.text).toContain(`<i>${note}</i>`);
       // In place, which notifies nobody: the issue and the notice of the comment.

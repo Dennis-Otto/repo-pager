@@ -4,6 +4,7 @@
  * escaped, and every link has to point to GitHub, so a title can't add markup or a
  * link of its own.
  */
+import { MAX_BROKE } from "./broken.ts";
 import { cut, MAX_EXCERPT, type ReleaseNotes } from "./content.ts";
 import {
   type Advisory,
@@ -271,16 +272,24 @@ function contributionHead(
   return item.pull ? "message.pull" : "message.issue";
 }
 
+/** The longest quote that a message shows open: about a screen of a phone. */
+const OPEN_QUOTE = { characters: 600, lines: 10 };
+
 /**
- * The start of what a contribution says, as a quote that Telegram shows folded,
- * in at most room characters, or null when it says nothing or no room is left.
+ * The start of what a contribution says, as a quote in at most room characters, or
+ * null when it says nothing or no room is left. Telegram folds an expandable quote to
+ * three lines, so only a long one is.
  */
 function quote(item: Contribution, room: number): string | null {
   const max = Math.min(MAX_EXCERPT, room);
   if (item.excerpt === undefined || max < MIN_EXCERPT) {
     return null;
   }
-  return `<blockquote expandable>${html(item.excerpt, max)}</blockquote>`;
+  const { excerpt } = item;
+  const long =
+    excerpt.length > OPEN_QUOTE.characters ||
+    excerpt.split("\n").length > OPEN_QUOTE.lines;
+  return `<blockquote${long ? " expandable" : ""}>${html(excerpt, max)}</blockquote>`;
 }
 
 /**
@@ -388,8 +397,9 @@ function advisoryText(item: Advisory, t: Texts): string {
 
 /**
  * A workflow that fails on the default branch: the jobs that failed last, each
- * linked to its log, or the run where GitHub didn't list them, and how often and
- * when it failed since it last passed.
+ * linked to its log and with its step, or the run where GitHub didn't list them, the
+ * first error, the change after which it failed, and how often and when it failed since
+ * it last passed.
  */
 function workflowText(item: Workflow, t: Texts): string {
   const head = t("message.workflow", {
@@ -401,8 +411,23 @@ function workflowText(item: Workflow, t: Texts): string {
     item.jobs.length === 0
       ? link(t("message.run"), item.url)
       : t("message.jobs", {
-          jobs: item.jobs.map((job) => link(job.name, job.url)).join(", "),
+          jobs: item.jobs.map(jobText).join(", "),
         });
+  const error =
+    item.error === undefined
+      ? []
+      : [`<blockquote>${html(item.error, MAX_BROKE)}</blockquote>`];
+  const since =
+    item.change === undefined
+      ? []
+      : [
+          t("message.since", {
+            change: link(
+              item.change.title,
+              `https://github.com/${item.repo}/commit/${item.change.sha}`,
+            ),
+          }),
+        ];
   const when =
     item.count > 1
       ? t("message.failedTimes", {
@@ -411,7 +436,28 @@ function workflowText(item: Workflow, t: Texts): string {
           time: t.time(item.last),
         })
       : t("message.failedOnce", { time: t.time(item.last) });
-  return [head, failed, when].join("\n");
+  return [head, failed, ...error, ...since, when, ...alongLine(item, t)].join(
+    "\n",
+  );
+}
+
+/** A job that failed, linked to its log, and its step. */
+function jobText({ name, url, step }: Workflow["jobs"][number]): string {
+  const job = link(name, url);
+  return step === undefined ? job : `${job} › ${html(step, 100)}`;
+}
+
+/** Which failure notified for this one, which came quietly, or nothing. */
+function alongLine({ along }: Workflow, t: Texts): string[] {
+  if (along === undefined) {
+    return [];
+  }
+  const name = link(along.name, along.url);
+  return [
+    along.push
+      ? t("message.samePush", { name })
+      : t("message.sameWorkflow", { name, repo: repoLink(along.repo) }),
+  ];
 }
 
 /**
@@ -505,13 +551,17 @@ function decisionText(item: Decision, t: Texts): string {
  */
 export function render(item: Item, now: number, t: Texts): string {
   const state = stateOf(item, t);
+  const waits =
+    item.waits !== undefined && item.waits === item.jobStarted
+      ? t("message.waits", { time: t.time(item.waits) })
+      : null;
   // The moment, not the hours until it: the message stays as it is until then.
   const back =
     item.snoozedUntil !== null && item.snoozedUntil > now
       ? t("message.back", { time: t.time(item.snoozedUntil) })
       : null;
   const compose = (room: number, note: string | null) =>
-    [body(item, t, room), state, note, back]
+    [body(item, t, room), state, waits, note, back]
       .filter((line) => line !== null)
       .join("\n");
   let room = MAX_MESSAGE - visible(compose(0, null));

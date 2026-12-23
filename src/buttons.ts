@@ -9,6 +9,7 @@ import {
   type Alarm,
   type Alert,
   type Contribution,
+  commentOf,
   DELIVERY_ENTRY,
   type Decision,
   type Entry,
@@ -27,9 +28,12 @@ export const ACTIONS = [
   "draft",
   "send",
   "edit",
+  "heart",
   "ignore",
   "restore",
   "later",
+  "morning",
+  "week",
   "done",
   "delete",
   "choose",
@@ -60,6 +64,26 @@ function contribution(item: Contribution): Action[] {
     default:
       return [];
   }
+}
+
+/**
+ * The actions of a contribution with ❤️ after those that write a reply, while it shows
+ * a comment of someone else that waits: a ❤️ on it is all the answer that thanks need.
+ * A done one keeps it when the maintainer didn't answer the comment.
+ */
+function withHeart(item: Contribution, offered: Action[]): Action[] {
+  if (
+    commentOf(item) === null ||
+    (isDone(item) && item.unanswered === undefined)
+  ) {
+    return offered;
+  }
+  const at = offered.findIndex((action) =>
+    ["later", "ignore"].includes(action),
+  );
+  return at < 0
+    ? [...offered, "heart"]
+    : [...offered.slice(0, at), "heart", ...offered.slice(at)];
 }
 
 /**
@@ -104,11 +128,22 @@ function bundle(item: Alarm | Alert): Action[] {
  * The actions that a thing offers in its current state, in the order of its
  * buttons. A thing that is done in a topic of its own offers 🗑 Delete topic, which
  * deletes that topic with every message of it; inTopic says whether the message
- * goes into one, for a message that changes where the thing is.
+ * goes into one, for a message that changes where the thing is. A thing that ⏰ Later
+ * put aside offers other moments for its return, until it comes back.
  */
 export function allowed(item: Item, inTopic = hasTopic(item)): Action[] {
   const offered = actionsOf(item);
+  if (offered.includes("later") && item.snoozedUntil !== null) {
+    offered.push(...MOMENTS);
+  }
   return isDone(item) && inTopic ? [...offered, "delete"] : offered;
+}
+
+/** The other moments of ⏰ Later, which its press adds below the buttons (src/later.ts). */
+const MOMENTS = ["morning", "week"] as const satisfies readonly Action[];
+
+function isMoment(action: Action): boolean {
+  return (MOMENTS as readonly Action[]).includes(action);
 }
 
 /** Whether a thing has a topic of its own now. */
@@ -127,11 +162,14 @@ function actionsOf(item: Item): Action[] {
     case "contribution":
       // A discussion gets its draft by itself, which it sends, edits or ignores;
       // the issue assistant answers issues only.
-      return item.discussion === undefined
-        ? contribution(item)
-        : contribution(item).filter(
-            (action) => action !== "later" && action !== "assistant",
-          );
+      return withHeart(
+        item,
+        item.discussion === undefined
+          ? contribution(item)
+          : contribution(item).filter(
+              (action) => action !== "later" && action !== "assistant",
+            ),
+      );
     case "alarm":
     case "alert":
       return bundle(item);
@@ -141,11 +179,12 @@ function actionsOf(item: Item): Action[] {
       return item.state === "open" ? ["later", "ignore"] : [];
     case "workflow":
       // 🔁 Rerun runs the failed jobs of its newest run again, which costs no
-      // run of Claude; one that runs again waits for its end.
+      // run of Claude; one that runs again, or that Claude fixes, waits for its end.
       switch (item.state) {
         case "failing":
-          return ["rerun", "ignore"];
+          return ["rerun", "fix", "ignore"];
         case "rerunning":
+        case "fixing":
           return ["ignore"];
         default:
           return [];
@@ -168,7 +207,8 @@ function actionsOf(item: Item): Action[] {
 
 /**
  * A short number for the head commit of a release (32-bit FNV-1a), so that a Merge
- * button names the head that it was offered at.
+ * button names the head that it was offered at, and for a comment, so that ❤️ names
+ * the one that its message showed.
  */
 export function headTag(sha: string): number {
   let hash = 0x811c9dc5;
@@ -181,8 +221,8 @@ export function headTag(sha: string): number {
 /**
  * The data of a button, at most 64 bytes as Telegram allows: the action, the id of
  * the thing and, for "Send", the version of the draft that the message shows, for
- * "Merge" the head of the release that it shows; an option of a decision carries
- * its place instead, as options() makes it.
+ * "Merge" the head of the release that it shows, and for ❤️ the comment; an option of
+ * a decision carries its place instead, as options() makes it.
  */
 export function callbackData(action: Action, item: Item): string {
   let version = "";
@@ -190,6 +230,8 @@ export function callbackData(action: Action, item: Item): string {
     version = `:${item.draftVersion}`;
   } else if (action === "merge" && item.kind === "release") {
     version = `:${headTag(item.sha)}`;
+  } else if (action === "heart" && item.kind === "contribution") {
+    version = `:${headTag(String(commentOf(item)))}`;
   }
   return `${action}:${item.id}${version}`;
 }
@@ -238,9 +280,17 @@ export function noticeKeyboard(item: Item, t: Texts): Keyboard {
   ];
 }
 
+/** 🗑 Delete topic alone, for a message in a topic that its thing left. */
+export function deleteKeyboard(item: Item, t: Texts): Keyboard {
+  return [
+    [{ text: label(t, "delete"), callback_data: callbackData("delete", item) }],
+  ];
+}
+
 /**
- * The keyboard of a thing: its allowed actions, two buttons a row, for a message in
- * a topic of the thing or, without inTopic, in the main view.
+ * The keyboard of a thing: its allowed actions, two buttons a row, and the other
+ * moments of ⏰ Later in a row of their own, for a message in a topic of the thing or,
+ * without inTopic, in the main view.
  */
 export function keyboard(
   item: Item,
@@ -253,17 +303,19 @@ export function keyboard(
   const labeled = allowed(item, inTopic).filter(
     (action): action is Labeled => action !== "choose",
   );
-  const buttons = labeled.map((action) => ({
+  const button = (action: Labeled) => ({
     // What the GitHub App lacks is added, and not renewed as a token is.
     text:
       item.kind === "reminder" && item.app === true && action === "done"
         ? t("button.doneApp")
         : label(t, action),
     callback_data: callbackData(action, item),
-  }));
+  });
+  const buttons = labeled.filter((action) => !isMoment(action)).map(button);
+  const moments = labeled.filter(isMoment).map(button);
   const rows: Keyboard = [];
   for (let index = 0; index < buttons.length; index += 2) {
     rows.push(buttons.slice(index, index + 2));
   }
-  return rows;
+  return moments.length === 0 ? rows : [...rows, moments];
 }

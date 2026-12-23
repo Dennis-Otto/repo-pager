@@ -24,6 +24,7 @@ import { postBelow } from "../src/topics.ts";
 import { handleUpdate } from "../src/updates.ts";
 import {
   CHAT,
+  DELETE_TOPIC,
   REPO,
   refused,
   START,
@@ -474,7 +475,15 @@ describe("a topic that Telegram doesn't find while it is there", () => {
       topic: { thread: 901, name: "🚨 demo braucht dich" },
     });
     expect(sent(w).at(-1)?.message_thread_id).toBe(901);
-    expect(ids(w, "deleteMessage")).toEqual([100]);
+    // Its old message stays with 🗑 Delete topic alone, and a press takes the topic.
+    expect(ids(w, "deleteMessage")).toEqual([]);
+    const data = `delete:${alarm.id}`;
+    expect(w.net.telegram("editMessageText").at(-1)?.body).toMatchObject({
+      message_id: 100,
+      reply_markup: {
+        inline_keyboard: [[{ text: "🗑 Thema löschen", callback_data: data }]],
+      },
+    });
     expect(w.net.telegram("editForumTopic").map((call) => call.body)).toEqual([
       expect.objectContaining({
         message_thread_id: 900,
@@ -482,52 +491,58 @@ describe("a topic that Telegram doesn't find while it is there", () => {
       }),
     ]);
     expect(w.net.telegram("deleteForumTopic")).toHaveLength(0);
+    await handleUpdate(w.context, {
+      callback_query: {
+        id: "q",
+        from: { id: CHAT },
+        data,
+        message: { message_id: 100, message_thread_id: 900 },
+      },
+    });
+    expect(w.net.telegram("deleteForumTopic").map((call) => call.body)).toEqual(
+      [{ chat_id: CHAT, message_thread_id: 900 }],
+    );
+    expect(await alarmOf(w)).toMatchObject({
+      state: "open",
+      topic: { thread: 901 },
+    });
   });
 
-  it("takes the old message out of it as a new entry opens a new topic, and the notice answers the new one there", async () => {
-    for (const tooOld of [false, true]) {
-      const w = await alarmed();
-      withLostThread(w.net, 900);
-      if (tooOld) {
-        w.net.on("POST", /\/deleteMessage$/, () => refused(TOO_OLD));
-      }
-      w.clock.now = START + QUIET;
-      expect(await apply(w.context, failing("workflow:release"))).toBe(
-        "new entry in the alarm",
-      );
-      const alarm = await alarmOf(w);
-      expect(alarm).toMatchObject({ messageId: 101, topic: { thread: 901 } });
-      const [own, notice] = sent(w).slice(-2);
-      expect(own).toMatchObject({
-        message_thread_id: 901,
-        reply_markup: { inline_keyboard: keyboard(alarm, w.context.t) },
-      });
-      expect(notice).toMatchObject({
-        message_thread_id: 901,
-        reply_parameters: {
-          message_id: 101,
-          allow_sending_without_reply: true,
-        },
-        reply_markup: { inline_keyboard: showButton(alarm.id) },
-      });
-      expect(ids(w, "deleteMessage")).toEqual([100]);
-      // The edit in place, and without a delete the one that takes its buttons off.
-      const edits = w.net.telegram("editMessageText").map((call) => call.body);
-      expect(edits.map((body) => body.message_id)).toEqual(
-        tooOld ? [100, 100] : [100],
-      );
-      if (tooOld) {
-        expect(edits[1]?.reply_markup).toEqual({ inline_keyboard: [] });
-      }
-      expect(w.net.telegram("editForumTopic")[0]?.body).toMatchObject({
-        message_thread_id: 900,
-        name: "↪️ Moved: 🚨 demo needs you",
-      });
-      expect(w.net.telegram("deleteForumTopic")).toHaveLength(0);
-      // A press of ⬇️ Show on a notice left in the old topic goes to the new one.
-      await pressing(w, `show:${alarm.id}`, 99);
-      expect(sent(w).at(-1)?.message_thread_id).toBe(901);
-    }
+  it("leaves 🗑 in it as a new entry opens a new topic, and the notice answers the new message there", async () => {
+    const w = await alarmed();
+    withLostThread(w.net, 900);
+    w.clock.now = START + QUIET;
+    expect(await apply(w.context, failing("workflow:release"))).toBe(
+      "new entry in the alarm",
+    );
+    const alarm = await alarmOf(w);
+    expect(alarm).toMatchObject({ messageId: 101, topic: { thread: 901 } });
+    const [own, notice] = sent(w).slice(-2);
+    expect(own).toMatchObject({
+      message_thread_id: 901,
+      reply_markup: { inline_keyboard: keyboard(alarm, w.context.t) },
+    });
+    expect(notice).toMatchObject({
+      message_thread_id: 901,
+      reply_parameters: {
+        message_id: 101,
+        allow_sending_without_reply: true,
+      },
+      reply_markup: { inline_keyboard: showButton(alarm.id) },
+    });
+    expect(ids(w, "deleteMessage")).toEqual([]);
+    // The edit in place, and the one that leaves 🗑 Delete topic alone.
+    const edits = w.net.telegram("editMessageText").map((call) => call.body);
+    expect(edits.map((body) => body.message_id)).toEqual([100, 100]);
+    expect(edits[1]?.reply_markup).toEqual({ inline_keyboard: DELETE_TOPIC });
+    expect(w.net.telegram("editForumTopic")[0]?.body).toMatchObject({
+      message_thread_id: 900,
+      name: "↪️ Moved: 🚨 demo needs you",
+    });
+    expect(w.net.telegram("deleteForumTopic")).toHaveLength(0);
+    // A press of ⬇️ Show on a notice left in the old topic goes to the new one.
+    await pressing(w, `show:${alarm.id}`, 99);
+    expect(sent(w).at(-1)?.message_thread_id).toBe(901);
   });
 
   it("keeps its name when Telegram refuses the rename or fails, and the thing goes on in its new topic", async () => {
@@ -557,14 +572,11 @@ describe("a topic that Telegram doesn't find while it is there", () => {
 });
 
 describe("a topic that is really gone", () => {
-  it("is passed over by the rename without a warning, and its old message counts as deleted", async () => {
+  it("is passed over by the rename and by the edit of its old message without a warning", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const w = await alarmed();
-    withDeletedTopic(w.net, 900).on("POST", /\/deleteMessage$/, (call) =>
-      call.body.message_id === 100
-        ? refused("Bad Request: message to delete not found")
-        : undefined,
-    );
+    // The thing's message can be edited until the notice below it finds no topic.
+    withDeletedTopic(w.net, 900);
     w.clock.now = START + QUIET;
     expect(await apply(w.context, failing("workflow:release"))).toBe(
       "new entry in the alarm",
@@ -585,9 +597,9 @@ describe("a topic that is really gone", () => {
       reply_parameters: { message_id: 101, allow_sending_without_reply: true },
       reply_markup: { inline_keyboard: showButton(alarm.id) },
     });
-    expect(ids(w, "deleteMessage")).toEqual([100]);
-    // Only the edit in place: the delete counted as done.
-    expect(ids(w, "editMessageText")).toEqual([100]);
+    // The edit in place, and the one that would leave 🗑 in a topic that is still there.
+    expect(ids(w, "deleteMessage")).toEqual([]);
+    expect(ids(w, "editMessageText")).toEqual([100, 100]);
     expect(w.net.telegram("editForumTopic")).toHaveLength(1);
     expect(
       warn.mock.calls
@@ -623,9 +635,9 @@ describe("the calls of a thing that leaves a topic", () => {
     w.clock.now = START + 4 * HOUR;
     const before = telegramCalls(w);
     expect(await runSchedule(w.context)).toEqual([alarm.id]);
-    // The message into 900, the new topic and its message, the rename of 900, the
-    // delete of 100 and its edit; the request asked getMe before.
-    expect(telegramCalls(w) - before).toBe(6);
+    // The message into 900, the new topic and its message, the rename of 900 and the
+    // edit of 100; the request asked getMe before.
+    expect(telegramCalls(w) - before).toBe(5);
     expect(telegramCalls(w) - before).toBeLessThanOrEqual(SHOW_AGAIN);
   });
 
@@ -635,8 +647,8 @@ describe("the calls of a thing that leaves a topic", () => {
     const before = telegramCalls(w);
     await apply(w.context, failing("workflow:release"));
     // The edit, the notice into 900, the new topic and its message, the rename of
-    // 900, the delete of 100 and its edit, and the notice in 901.
-    expect(telegramCalls(w) - before).toBe(8);
+    // 900, the edit of 100, and the notice in 901.
+    expect(telegramCalls(w) - before).toBe(7);
     expect(telegramCalls(w) - before).toBeLessThanOrEqual(ALARM_CHANGE);
   });
 });

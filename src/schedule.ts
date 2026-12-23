@@ -6,9 +6,12 @@
  * that still waits in triage on the day before its acknowledgement is due comes
  * again (src/advisories.ts), the reminder of each token of the maintainer comes
  * three weeks before it expires (src/tokens.ts), and one of what the GitHub App
- * lacks for this version (src/app.ts), what came in the quiet hours and still waits
- * is told once after them (src/open.ts), a workflow that failed on the
- * default branch and whose rerun didn't help shows (src/workflows.ts), a topic
+ * lacks for this version (src/app.ts), the menu of Telegram gets the commands of this
+ * version (src/commands.ts), what came in the quiet hours and still waits
+ * is told once after them (src/open.ts), and once a week what waits for long
+ * (src/weekly.ts), a workflow that failed on the
+ * default branch and whose rerun didn't help shows (src/workflows.ts), and so does a
+ * release that failed for good or that didn't merge by itself (src/patience.ts), a topic
  * whose rename Telegram refused gets its name (src/topics.ts), the topic of a
  * thing that is done goes with its messages once the hours of DONE_TOPIC_HOURS are
  * over (clearTopics()), a release of the
@@ -28,11 +31,13 @@
  */
 import { remindAdvisories } from "./advisories.ts";
 import { checkApp } from "./app.ts";
+import { registerCommands } from "./commands.ts";
 import { canShow, failedEvents, SUBREQUESTS } from "./deliveries.ts";
 import { earlier, idle, noteListed } from "./due.ts";
 import { errorOf, FAILED, type Failure, RAN } from "./health.ts";
 import { tellNight } from "./open.ts";
 import { type Context, show } from "./pager.ts";
+import { lookAtHeld } from "./patience.ts";
 import {
   beforeJob,
   type Former,
@@ -45,6 +50,7 @@ import { REACTIONS } from "./telegram.ts";
 import { refreshReminder, remindTokens } from "./tokens.ts";
 import { clearTopic, keepFormers, retitle } from "./topics.ts";
 import { checkDeployed } from "./version.ts";
+import { tellWeekly } from "./weekly.ts";
 import { canSettle, settle } from "./workflows.ts";
 import { settled } from "./wrong-settings.ts";
 
@@ -411,6 +417,7 @@ export async function runSchedule(context: Context): Promise<string[]> {
   await step("the things that come back", (each) =>
     bringBack(context, pending.due, each),
   );
+  await step("what mostly ends by itself", (each) => lookAtHeld(context, each));
   await step("the things whose job didn't answer", (each) =>
     noAnswer(context, pending.waiting, each),
   );
@@ -433,6 +440,10 @@ export async function runSchedule(context: Context): Promise<string[]> {
     await tellNight(context);
     return [];
   });
+  await step("what waits for long", async () => {
+    await tellWeekly(context);
+    return [];
+  });
   await step("the renames of topics", (each) =>
     renameAgain(context, pending.rename, each),
   );
@@ -445,6 +456,10 @@ export async function runSchedule(context: Context): Promise<string[]> {
   });
   await step("the events that failed", () => failedEvents(context));
   await step("the GitHub App", () => checkApp(context));
+  await step("the commands of the bot", async () => {
+    await registerCommands(context);
+    return [];
+  });
   // Last, with the calls that every other step left, and short: the run holds the
   // queue of the Durable Object.
   await step("the topics done before this version", async () => {

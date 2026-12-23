@@ -4,14 +4,17 @@
  * other update is dropped without an answer. An answer to a text goes into the
  * thread that the text came from, and a text in the topic of a thing goes to the
  * control repository with that thing. /status answers with the health of the
- * pager (src/status.ts), and /open with what still waits for the maintainer
- * (src/open.ts). A text in the topic of an open question of
- * an agent is its answer, in the maintainer's own words.
+ * pager (src/status.ts), /open with what still waits for the maintainer
+ * (src/open.ts), and /clear offers to delete the topics of what is done
+ * (src/clear.ts). A text in the topic of an open question of an agent is its answer,
+ * in the maintainer's own words.
  */
 import { answerDecision, deleteTopic, offers, press } from "./actions.ts";
 import { callbackData, type Press, parsePress } from "./buttons.ts";
+import { askToClear, CLEAR, clearDone } from "./clear.ts";
 import { cut } from "./content.ts";
 import { GitHubError, NoAnswer } from "./github.ts";
+import { named } from "./named.ts";
 import { open } from "./open.ts";
 import { type Context, refresh, show } from "./pager.ts";
 import { html } from "./render.ts";
@@ -23,8 +26,14 @@ import {
   MAX_ANSWER,
   type PendingEdit,
 } from "./store.ts";
-import { type Keyboard, REACTIONS, threadOf } from "./telegram.ts";
+import {
+  type Keyboard,
+  REACTIONS,
+  TelegramError,
+  threadOf,
+} from "./telegram.ts";
 import { about } from "./topics.ts";
+import { noteJob } from "./waiting.ts";
 
 /**
  * The fields of a message of Telegram that carry what the pager can't read: a
@@ -131,8 +140,22 @@ type Answer = (text: string, alert: boolean) => Promise<void>;
 async function pressed(context: Context, query: Query): Promise<string> {
   let answered = false;
   const answer: Answer = async (text, alert) => {
-    await context.telegram.answer(query.id, text, alert);
+    // The press is dealt with by now, whatever becomes of its answer.
     answered = true;
+    try {
+      await context.telegram.answer(query.id, text, alert);
+    } catch (error) {
+      if (!(error instanceof TelegramError)) {
+        throw error;
+      }
+      // Telegram takes no answer to a press that waited too long, such as behind a run
+      // of the schedule. What the message shows then says what the press did, and why
+      // it did nothing comes as a message.
+      console.warn(`Telegram ${error.method}: ${error.description}`);
+      if (alert) {
+        await context.telegram.say(html(text), threadOf(query.message ?? {}));
+      }
+    }
   };
   try {
     return await act(context, query, answer);
@@ -149,6 +172,9 @@ async function act(
   query: Query,
   answer: Answer,
 ): Promise<string> {
+  if (query.data === CLEAR) {
+    return clear(context, query, answer);
+  }
   const parsed = parsePress(query.data ?? "");
   if (parsed === null) {
     await answer(context.t("answer.unknown"), true);
@@ -193,6 +219,25 @@ async function act(
     await takeOff(context, item, message, reply.alert, kept);
   }
   return `${action}: ${reply.text}`;
+}
+
+/**
+ * The button of /clear: delete the topics of what is done, and say in the message
+ * of the button how many went, with the button again while some are left. When the
+ * message went with one of those topics, the answer of the press says it alone.
+ */
+async function clear(
+  context: Context,
+  query: Query,
+  answer: Answer,
+): Promise<string> {
+  const { text, keyboard, refused } = await clearDone(context);
+  await answer(text, refused);
+  const message = query.message?.message_id;
+  if (message !== undefined) {
+    await context.telegram.amend(message, text, keyboard);
+  }
+  return `clear: ${text}`;
 }
 
 /**
@@ -430,6 +475,7 @@ async function freeText(
     return "free text that is too long";
   }
   let sent: "went" | "uncertain" | "nowhere";
+  const since = context.now();
   try {
     sent = await toRun(context, message, text, item);
   } catch (error) {
@@ -455,6 +501,11 @@ async function freeText(
   // Its answer turns the 👀 into 👍, or the schedule into 😢 when none comes; the
   // answer goes into the thread that the text came from, which the store keeps.
   await context.store.ask(message.message_id, context.now(), thread);
+  await noteJob(context, {
+    event: "pager-text",
+    since,
+    text: { message: message.message_id, thread },
+  });
   if (sent === "uncertain") {
     // The text waits for its answer as any other, rather than being written again
     // at once, which could start a second run of Claude.
@@ -557,7 +608,7 @@ function help(context: Context): string {
   return `${t("chat.help")}\n\n${done}`;
 }
 
-/** A text of the maintainer: help, the status, what is open, a new draft, an answer in words or free text. */
+/** A text of the maintainer: a command, a new draft, an answer in words or free text. */
 async function written(
   context: Context,
   message: Message,
@@ -578,6 +629,11 @@ async function written(
     await context.telegram.say(await open(context), threadOf(message));
     return "open";
   }
+  if (/^\/clear\b/.test(text)) {
+    const asked = await askToClear(context);
+    await context.telegram.say(asked.text, threadOf(message), asked.keyboard);
+    return "clear";
+  }
   // A reply to a prompt of ✏️ Edit is the new text of the draft that prompt asked
   // for, however many prompts wait.
   const replyTo = message.reply_to_message?.message_id;
@@ -591,5 +647,11 @@ async function written(
   if (item?.kind === "decision" && item.state === "open") {
     return answerInWords(context, message, text, item);
   }
-  return freeText(context, message, text, item, progress);
+  // Outside the topic of a thing, a text may still name one, or answer a message that
+  // does.
+  const about =
+    item ??
+    (await named(context, text)) ??
+    (await named(context, answeredBy(message)));
+  return freeText(context, message, text, about, progress);
 }

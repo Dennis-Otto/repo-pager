@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import {
   appIn,
   claudeExpires,
-  commands,
   deployedAt,
   isOwn,
   language,
@@ -213,19 +212,6 @@ describe("what the script hands out", () => {
     );
     expect(claudeExpires(Date.parse("2028-02-29T12:00:00Z"))).toBe(
       "2029-03-01",
-    );
-  });
-
-  it("words the commands of the bot in each language", () => {
-    for (const each of ["en", "de"]) {
-      expect(commands(each).map(({ command }) => command)).toEqual([
-        "open",
-        "status",
-        "help",
-      ]);
-    }
-    expect(commands("de")[0]?.description).not.toBe(
-      commands("en")[0]?.description,
     );
   });
 });

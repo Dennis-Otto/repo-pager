@@ -212,7 +212,7 @@ describe("the lines of a translation", () => {
 
   it("find the links of a line, as Telegram links them by itself", () => {
     expect(links('see https://a.example/x, and "http://b.example"')).toEqual([
-      "https://a.example/x,",
+      "https://a.example/x",
       "http://b.example",
     ]);
     expect(

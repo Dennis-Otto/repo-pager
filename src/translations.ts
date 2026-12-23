@@ -167,6 +167,9 @@ function names(text: string): string[] {
     );
 }
 
+/** The marks behind a word or a link, which Telegram links neither. */
+const MARKS = /["'),.:;!?»“”`]+$/;
+
 /**
  * The links of a line: a URL such as https://example.com/a, and each word that
  * Telegram links by itself, without the marks around it: a host such as
@@ -175,12 +178,12 @@ function names(text: string): string[] {
  * as links() of pager/notes.mjs in the template of the control repository.
  */
 export function links(text: string): string[] {
-  const urls = text.match(/\bhttps?:\/\/[^\s<>"'`]+/gi) ?? [];
+  const urls = (text.match(/\bhttps?:\/\/[^\s<>"'`]+/gi) ?? []).map((url) =>
+    url.replace(MARKS, ""),
+  );
   const words = text
     .split(/\s+/)
-    .map((word) =>
-      word.replace(/^["'(«„“`]+/, "").replace(/["'),.:;!?»“”`]+$/, ""),
-    )
+    .map((word) => word.replace(/^["'(«„“`]+/, "").replace(MARKS, ""))
     .filter(
       (word) =>
         !word.includes("://") &&

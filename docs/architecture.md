@@ -42,8 +42,12 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `rules.ts`: What counts: the one place that decides which event of GitHub needs the maintainer, and as what. [How it works](how-it-works.md) lists the same rules in words.
 - `content.ts`: What a thing says: the start of an issue, a pull request, a discussion or a comment for its quote, and the notes of a release, read as plain text.
 - `control.ts`: The answers of the control repository: a draft, a note, a proposal of one action of the allowlist, or the end of a job that failed.
+- `waiting.ts`: The jobs of the control repository that wait for a runner of GitHub, at which the pager looks by the alarm of its Durable Object.
 - `schedule.ts`: The run every 15 minutes: what ⏰ Later put aside, a job or a text whose answer didn't come in time, the reminder of a vulnerability report that still waits in triage, and the topics of done things whose hours are over.
 - `workflows.ts`: The part of the schedule for a workflow that fails on `main`: whether the rerun of its first attempt helped, and its message when it didn't.
+- `patience.ts`: What mostly ends by itself and waits a moment before it notifies: the first attempt of a release that failed, and a release that merges by itself.
+- `together.ts`: Workflows that fail for one reason, of which only the first notifies.
+- `broken.ts`: What broke a workflow: the first error of its job that says more than an exit code.
 - `tokens.ts`: The days on which the three tokens of the maintainer expire, and their reminders.
 - `app.ts`: What the GitHub App and its installations lack of `github-app.json`, for `/status`, the health and a reminder.
 - `sweep.ts`: The one sweep of the topics that were done before `DONE_TOPIC_HOURS` came.
@@ -52,12 +56,17 @@ An update of Telegram that fails is logged and answered with `200`, so that Tele
 - `pager.ts`: What a signal does to the things: one message per thing, edited in place, and a new message, which notifies, only when something new needs the maintainer.
 - `buttons.ts`: The allowlist: which buttons each kind of thing offers in each of its states.
 - `actions.ts`: What each button of the allowlist does; it checks again what it acts on, such as the head of a release pull request.
+- `later.ts`: When ⏰ Later brings a thing back: after its hours, in the morning or in a week.
 - `topics.ts`: One topic of the chat per thing, opened, renamed and marked ✅ when its thing is done.
 - `pictures.ts`, `zip.ts`: The pictures of a visual change from the artifacts of its check, and a reader of ZIP files that checks every length and refuses what it doesn't know.
 - `translations.ts`: The notes of a release in the language of the pager: its headings from the catalog, its items from the control repository, each line checked.
 - `health.ts`, `status.ts`: The health of the pager, which the control repository asks for once a day, and the same in words for `/status`.
 - `version.ts`: The version that runs, and the release of the pager that didn't go live yet.
 - `open.ts`: The answer to `/open`: each thing that still waits for the maintainer; and, after the quiet hours, those that came in them.
+- `named.ts`: The contribution that a text from General names, such as `paperless-sync#724`.
+- `weekly.ts`: The message each Monday with what waits for longer than `WAITING_DAYS`.
+- `clear.ts`: The answer to `/clear` and its button, which deletes the topics of everything that is done.
+- `commands.ts`: The commands in the menu of Telegram, which the schedule registers.
 - `quiet-hours.ts`: The hours of `QUIET_HOURS`, in which every message comes silently, and the note of what came in them.
 - `usage.ts`: The line under an answer of Claude that names the models, the effort and the tokens of its run.
 - `render.ts`, `texts.ts`: The text of each message in the HTML of Telegram, with everything from GitHub escaped, and the catalog of every text in English and German.

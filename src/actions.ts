@@ -12,6 +12,7 @@ import {
   NoUserToken,
   UserTokenRefused,
 } from "./github.ts";
+import { backAt } from "./later.ts";
 import {
   askForDraft,
   type Context,
@@ -24,8 +25,11 @@ import { PASSED, releaseBlocker } from "./rules.ts";
 import {
   type Alarm,
   type Alert,
+  answering,
   type Contribution,
+  commentOf,
   type Decision,
+  type Entry,
   type Item,
   isDone,
   isTopicDone,
@@ -37,6 +41,7 @@ import {
 } from "./store.ts";
 import type { Thread } from "./telegram.ts";
 import { clearLeftTopic, clearTopic } from "./topics.ts";
+import { noteJob } from "./waiting.ts";
 
 export interface Reply {
   text: string;
@@ -117,7 +122,29 @@ async function merge(
   return done(context.t("answer.merging"));
 }
 
-async function fix(context: Context, item: Alarm | Alert): Promise<Reply> {
+/**
+ * What of a thing goes to a fix, each entry by its label and its page. A failing
+ * workflow goes as the alarm that it is, with the attempt that failed as its one entry,
+ * so that every control repository can fix it.
+ */
+function broken(
+  context: Context,
+  item: Alarm | Alert | Workflow,
+): Pick<Entry, "key" | "label" | "url" | "upload">[] {
+  if (item.kind !== "workflow") {
+    return item.entries;
+  }
+  const label = context.t("entry.check", {
+    name: item.name,
+    branch: item.branch,
+  });
+  return [{ key: item.path, label, url: item.url }];
+}
+
+async function fix(
+  context: Context,
+  item: Alarm | Alert | Workflow,
+): Promise<Reply> {
   // A secret that leaked is revoked where it was issued, which no change of the
   // code does, and Claude sees no alert of secret scanning; only a person can
   // upload the social preview, which no API offers. The control repository
@@ -126,7 +153,7 @@ async function fix(context: Context, item: Alarm | Alert): Promise<Reply> {
   // didn't name, and for a label that is too long, such as that of an alert with
   // a long description and path: Claude gets the rest, each label cut.
   const repository = `https://github.com/${item.repo}/`;
-  const entries = item.entries
+  const entries = broken(context, item)
     .filter(
       (entry) =>
         !entry.key.startsWith(SECRET_ENTRY) &&
@@ -137,10 +164,11 @@ async function fix(context: Context, item: Alarm | Alert): Promise<Reply> {
   if (entries.length === 0) {
     return refused(context.t("answer.nothingToFix"));
   }
+  const since = context.now();
   const failed = await toControl(context, "pager-fix", {
     item: item.id,
     repo: item.repo,
-    kind: item.kind,
+    kind: item.kind === "alert" ? "alert" : "alarm",
     entries,
   });
   if (failed !== null) {
@@ -148,6 +176,7 @@ async function fix(context: Context, item: Alarm | Alert): Promise<Reply> {
   }
   item.state = "fixing";
   item.jobStarted = context.now();
+  await noteJob(context, { event: "pager-fix", since, item: item.id });
   await acted(context, item);
   return done(context.t("answer.fixing"));
 }
@@ -295,6 +324,32 @@ async function send(
   item.state = "sent";
   await acted(context, item);
   return done(context.t("answer.sent"));
+}
+
+/**
+ * Put a ❤️ on the comment that the thing shows, in the maintainer's name, or as the app
+ * in a discussion, as a reply goes: it answers the comment, so the thing is done, and a
+ * job that still drafts for it finds it so.
+ */
+async function heart(
+  context: Context,
+  item: Contribution,
+  version: number | null,
+): Promise<Reply> {
+  if (version !== headTag(String(commentOf(item)))) {
+    // A newer comment came since the message with this button.
+    return refused(context.t("answer.outdated"));
+  }
+  await context.github.heart(item);
+  item.state = "done";
+  item.note = context.t(
+    item.discussion === undefined ? "note.hearted" : "note.heartedAsApp",
+  );
+  delete item.unanswered;
+  delete item.jobStarted;
+  delete answering(item)?.redraft;
+  await acted(context, item);
+  return done(context.t("answer.hearted"));
 }
 
 async function edit(context: Context, item: Contribution): Promise<Reply> {
@@ -446,11 +501,17 @@ export async function press(
         // "Later" too, and its old message goes.
         await show(context, item, true, true);
         return done(context.t("answer.shown"));
-      case "later": {
-        const hours = context.settings.laterHours;
-        item.snoozedUntil = context.now() + hours * 3600000;
+      case "later":
+      case "morning":
+      case "week": {
+        const until = backAt(pressed.action, context.now(), context.settings);
+        item.snoozedUntil = until;
         await show(context, item);
-        return done(context.t("answer.later", { hours }));
+        return done(
+          pressed.action === "later"
+            ? context.t("answer.later", { hours: context.settings.laterHours })
+            : context.t("message.back", { time: context.t.time(until) }),
+        );
       }
       case "ignore":
         // ↩️ Bring back gives the thing this state again.
@@ -469,7 +530,7 @@ export async function press(
       case "merge":
         return await merge(context, item as Release, pressed.version);
       case "fix":
-        return await fix(context, item as Alarm | Alert);
+        return await fix(context, item as Alarm | Alert | Workflow);
       case "rerun":
         return item.kind === "workflow"
           ? await rerunWorkflow(context, item)
@@ -482,6 +543,8 @@ export async function press(
         return await send(context, item as Contribution, pressed.version);
       case "edit":
         return await edit(context, item as Contribution);
+      case "heart":
+        return await heart(context, item as Contribution, pressed.version);
       case "choose":
         return await choose(context, item as Decision, pressed.version);
     }

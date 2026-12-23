@@ -5,6 +5,7 @@
  */
 import type { ReleaseNotes } from "./content.ts";
 import { sha256Hex } from "./crypto.ts";
+import { limitOf } from "./limits.ts";
 import type { Activity, ReviewKind, Severity } from "./rules.ts";
 import type { Thread } from "./telegram.ts";
 import type { Translation } from "./translations.ts";
@@ -61,6 +62,12 @@ interface Base {
    */
   topic?: Topic | null;
   /**
+   * When the thing came or opened again, in milliseconds since 1970, while it is open,
+   * for the reminder of what waits for long (src/weekly.ts). None in a record from
+   * before it.
+   */
+  openedAt?: number;
+  /**
    * When Telegram first refused to rename the topic to the thing's name, in
    * milliseconds since 1970: the schedule tries again for a day (src/schedule.ts).
    */
@@ -70,6 +77,11 @@ interface Base {
    * while it waits for the answer of that job: any answer ends the wait.
    */
   jobStarted?: number;
+  /**
+   * jobStarted of the job that waits for a runner of GitHub, once the pager saw that
+   * it does (src/waiting.ts): it says so as long as the thing waits for that job.
+   */
+  waits?: number;
   /**
    * The state that ✖ Ignore closed the thing in, while it is ignored, which ↩️
    * Bring back gives it again (unignored()). A thing ignored before the pager
@@ -164,9 +176,14 @@ export interface Contribution extends Base {
   /** The newest comment of someone else on an issue or a pull request; none for a discussion. */
   comment?: IssueComment;
   /**
-   * When an activity, such as new commits, last notified the maintainer, in
-   * milliseconds since 1970; with the notice of a comment, it mutes what follows
-   * within QUIET of src/pager.ts.
+   * The thing is done, but the maintainer didn't answer the comment that it shows,
+   * such as the thanks with which someone closed their issue: ❤️ still does.
+   */
+  unanswered?: true;
+  /**
+   * When an activity, such as new commits, or a comment on a discussion last notified
+   * the maintainer, in milliseconds since 1970; with the notice of a comment, it mutes
+   * what follows within QUIET of src/pager.ts.
    */
   noticed?: number;
   /**
@@ -201,6 +218,20 @@ export function answering(
   return item.discussion ?? item.comment;
 }
 
+/**
+ * What names the comment of someone else that a contribution shows, or null when it
+ * shows the issue, the pull request or the discussion itself.
+ */
+export function commentOf(item: Contribution): string | null {
+  const { comment } = item;
+  return (
+    item.discussion?.comment ??
+    (comment === undefined
+      ? null
+      : `${comment.kind ?? "issueComment"}:${comment.id}`)
+  );
+}
+
 /** What fails on the default branch of a repository, bundled. */
 export interface Alarm extends Base {
   kind: "alarm";
@@ -218,6 +249,22 @@ export interface Alarm extends Base {
 export interface Job {
   name: string;
   url: string;
+  /** Its first step that failed; none when GitHub names none, and in a record from before it. */
+  step?: string;
+}
+
+/**
+ * The failure that notified for the same reason as that of a workflow, which came
+ * quietly then (src/together.ts): another workflow of the same push, or the same
+ * workflow in another repository.
+ */
+export interface Along {
+  /** The same push broke both; without it, the same workflow fails in both repositories. */
+  push: boolean;
+  repo: string;
+  name: string;
+  /** The run of it that failed. */
+  url: string;
 }
 
 /**
@@ -232,9 +279,16 @@ export interface Workflow extends Base {
   kind: "workflow";
   /**
    * waiting: failed, not shown yet; rerunning: 🔁 Rerun ran its failed jobs again,
-   * until that run fails, passes or is cancelled.
+   * until that run fails, passes or is cancelled; fixing: 🛠 Start fix gave it to the
+   * control repository, until the next failure after its answer or a pass.
    */
-  state: "waiting" | "failing" | "rerunning" | "recovered" | "ignored";
+  state:
+    | "waiting"
+    | "failing"
+    | "rerunning"
+    | "fixing"
+    | "recovered"
+    | "ignored";
   /** The file of the workflow, such as .github/workflows/docs.yml, which keys the thing. */
   path: string;
   name: string;
@@ -246,6 +300,21 @@ export interface Workflow extends Base {
   attempt: number;
   /** The address of the attempt that failed last. */
   url: string;
+  /** The commit of that run; none in a record from before it. */
+  sha?: string;
+  /** The first error of the first job that failed in it (src/broken.ts), if one says more than an exit code. */
+  error?: string;
+  /** The change after which it failed first since it was green: the title and the commit of a push. */
+  change?: { title: string; sha: string };
+  /** The failure that it came with, quietly; none for one that notified itself. */
+  along?: Along;
+  /**
+   * When it was last green after a failure that the maintainer saw, in milliseconds
+   * since 1970: one that fails again soon after gets longer to end by itself.
+   */
+  greenAt?: number;
+  /** Set while it waits so long, since it was green a moment ago. */
+  relapsed?: true;
   /** The jobs that failed in it, as many as the message names; none when they can't be read. */
   jobs: Job[];
   /** How many runs failed since the workflow last passed. */
@@ -304,12 +373,12 @@ export interface Release extends Base {
    */
   album?: string;
   /**
-   * The topics of the versions before it that were done and still wait for the
-   * hours of DONE_TOPIC_HOURS, such as that of 1.2.0, published, when the release
-   * pull request of 1.3.0 came within them: the record of the repository is the
-   * only one that knows them, so it hands them over to the schedule, which deletes
-   * each once its hours are over (clearTopics() of src/schedule.ts). None on an
-   * instance that keeps its done topics, and none in a record from before it.
+   * The topics of the versions before it that were done, such as that of 1.2.0,
+   * published, when the release pull request of 1.3.0 came: the record of the
+   * repository is the only one that knows them, so it hands them over to the
+   * schedule, which deletes each once the hours of DONE_TOPIC_HOURS are over
+   * (clearTopics() of src/schedule.ts), and to /clear (src/clear.ts). None in a
+   * record from before it.
    */
   formers?: Former[];
 }
@@ -540,6 +609,7 @@ const RUNNING: Partial<Record<string, Item["state"]>> = {
   "contribution:drafting": "new",
   "alarm:fixing": "open",
   "alert:fixing": "open",
+  "workflow:fixing": "failing",
 };
 
 /** The state of a thing before the job of the control repository that runs for it, if one runs. */
@@ -748,6 +818,18 @@ function current(item: Item): Item {
   return item;
 }
 
+/** How long a write waits after one of the same key, in milliseconds: a bit more than the second of Workers KV. */
+export const BETWEEN_WRITES = 1100;
+
+/** Whether Workers KV refused a write since the last of its key was less than a second ago. */
+function isTooFast(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    /\b429\b/.test(error.message) &&
+    limitOf(error) === null
+  );
+}
+
 /**
  * What the store tells the schedule when it writes a record that waits for a time:
  * that the schedule has something to look at no later than at.
@@ -762,11 +844,40 @@ export class Store {
    * DONE_TOPIC_HOURS, or null when it stays for good.
    */
   readonly clearAfter: number | null;
+  private readonly wait: (milliseconds: number) => Promise<void>;
 
-  constructor(kv: KVNamespace, soon: Soon, clearAfter: number | null) {
+  constructor(
+    kv: KVNamespace,
+    soon: Soon,
+    clearAfter: number | null,
+    wait: (milliseconds: number) => Promise<void>,
+  ) {
     this.kv = kv;
     this.soon = soon;
     this.clearAfter = clearAfter;
+    this.wait = wait;
+  }
+
+  /**
+   * One write. Workers KV takes one a second for each key and refuses the next with a
+   * 429, such as for a release whose message went and whose notes were sent to be
+   * translated in the same second: that one waits for its second and goes again, so
+   * that the event doesn't fail and come a second time.
+   */
+  private async write(
+    key: string,
+    value: string,
+    options: KVNamespacePutOptions = {},
+  ): Promise<void> {
+    try {
+      await this.kv.put(key, value, options);
+    } catch (error) {
+      if (!isTooFast(error)) {
+        throw error;
+      }
+      await this.wait(BETWEEN_WRITES);
+      await this.kv.put(key, value, options);
+    }
   }
 
   async get(id: string): Promise<Item | null> {
@@ -811,7 +922,7 @@ export class Store {
     if (Object.keys(marks).length > 0) {
       options.metadata = marks;
     }
-    await this.kv.put(`item:${item.id}`, JSON.stringify(item), options);
+    await this.write(`item:${item.id}`, JSON.stringify(item), options);
     const { done: _done, ...timed } = marks;
     const times = Object.values(timed) as number[];
     if (done !== undefined && this.clearAfter !== null) {
@@ -847,49 +958,39 @@ export class Store {
       pending.next =
         pending.next === null ? time : Math.min(pending.next, time);
     };
-    let cursor: string | null = null;
-    do {
-      const listed: KVNamespaceListResult<Marks> = await this.kv.list({
-        prefix: "item:",
-        limit,
-        ...(cursor === null ? {} : { cursor }),
-      });
-      for (const key of listed.keys) {
-        const id = key.name.slice("item:".length);
-        const { until, job, remind, rename, done } = key.metadata ?? {};
-        if (until !== undefined) {
-          at(until);
-          if (until <= now) {
-            pending.due.push(id);
-          }
-        }
-        if (job !== undefined) {
-          // A job is due once it went before jobsBefore, as long before now.
-          at(job + now - jobsBefore);
-          if (job < jobsBefore) {
-            pending.waiting.push(id);
-          }
-        }
-        if (remind !== undefined) {
-          at(remind);
-          if (remind <= now) {
-            pending.remind.push(id);
-          }
-        }
-        if (rename !== undefined) {
-          at(now);
-          pending.rename.push(id);
-        }
-        // Without DONE_TOPIC_HOURS, the topic of a done thing stays for good.
-        if (done !== undefined && this.clearAfter !== null) {
-          at(done + this.clearAfter);
-          if (done + this.clearAfter <= now) {
-            pending.clear.push(id);
-          }
+    for await (const { id, marks } of this.records(limit)) {
+      const { until, job, remind, rename, done } = marks;
+      if (until !== undefined) {
+        at(until);
+        if (until <= now) {
+          pending.due.push(id);
         }
       }
-      cursor = listed.list_complete ? null : listed.cursor;
-    } while (cursor !== null);
+      if (job !== undefined) {
+        // A job is due once it went before jobsBefore, as long before now.
+        at(job + now - jobsBefore);
+        if (job < jobsBefore) {
+          pending.waiting.push(id);
+        }
+      }
+      if (remind !== undefined) {
+        at(remind);
+        if (remind <= now) {
+          pending.remind.push(id);
+        }
+      }
+      if (rename !== undefined) {
+        at(now);
+        pending.rename.push(id);
+      }
+      // Without DONE_TOPIC_HOURS, the topic of a done thing stays for good.
+      if (done !== undefined && this.clearAfter !== null) {
+        at(done + this.clearAfter);
+        if (done + this.clearAfter <= now) {
+          pending.clear.push(id);
+        }
+      }
+    }
     return pending;
   }
 
@@ -901,6 +1002,36 @@ export class Store {
    */
   async unclosed(limit = 1000): Promise<string[]> {
     const ids: string[] = [];
+    for await (const { id, expires } of this.records(limit)) {
+      if (!expires) {
+        ids.push(id);
+      }
+    }
+    return ids;
+  }
+
+  /**
+   * The ids of the things that were done in a topic that they still have, or of
+   * releases whose earlier versions were, the longest ago first, with one list and
+   * no read. Only the record says whether that still holds.
+   */
+  async done(): Promise<string[]> {
+    const done: { id: string; since: number }[] = [];
+    for await (const { id, marks } of this.records()) {
+      if (marks.done !== undefined) {
+        done.push({ id, since: marks.done });
+      }
+    }
+    return done.sort((a, b) => a.since - b.since).map(({ id }) => id);
+  }
+
+  /**
+   * Each record of a thing as the list of Workers KV names it, without a read of it,
+   * page by page of limit records.
+   */
+  private async *records(
+    limit = 1000,
+  ): AsyncGenerator<{ id: string; marks: Marks; expires: boolean }> {
     let cursor: string | null = null;
     do {
       const listed: KVNamespaceListResult<Marks> = await this.kv.list({
@@ -909,13 +1040,14 @@ export class Store {
         ...(cursor === null ? {} : { cursor }),
       });
       for (const key of listed.keys) {
-        if (key.expiration === undefined) {
-          ids.push(key.name.slice("item:".length));
-        }
+        yield {
+          id: key.name.slice("item:".length),
+          marks: key.metadata ?? {},
+          expires: key.expiration !== undefined,
+        };
       }
       cursor = listed.list_complete ? null : listed.cursor;
     } while (cursor !== null);
-    return ids;
   }
 
   /**
@@ -945,7 +1077,7 @@ export class Store {
   ): Promise<void> {
     const asked = await this.asked();
     asked[message] = { since: now, thread };
-    await this.kv.put("asked", JSON.stringify(asked));
+    await this.write("asked", JSON.stringify(asked));
     await this.soon(now);
   }
 
@@ -1003,7 +1135,7 @@ export class Store {
     if (Object.keys(asked).length === 0) {
       await this.kv.delete("asked");
     } else {
-      await this.kv.put("asked", JSON.stringify(asked));
+      await this.write("asked", JSON.stringify(asked));
     }
   }
 
@@ -1033,7 +1165,7 @@ export class Store {
    * does.
    */
   async link(thread: number, id: string, done: boolean): Promise<void> {
-    await this.kv.put(
+    await this.write(
       `topic:${thread}`,
       id,
       done ? { expirationTtl: MONTH } : {},
@@ -1087,7 +1219,7 @@ export class Store {
 
   /** Pause new topics, after Telegram refused one. */
   async pauseTopics(pause: TopicPause): Promise<void> {
-    await this.kv.put(TOPIC_PAUSE_KEY, JSON.stringify(pause), {
+    await this.write(TOPIC_PAUSE_KEY, JSON.stringify(pause), {
       expirationTtl: TOPIC_PAUSE_MEMORY,
     });
   }
@@ -1103,7 +1235,7 @@ export class Store {
     number: number,
     time: number,
   ): Promise<void> {
-    await this.kv.put(keys.secretResolved(repo, number), String(time), {
+    await this.write(keys.secretResolved(repo, number), String(time), {
       expirationTtl: SECRET_MEMORY,
     });
   }
@@ -1125,7 +1257,7 @@ export class Store {
 
   /** Keep a prompt of ✏️ Edit for a day, the time a maintainer has to answer it. */
   async setPendingEdit(edit: PendingEdit): Promise<void> {
-    await this.kv.put(`edit:${edit.prompt}`, JSON.stringify(edit), {
+    await this.write(`edit:${edit.prompt}`, JSON.stringify(edit), {
       expirationTtl: EDIT_PROMPT,
     });
   }

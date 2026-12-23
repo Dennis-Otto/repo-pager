@@ -17,9 +17,11 @@ The secrets of the Worker live in Cloudflare alone, and those of your control re
 
 ## The quick way
 
-One script does the steps of this page with you, from a copy of this repository to a pager that answers `/status`. Make your copy, a fork or a repository of your own, then run in a checkout of it, in any shell:
+One script does the steps of this page with you, from a copy of this repository to a pager that answers `/status`. Make your copy, a fork as here or a repository of your own, and run the script in its checkout, in any shell:
 
 ```sh
+gh repo fork Dennis-Otto/repo-pager --clone
+cd repo-pager
 npm ci --ignore-scripts
 node scripts/set-up.mjs
 ```
@@ -28,13 +30,13 @@ It asks for the few things that only you know, one after the other: the name of 
 
 - writes your values into `wrangler.jsonc`, and makes your private control repository from its template;
 - deploys the Worker, for which Wrangler has you sign in to Cloudflare in the browser;
-- finds your chat id by itself, once you press **Start** in the chat with your bot, and sets the webhook and the commands of the bot;
+- finds your chat id by itself, once you press **Start** in the chat with your bot, and sets the webhook of the bot;
 - makes the random secrets and stores each secret in Cloudflare and in the control repository, never in a file, in the history of your shell or on the screen;
 - registers the GitHub App, which you confirm on a page of GitHub and then install;
 - offers what is optional, your token for ✅ **Send** and the tokens for Claude, each with the page of GitHub that has its permissions filled in;
 - asks the new pager how it is, and says what is still wrong.
 
-Stop it whenever you like and run it again: it keeps what is there and goes on with what is missing. At the end, commit `wrangler.jsonc`, turn the [workflows of your copy](#your-copy) off, and write how you write into `pager/voice.md` of your control repository.
+Stop it whenever you like and run it again: it keeps what is there and goes on with what is missing. At the end, commit `wrangler.jsonc` and push it, since the next deployment takes your values from there: `git commit --all --message "My values"`, then `git push`. Turn the [workflows of your copy](#your-copy) off, and write how you write into `pager/voice.md` of your control repository.
 
 The rest of this page has the same steps by hand, with what each is for: read a part of it when the script names it, when you want to know what it did, or to do it your own way.
 
@@ -62,11 +64,12 @@ Make a copy of this repository: a fork, or a repository of your own. `wrangler.j
 - **`MAINTAINER_LOGIN`:** Your account on GitHub, the name alone, such as `octocat`: with an `@` or an address, the pager answers no request and its log says so
 - **`OWNERS`:** Empty, or the organizations whose repositories the pager watches as well, separated by commas, such as `octo-org`: read [Repositories of an organization](#repositories-of-an-organization) first
 - **`CONTROL_REPOSITORY`:** Your private control repository, which you create below and set up in step 7, such as `octocat/repo-pager-control`
-- **`LATER_HOURS`:** How many hours ⏰ Later puts a thing aside, from 1 to 336; `4` as it is
+- **`LATER_HOURS`:** How many hours ⏰ Later puts a thing aside, from 1 to 336; `4` as it is. Once pressed, it offers the next morning and a week as well
 - **`LANGUAGE`:** `de` for German, `en` or empty for English
 - **`CLAUDE_TOKEN_EXPIRES`:** The day on which your token of Claude expires, or empty
 - **`TIME_ZONE`:** Your time zone, a name of the [IANA](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) such as `Europe/Berlin` or `America/New_York`, in which the pager writes each moment of a message, such as when a workflow failed; empty for UTC
 - **`QUIET_HOURS`:** Two times of the day in that time zone between which no message notifies, such as `22:00-07:00`: each comes silently, and what still waits after them comes as one message ([Quiet hours](how-it-works.md#quiet-hours)); empty, as it is, to notify at any hour
+- **`WAITING_DAYS`:** After how many days what still waits for you is told of again, in [one message each Monday morning](how-it-works.md#what-waits-for-long), from `1` to `90`, such as `7`; empty, as it is, for no such message
 - **`PICTURES`:** How many pictures the album of a [visual change](how-it-works.md#the-pictures-of-a-visual-change) shows at most, the largest changes that the eye sees: `3`, or empty, for three, fewer for fewer, `0` for no album, only the message
 - **`DONE_TOPIC_HOURS`:** How many hours the [topic of a thing that is done](how-it-works.md#a-topic-per-thing) stays, with ✅ and its button 🗑 Delete topic, before the pager deletes it with every message: `24` for a day, `0` with the next run of the schedule, empty to keep every done topic until you delete it
 
@@ -215,7 +218,7 @@ Should Wrangler still fail to store one, the script names the secrets that are s
 The app is private, so only the account that owns it can install it: yours, or the organization of `--org`. To install it on more than one account, make it public, as [Repositories of an organization](#repositories-of-an-organization) describes. Its permissions:
 
 - **Actions** (Read and write): A workflow that fails on `main`, and the jobs that failed in it; 🔁 Rerun, which reads a run that failed and runs its failed jobs again; the pictures of a visual check
-- **Checks** (Read): The end of each run of a workflow, as the end of its check suite; a release whose checks finished; with the event *Check run*, which only you tick, a required check of another app than GitHub Actions that fails on `main`
+- **Checks** (Read): The end of each run of a workflow, as the end of its check suite, and the error of one that failed; a release whose checks finished; with the event *Check run*, which only you tick, a required check of another app than GitHub Actions that fails on `main`
 - **Code scanning alerts** (Read): An alert of severity high or critical
 - **Contents** (Read and write): 🔀 Merge of a release; the events to the control repository; whether a release is still a draft after a failed release, which GitHub lists only to a token that may write the contents
 - **Discussions** (Read and write): A new discussion or a comment on one; ✅ Send of a reply in a discussion, as the app
@@ -263,13 +266,7 @@ curl -s "https://api.telegram.org/bot$TOKEN/getWebhookInfo"
 
 `max_connections=1` makes Telegram send one update at a time, so that a button pressed twice acts once. `getWebhookInfo` names the address and, after a failed delivery, the error.
 
-So that the menu of Telegram offers the commands of the pager, register them once; the words are the descriptions in the menu, in any language:
-
-```sh
-curl -s "https://api.telegram.org/bot${TOKEN:?read the token of the bot as in step 1}/setMyCommands" \
-  -H 'Content-Type: application/json' \
-  -d '{"commands":[{"command":"open","description":"What still waits for me"},{"command":"status","description":"How the pager is"},{"command":"help","description":"What the pager does"}]}'
-```
+The menu of Telegram gets the commands of the pager, such as `/open`, by itself, with the first run of its schedule.
 
 ## 6. Try it
 

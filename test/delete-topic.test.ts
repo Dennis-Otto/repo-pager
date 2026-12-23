@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { keyboard } from "../src/buttons.ts";
-import { apply, show, WAIT } from "../src/pager.ts";
+import { apply, RELAPSE_WAIT, show } from "../src/pager.ts";
 import type { Signal } from "../src/rules.ts";
 import { runSchedule } from "../src/schedule.ts";
 import type { Settings } from "../src/settings.ts";
@@ -440,7 +440,8 @@ describe("the topic of a workflow that fails again and waits unseen for its reru
     );
     expect(deleted(w)).toEqual([900]);
     expect(await workflow(w)).toMatchObject({ state: "waiting", topic: null });
-    w.clock.now = START + WAIT;
+    // It was green a moment ago, so it gets an hour.
+    w.clock.now = START + RELAPSE_WAIT;
     await runSchedule(w.context);
     expect(await workflow(w)).toMatchObject({
       state: "failing",

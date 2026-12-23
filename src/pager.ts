@@ -18,6 +18,7 @@ import {
   type RunJob,
   type WorkflowRun,
 } from "./github.ts";
+import { endFailure, failing, heldRun, mergesItself } from "./patience.ts";
 import {
   type Album,
   ARTIFACT,
@@ -57,6 +58,7 @@ import {
   type Alert,
   answering,
   type Contribution,
+  commentOf,
   type Discussion,
   type Entry,
   type Former,
@@ -81,6 +83,7 @@ import {
   type Thread,
 } from "./telegram.ts";
 import { type Texts, texts } from "./texts.ts";
+import { showFailing } from "./together.ts";
 import {
   moveIntoTopic,
   noteDone,
@@ -98,6 +101,7 @@ import {
   translates,
 } from "./translations.ts";
 import { noteRelease } from "./version.ts";
+import { noteJob } from "./waiting.ts";
 
 export interface Context {
   settings: Settings;
@@ -173,6 +177,11 @@ export async function show(
   if (pastLater(item)) {
     item.snoozedUntil = null;
   }
+  if (isDone(item)) {
+    delete item.openedAt;
+  } else {
+    item.openedAt ??= context.now();
+  }
   if (item.cleared === true) {
     if (isDone(item)) {
       await context.store.put(item);
@@ -183,6 +192,7 @@ export async function show(
   const text = render(item, context.now(), context.t);
   const buttons = keyboard(item, context.t);
   const old = item.messageId;
+  const before = item.topic?.thread;
   let shown = false;
   // The message in the main view that a move into a topic leaves.
   let left: number | null = null;
@@ -211,7 +221,8 @@ export async function show(
       if (left !== null) {
         await retire(context, left, text);
       } else if (old !== null && fresh) {
-        await retire(context, old, text);
+        const moved = before !== undefined && before !== item.topic?.thread;
+        await retire(context, old, text, moved ? item : null);
       }
     } finally {
       // The name of the topic follows the thing also when the old message stays.
@@ -235,17 +246,11 @@ export async function refresh(
   item: Item,
   message: number,
 ): Promise<void> {
-  try {
-    await context.telegram.edit(
-      message,
-      render(item, context.now(), context.t),
-      keyboard(item, context.t),
-    );
-  } catch (error) {
-    if (!(error instanceof TelegramError)) {
-      throw error;
-    }
-  }
+  await context.telegram.amend(
+    message,
+    render(item, context.now(), context.t),
+    keyboard(item, context.t),
+  );
 }
 
 /**
@@ -280,6 +285,7 @@ export async function askForDraft(
   item: Contribution,
 ): Promise<string | null> {
   const { discussion, comment } = item;
+  const since = context.now();
   const failed = await toControl(context, "pager-draft", {
     item: item.id,
     repo: item.repo,
@@ -306,6 +312,7 @@ export async function askForDraft(
     item.jobStarted = context.now();
     // The job just asked for answers the newest comment.
     delete answering(item)?.redraft;
+    await noteJob(context, { event: "pager-draft", since, item: item.id });
   }
   return failed;
 }
@@ -408,7 +415,7 @@ function reopen(known: Alarm | Alert): void {
  * lists it, a short message below it in its topic notifies, once for the new
  * entries of QUIET, and a snoozed bundle comes back at once.
  */
-async function addEntry(
+export async function addEntry(
   context: Context,
   kind: "alarm" | "alert",
   repo: string,
@@ -636,8 +643,15 @@ async function releasePassed(
     known === null || isClosed(known)
       ? undefined
       : known.entries.find((each) => each.key === signal.key);
-  const sameRun = entry?.run !== undefined && entry.run === release.run;
-  if (entry !== undefined && !sameRun && !release.dispatched) {
+  // The failure of a first attempt may still wait for its rerun, unseen.
+  const waits = await heldRun(context, signal);
+  const failed = entry?.run ?? waits;
+  const sameRun = failed !== undefined && failed === release.run;
+  if (
+    (entry !== undefined || waits !== undefined) &&
+    !sameRun &&
+    !release.dispatched
+  ) {
     let draft: boolean;
     try {
       draft = await context.github.draftRelease(
@@ -657,6 +671,9 @@ async function releasePassed(
     if (draft) {
       return "a pass that leaves a release a draft";
     }
+  }
+  if (waits !== undefined) {
+    await endFailure(context, signal);
   }
   return removeEntry(context, "alarm", signal.repo, signal.key);
 }
@@ -692,6 +709,11 @@ async function discussion(
     return "discussion shown already";
   }
   const open = known !== null && !isClosed(known);
+  // A second comment within minutes of the first replaces its message quietly, as the
+  // quick comments on an issue notify once.
+  const now = context.now();
+  const last = open ? known.noticed : undefined;
+  const quiet = last !== undefined && now - last < QUIET;
   const thread: Discussion = {
     node: signal.node,
     ...(signal.comment === undefined ? {} : { comment: signal.comment }),
@@ -710,6 +732,7 @@ async function discussion(
     // Counts on, so that no button of an older draft sends the next one.
     draftVersion: known?.draftVersion ?? 0,
     discussion: thread,
+    noticed: quiet ? last : now,
     ...newsOf(known, signal.time),
     messageId: open ? known.messageId : null,
     topic: known?.topic ?? null,
@@ -723,7 +746,7 @@ async function discussion(
     item.draftVersion += 1;
     item.ownDraft = true;
     item.note = context.t("note.ownDraft");
-    await show(context, item, true);
+    await show(context, item, true, quiet);
     return "discussion shown anew, with the maintainer's own draft";
   }
   if (open && known.state === "drafting" && known.discussion !== undefined) {
@@ -734,13 +757,20 @@ async function discussion(
     item.state = "drafting";
     item.jobStarted = context.now();
     thread.redraft = true;
-    await show(context, item, true);
+    await show(context, item, true, quiet);
     return "discussion shown anew, its draft waits for the older one";
+  }
+  if (signal.answered === true) {
+    // The question has its answer, so the comment may well only say thank you: no run
+    // of Claude goes for it unless the maintainer asks, and ❤️ answers it at one tap.
+    item.note = context.t("note.answerChosen");
+    await show(context, item, open, quiet);
+    return "discussion shown after its answer, without a draft";
   }
   const failed = await draftOrWhyNot(context, item);
   // Without its job, the thing offers ✍️ Draft a reply, and its note says why.
   item.note = failed;
-  await show(context, item, open);
+  await show(context, item, open, quiet);
   const outcome = known === null ? "discussion shown" : "discussion shown anew";
   return failed === null ? outcome : `${outcome}, without a draft`;
 }
@@ -809,7 +839,8 @@ async function endedIgnored(
  * there, is done, as pictures are once their pull request closed: its buttons go,
  * its topic gets ✅, and its message says why, in place, which notifies nobody,
  * since the maintainer was there or GitHub told him. A job that still drafts for
- * it finds it done, and its draft isn't shown.
+ * it finds it done, and its draft isn't shown. A comment of someone else that he
+ * didn't answer, such as the thanks with which someone closes their issue, keeps ❤️.
  */
 async function finish(
   context: Context,
@@ -820,12 +851,24 @@ async function finish(
   known.note = context.t(note);
   delete known.jobStarted;
   delete answering(known)?.redraft;
+  if (THANKABLE.has(note) && commentOf(known) !== null) {
+    known.unanswered = true;
+  }
   await show(context, known);
 }
 
+/** The ends after which a comment is still there, and without an answer of the maintainer. */
+const THANKABLE: ReadonlySet<string> = new Set([
+  ENDS.answered,
+  ENDS.closed,
+  CLOSED.closed,
+  CLOSED.merged,
+]);
+
 /**
  * A discussion that GitHub dealt with: its open thing is done, unless a comment
- * that the thing shows came after that, which still waits.
+ * that the thing shows came after that, or waits while someone else marks an answer to
+ * the question.
  */
 async function discussionDone(
   context: Context,
@@ -840,6 +883,20 @@ async function discussionDone(
   }
   if (await endedIgnored(context, known, ENDS[signal.reason])) {
     return `ignored discussion done: ${signal.reason}`;
+  }
+  const waiting = known.discussion.comment;
+  if (
+    signal.reason === "answered" &&
+    waiting !== undefined &&
+    waiting !== signal.answer &&
+    signal.own !== true
+  ) {
+    // Someone who says thank you and marks the answer within seconds, or who asks one
+    // thing more: the comment still waits, whatever becomes of the question. Only a
+    // mark of the maintainer himself says that he has seen it.
+    known.note = context.t(ENDS.answered);
+    await show(context, known);
+    return "an answer was marked, and a comment still waits";
   }
   await finish(context, known, ENDS[signal.reason]);
   return `discussion done: ${signal.reason}`;
@@ -1455,6 +1512,9 @@ async function pictures(
   if (ofRelease !== null) {
     return releasePictures(context, ofRelease, view, read);
   }
+  // A pull request of the maintainer that merges by itself waits for no decision
+  // either, but he may like to see what changed: its message comes quietly.
+  const quiet = (pull.auto_merge ?? null) !== null;
   // One album per message: a newer head edits the message alone.
   const earlier = albumHead(openThing ? known : null);
   const item: Pictures = {
@@ -1469,7 +1529,7 @@ async function pictures(
   };
   const before = item.messageId;
   // A message whose pictures the eye doesn't see says nothing to act on: quietly.
-  await show(context, item, false, read.seen.length === 0);
+  await show(context, item, false, quiet || read.seen.length === 0);
   const fresh = item.messageId !== before;
   if (fresh && earlier !== undefined) {
     // A new message in place of one that is gone, such as with a topic that the
@@ -1486,7 +1546,7 @@ async function pictures(
     went ? [] : read.photos,
     item.topic?.thread ?? null,
     item.messageId,
-    fresh,
+    quiet || fresh,
   );
   if (failed !== null) {
     // No album went, so the next head may send one.
@@ -1650,6 +1710,17 @@ async function releaseCheck(
       outcomes.push(`#${number} shown already`);
       continue;
     }
+    // One with auto-merge on waits for nobody: GitHub merges it in this moment, so its
+    // message would offer 🔀 Merge for something that is over when it is read. One that
+    // the chat shows follows in place, and one that GitHub leaves open shows after all.
+    const itself = (pull.auto_merge ?? null) !== null && signal.waited !== true;
+    if (itself) {
+      await mergesItself(context, signal, number);
+      if (same === null && replaced === null) {
+        outcomes.push(`#${number} merges by itself`);
+        continue;
+      }
+    }
     // A translation of the same notes stays, so that no edit asks for it again.
     const key = notes === undefined ? null : notesKey(notes);
     const translation: Translation | undefined = [ofVersion, replaced]
@@ -1683,7 +1754,10 @@ async function releaseCheck(
       snoozedUntil: same?.snoozedUntil ?? null,
       topic: ofVersion?.topic ?? replaced?.topic ?? null,
     };
-    await show(context, item, replaced !== null);
+    if (signal.waited === true && (pull.auto_merge ?? null) !== null) {
+      item.note = context.t("note.autoMerge");
+    }
+    await show(context, item, replaced !== null && !itself);
     await askForTranslation(context, item);
     outcomes.push(`#${number} ready`);
   }
@@ -1691,11 +1765,17 @@ async function releaseCheck(
 }
 
 /**
+ * The most topics of its earlier versions that a release keeps, the newest: where
+ * the instance keeps its done topics, only /clear and 🗑 Delete topic take them.
+ */
+export const MAX_FORMERS = 50;
+
+/**
  * The topics of the earlier versions of a release that its new record keeps until
- * the schedule deleted them (clearTopics() of src/schedule.ts): those that the
- * record before kept, and, when a new version follows one that is done, such as
- * published, the topic of that one, which no record would know any more. An
- * instance that keeps its done topics keeps them without the record.
+ * the schedule (clearTopics() of src/schedule.ts) or /clear (src/clear.ts) deleted
+ * them: those that the record before kept, and, when a new version follows one that
+ * is done, such as published, the topic of that one, which no record would know any
+ * more.
  */
 function formerTopics(
   context: Context,
@@ -1707,10 +1787,10 @@ function formerTopics(
   }
   const formers = [...(known.formers ?? [])];
   const thread = known.topic?.thread;
-  if (follows && thread !== undefined && context.store.clearAfter !== null) {
+  if (follows && thread !== undefined) {
     formers.push({ thread, doneAt: known.doneAt ?? context.now() });
   }
-  return formers;
+  return formers.slice(-MAX_FORMERS);
 }
 
 async function releaseState(
@@ -1777,6 +1857,15 @@ async function releaseEnded(
  */
 export const WAIT = 10 * 60_000;
 
+/**
+ * How soon after it was green a workflow that fails again is one that comes and goes,
+ * and how long it then gets to end by itself before it shows, in milliseconds. The
+ * maintainer saw its last failure a few hours ago, so the next one is news only when
+ * it stays.
+ */
+export const RELAPSE = 12 * 60 * 60_000;
+export const RELAPSE_WAIT = 60 * 60_000;
+
 /** The most jobs that failed that the message of a workflow names. */
 export const MAX_JOBS = 5;
 
@@ -1814,8 +1903,9 @@ async function jobsOf(context: Context, signal: Ran): Promise<RunJob[] | null> {
  * failed too, and otherwise unseen, until WAIT is over and the schedule shows it.
  * Each later failure edits the message in place, with how often and when it
  * failed, and a failed rerun of a thing that waits shows it at once, which
- * notifies. An ignored workflow stays quiet until it passes, and a run that the
- * thing knows, or an older one, changes nothing.
+ * notifies. One that was green a few hours ago waits for an hour instead, reruns
+ * included. An ignored workflow stays quiet until it passes, and a run that the thing
+ * knows, or an older one, changes nothing.
  */
 async function workflowFailed(context: Context, signal: Ran): Promise<string> {
   const id = await itemId(keys.workflow(signal.repo, signal.path));
@@ -1828,6 +1918,8 @@ async function workflowFailed(context: Context, signal: Ran): Promise<string> {
   }
   const now = context.now();
   const fresh = known === null || isClosed(known);
+  const greenAt = known?.greenAt;
+  const relapsed = greenAt !== undefined && now - greenAt < RELAPSE;
   const item: Workflow = fresh
     ? {
         ...base(id, signal.repo, signal.installation),
@@ -1843,7 +1935,12 @@ async function workflowFailed(context: Context, signal: Ran): Promise<string> {
         count: 0,
         since: now,
         last: now,
-        snoozedUntil: now + WAIT,
+        snoozedUntil: now + (relapsed ? RELAPSE_WAIT : WAIT),
+        ...(greenAt === undefined ? {} : { greenAt }),
+        ...(signal.change === undefined || signal.sha === undefined
+          ? {}
+          : { change: { title: signal.change, sha: signal.sha } }),
+        ...(relapsed ? { relapsed } : {}),
         // A workflow that fails again keeps its topic, as a bundle does, which
         // shows it green, and goes at its time, until this failure shows.
         topic: known?.topic ?? null,
@@ -1856,7 +1953,11 @@ async function workflowFailed(context: Context, signal: Ran): Promise<string> {
   const failed: Job[] = ((await jobsOf(context, signal)) ?? [])
     .filter((job) => FAILED.has(job.conclusion))
     .slice(0, MAX_JOBS)
-    .map(({ name, url }) => ({ name, url }));
+    .map(({ name, url, step }) => ({
+      name,
+      url,
+      ...(step === undefined ? {} : { step }),
+    }));
   Object.assign(item, {
     name: signal.name,
     run: signal.run,
@@ -1864,17 +1965,22 @@ async function workflowFailed(context: Context, signal: Ran): Promise<string> {
     url: signal.url,
     jobs: failed,
     last: now,
-    // A note of a rerun that was cancelled is over with the next failure.
-    note: null,
+    // A note of a rerun that was cancelled is over with the next failure; that of a fix
+    // stays, since its pull request may still wait to be merged.
+    note: item.note === context.t("note.rerunCancelled") ? null : item.note,
+    ...(signal.sha === undefined ? {} : { sha: signal.sha }),
   });
   const waiting = item.state === "waiting";
-  if (waiting && signal.attempt === 1) {
+  if (waiting && (signal.attempt === 1 || item.relapsed === true)) {
     await context.store.put(item);
     return "workflow waiting";
   }
-  item.state = "failing";
+  // A fix that is still under way keeps its state; one that answered didn't help here.
+  if (item.state !== "fixing" || item.jobStarted === undefined) {
+    item.state = "failing";
+  }
   item.snoozedUntil = null;
-  await show(context, item);
+  await showFailing(context, item, waiting);
   return waiting ? "workflow failing" : "workflow updated";
 }
 
@@ -1944,7 +2050,13 @@ async function workflowPassed(context: Context, signal: Ran): Promise<string> {
     attempt: signal.attempt,
     snoozedUntil: null,
     note: null,
+    // One that passed before it showed was never news, unless it comes and goes.
+    ...(waiting && known.relapsed !== true ? {} : { greenAt: context.now() }),
   });
+  delete known.relapsed;
+  delete known.along;
+  delete known.error;
+  delete known.jobStarted;
   if (waiting) {
     await context.store.put(known);
     return "workflow passed before it showed";
@@ -2106,6 +2218,7 @@ export async function apply(context: Context, signal: Signal): Promise<string> {
     case "contribution-done":
       return contributionDone(context, signal);
     case "failing":
+      return failing(context, signal);
     case "still-failing":
       return addEntry(
         context,
@@ -2119,7 +2232,7 @@ export async function apply(context: Context, signal: Signal): Promise<string> {
           ...(signal.run === undefined ? {} : { run: signal.run }),
           ...(signal.upload === undefined ? {} : { upload: signal.upload }),
         },
-        signal.type === "still-failing" ? "change" : null,
+        "change",
       );
     case "recovered":
       return signal.release === undefined

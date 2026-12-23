@@ -26,7 +26,7 @@ window.CHAT = {
       "subtitle": "Repo Pager",
       "messages": [
         {
-          "text": "🙋 <b>New issue</b> in <a>Dennis-Otto/paperless-sync</a> by <b>sam-lee</b>\n<a>#316 Sync stops when a tag has a slash</a>\n<blockquote expandable>Since 1.6.2 the sync stops at the first document with a tag like Tax/2026. The log says: invalid path.</blockquote>",
+          "text": "🙋 <b>New issue</b> in <a>Dennis-Otto/paperless-sync</a> by <b>sam-lee</b>\n<a>#316 Sync stops when a tag has a slash</a>\n<blockquote>Since 1.6.2 the sync stops at the first document with a tag like Tax/2026. The log says: invalid path.</blockquote>",
           "buttons": [
             [
               "✍️ Draft a reply",
@@ -43,7 +43,7 @@ window.CHAT = {
           "service": "The same message, a minute after ✍️ Draft a reply"
         },
         {
-          "text": "🙋 <b>New issue</b> in <a>Dennis-Otto/paperless-sync</a> by <b>sam-lee</b>\n<a>#316 Sync stops when a tag has a slash</a>\n<blockquote expandable>Since 1.6.2 the sync stops at the first document with a tag like Tax/2026. The log says: invalid path.</blockquote>\n\n<b>Draft of a reply</b>, which \"Send\" posts in your name as it stands here:\n<blockquote>Thanks for the clear report, @sam-lee! A slash in a tag became a folder in the path; the fix is in #318 and comes with 1.7.1.</blockquote>",
+          "text": "🙋 <b>New issue</b> in <a>Dennis-Otto/paperless-sync</a> by <b>sam-lee</b>\n<a>#316 Sync stops when a tag has a slash</a>\n<blockquote>Since 1.6.2 the sync stops at the first document with a tag like Tax/2026. The log says: invalid path.</blockquote>\n\n<b>Draft of a reply</b>, which \"Send\" posts in your name as it stands here:\n<blockquote>Thanks for the clear report, @sam-lee! A slash in a tag became a folder in the path; the fix is in #318 and comes with 1.7.1.</blockquote>",
           "buttons": [
             [
               "✅ Send",
@@ -143,6 +143,68 @@ window.CHAT = {
         }
       ]
     },
+    "reply": {
+      "title": "💬 paperless-sync#298 How do I keep the folders of my scanner?",
+      "subtitle": "Repo Pager",
+      "messages": [
+        {
+          "text": "💬 <b>New comment</b> on a discussion in <a>Dennis-Otto/paperless-sync</a> by <b>sam-lee</b>\n<a>#298 How do I keep the folders of my scanner?</a>\n<blockquote>Hello Dennis, many thanks for that! I had read the page on folders, but not that the scanner may keep its own. Now it runs, and the archive looks great.</blockquote>\n<i>✅ An answer was marked on GitHub.</i>",
+          "buttons": [
+            [
+              "✍️ Draft a reply",
+              "❤️ React"
+            ],
+            [
+              "✖ Ignore"
+            ]
+          ],
+          "time": "22:27"
+        },
+        {
+          "own": "What can I answer him?",
+          "time": "22:31",
+          "reaction": "👍"
+        },
+        {
+          "text": "🤖 He only says thank you and has no question left. A short line is enough.",
+          "buttons": [],
+          "time": "22:33"
+        },
+        {
+          "text": "💬 <b>New comment</b> on a discussion in <a>Dennis-Otto/paperless-sync</a> by <b>sam-lee</b>\n<a>#298 How do I keep the folders of my scanner?</a>\n<blockquote>Hello Dennis, many thanks for that! I had read the page on folders, but not that the scanner may keep its own. Now it runs, and the archive looks great.</blockquote>\n\n<b>Draft of a reply</b>, which \"Send\" posts in the discussion as the app of the pager, as it stands here:\n<blockquote>Glad it runs, @sam-lee! If anything else comes up, just write here.</blockquote>",
+          "buttons": [
+            [
+              "✅ Send",
+              "✏️ Edit"
+            ],
+            [
+              "❤️ React",
+              "✖ Ignore"
+            ]
+          ],
+          "time": "22:33"
+        }
+      ]
+    },
+    "workflow": {
+      "title": "🔴 Docker E2E in paperless-sync",
+      "subtitle": "Repo Pager",
+      "messages": [
+        {
+          "text": "🔴 <b>Docker E2E fails on main in <a>Dennis-Otto/paperless-sync</a></b>\nFailed: <a>nextcloud</a> › Run the end-to-end tests\n<blockquote>First error: Nextcloud 35 (35.0.4): The link of a synced document opens no page.</blockquote>\nSince: <a>feat: a share link for every synced document (#309)</a>\nFailed on 2026-11-04 at 08:00 UTC.",
+          "buttons": [
+            [
+              "🔁 Rerun",
+              "🛠 Start fix"
+            ],
+            [
+              "✖ Ignore"
+            ]
+          ],
+          "time": "08:15"
+        }
+      ]
+    },
     "done": {
       "title": "✅ 🔴 Links in issue-assistant",
       "subtitle": "Repo Pager",
@@ -155,6 +217,62 @@ window.CHAT = {
             ]
           ],
           "time": "07:58"
+        }
+      ]
+    },
+    "later": {
+      "title": "🙋 paperless-sync#316 Sync stops when a tag has a slash",
+      "subtitle": "Repo Pager",
+      "messages": [
+        {
+          "text": "🙋 <b>New issue</b> in <a>Dennis-Otto/paperless-sync</a> by <b>sam-lee</b>\n<a>#316 Sync stops when a tag has a slash</a>\n<blockquote>Since 1.6.2 the sync stops at the first document with a tag like Tax/2026. The log says: invalid path.</blockquote>",
+          "buttons": [
+            [
+              "✍️ Draft a reply",
+              "🤖 Assistant again"
+            ],
+            [
+              "⏰ Later",
+              "✖ Ignore"
+            ]
+          ],
+          "time": "08:31"
+        },
+        {
+          "service": "The same message after ⏰ Later"
+        },
+        {
+          "text": "🙋 <b>New issue</b> in <a>Dennis-Otto/paperless-sync</a> by <b>sam-lee</b>\n<a>#316 Sync stops when a tag has a slash</a>\n<blockquote>Since 1.6.2 the sync stops at the first document with a tag like Tax/2026. The log says: invalid path.</blockquote>\n⏰ Back on 2026-11-04 at 12:32 UTC.",
+          "buttons": [
+            [
+              "✍️ Draft a reply",
+              "🤖 Assistant again"
+            ],
+            [
+              "⏰ Later",
+              "✖ Ignore"
+            ],
+            [
+              "⏰ In the morning",
+              "⏰ In a week"
+            ]
+          ],
+          "time": "edited 08:31"
+        }
+      ]
+    },
+    "clear": {
+      "title": "Repo Pager",
+      "subtitle": "bot",
+      "messages": [
+        {
+          "text": "🧹 <b>Done things that still have a topic: 9</b>\nDelete their topics, with every message in them? Those of ignored things go too. What still waits for you stays.",
+          "buttons": [
+            [
+              "🗑 Delete them"
+            ]
+          ],
+          "time": "18:04"
         }
       ]
     },
@@ -204,7 +322,7 @@ window.CHAT = {
         {
           "name": "🙋 paperless-sync#316 Sync stops when a tag has a slash",
           "color": "#6fb9f0",
-          "text": "🙋 <b>New issue</b> in <a>Dennis-Otto/paperless-sync</a> by <b>sam-lee</b>\n<a>#316 Sync stops when a tag has a slash</a>\n<blockquote expandable>Since 1.6.2 the sync stops at the first document with a tag like Tax/2026. The log says: invalid path.</blockquote>",
+          "text": "🙋 <b>New issue</b> in <a>Dennis-Otto/paperless-sync</a> by <b>sam-lee</b>\n<a>#316 Sync stops when a tag has a slash</a>\n<blockquote>Since 1.6.2 the sync stops at the first document with a tag like Tax/2026. The log says: invalid path.</blockquote>",
           "time": "08:31"
         },
         {
@@ -248,7 +366,7 @@ window.CHAT = {
       "subtitle": "Repo Pager",
       "messages": [
         {
-          "text": "🙋 <b>Neues Issue</b> in <a>Dennis-Otto/paperless-sync</a> von <b>sam-lee</b>\n<a>#316 Sync bricht bei einem Tag mit Schrägstrich ab</a>\n<blockquote expandable>Seit 1.6.2 bricht der Sync beim ersten Dokument mit einem Tag wie Steuer/2026 ab. Im Log steht: invalid path.</blockquote>",
+          "text": "🙋 <b>Neues Issue</b> in <a>Dennis-Otto/paperless-sync</a> von <b>sam-lee</b>\n<a>#316 Sync bricht bei einem Tag mit Schrägstrich ab</a>\n<blockquote>Seit 1.6.2 bricht der Sync beim ersten Dokument mit einem Tag wie Steuer/2026 ab. Im Log steht: invalid path.</blockquote>",
           "buttons": [
             [
               "✍️ Antwort entwerfen",
@@ -265,7 +383,7 @@ window.CHAT = {
           "service": "Dieselbe Nachricht, eine Minute nach ✍️ Antwort entwerfen"
         },
         {
-          "text": "🙋 <b>Neues Issue</b> in <a>Dennis-Otto/paperless-sync</a> von <b>sam-lee</b>\n<a>#316 Sync bricht bei einem Tag mit Schrägstrich ab</a>\n<blockquote expandable>Seit 1.6.2 bricht der Sync beim ersten Dokument mit einem Tag wie Steuer/2026 ab. Im Log steht: invalid path.</blockquote>\n\n<b>Entwurf einer Antwort</b>, den „Senden“ genau so in deinem Namen postet:\n<blockquote>Danke für den genauen Bericht, @sam-lee! Ein Schrägstrich im Tag wurde zum Ordner im Pfad; der Fix ist in #318 und kommt mit 1.7.1.</blockquote>",
+          "text": "🙋 <b>Neues Issue</b> in <a>Dennis-Otto/paperless-sync</a> von <b>sam-lee</b>\n<a>#316 Sync bricht bei einem Tag mit Schrägstrich ab</a>\n<blockquote>Seit 1.6.2 bricht der Sync beim ersten Dokument mit einem Tag wie Steuer/2026 ab. Im Log steht: invalid path.</blockquote>\n\n<b>Entwurf einer Antwort</b>, den „Senden“ genau so in deinem Namen postet:\n<blockquote>Danke für den genauen Bericht, @sam-lee! Ein Schrägstrich im Tag wurde zum Ordner im Pfad; der Fix ist in #318 und kommt mit 1.7.1.</blockquote>",
           "buttons": [
             [
               "✅ Senden",
@@ -365,6 +483,68 @@ window.CHAT = {
         }
       ]
     },
+    "reply": {
+      "title": "💬 paperless-sync#298 Wie behalte ich die Ordner meines Scanners?",
+      "subtitle": "Repo Pager",
+      "messages": [
+        {
+          "text": "💬 <b>Neuer Kommentar</b> zu einer Diskussion in <a>Dennis-Otto/paperless-sync</a> von <b>sam-lee</b>\n<a>#298 Wie behalte ich die Ordner meines Scanners?</a>\n<blockquote>Hallo Dennis, vielen Dank dafür! Die Seite zu den Ordnern hatte ich gelesen, aber nicht, dass der Scanner seine eigenen behalten darf. Jetzt läuft es, und das Archiv sieht super aus.</blockquote>\n<i>✅ Auf GitHub wurde eine Antwort markiert.</i>",
+          "buttons": [
+            [
+              "✍️ Antwort entwerfen",
+              "❤️ Reagieren"
+            ],
+            [
+              "✖ Ignorieren"
+            ]
+          ],
+          "time": "22:27"
+        },
+        {
+          "own": "Was kann ich ihm antworten?",
+          "time": "22:31",
+          "reaction": "👍"
+        },
+        {
+          "text": "🤖 Er bedankt sich nur und hat keine Frage mehr. Eine kurze Zeile reicht.",
+          "buttons": [],
+          "time": "22:33"
+        },
+        {
+          "text": "💬 <b>Neuer Kommentar</b> zu einer Diskussion in <a>Dennis-Otto/paperless-sync</a> von <b>sam-lee</b>\n<a>#298 Wie behalte ich die Ordner meines Scanners?</a>\n<blockquote>Hallo Dennis, vielen Dank dafür! Die Seite zu den Ordnern hatte ich gelesen, aber nicht, dass der Scanner seine eigenen behalten darf. Jetzt läuft es, und das Archiv sieht super aus.</blockquote>\n\n<b>Entwurf einer Antwort</b>, den „Senden“ genau so als App des Pagers in der Diskussion postet:\n<blockquote>Freut mich, dass es läuft, @sam-lee! Wenn noch etwas ist, schreib einfach hier.</blockquote>",
+          "buttons": [
+            [
+              "✅ Senden",
+              "✏️ Bearbeiten"
+            ],
+            [
+              "❤️ Reagieren",
+              "✖ Ignorieren"
+            ]
+          ],
+          "time": "22:33"
+        }
+      ]
+    },
+    "workflow": {
+      "title": "🔴 Docker E2E in paperless-sync",
+      "subtitle": "Repo Pager",
+      "messages": [
+        {
+          "text": "🔴 <b>Docker E2E scheitert auf main in <a>Dennis-Otto/paperless-sync</a></b>\nGescheitert: <a>nextcloud</a> › Run the end-to-end tests\n<blockquote>First error: Nextcloud 35 (35.0.4): The link of a synced document opens no page.</blockquote>\nSeit: <a>feat: a share link for every synced document (#309)</a>\nGescheitert am 04.11.2026 um 08:00 UTC.",
+          "buttons": [
+            [
+              "🔁 Neu starten",
+              "🛠 Fix starten"
+            ],
+            [
+              "✖ Ignorieren"
+            ]
+          ],
+          "time": "08:15"
+        }
+      ]
+    },
     "done": {
       "title": "✅ 🔴 Links in issue-assistant",
       "subtitle": "Repo Pager",
@@ -377,6 +557,62 @@ window.CHAT = {
             ]
           ],
           "time": "07:58"
+        }
+      ]
+    },
+    "later": {
+      "title": "🙋 paperless-sync#316 Sync bricht bei einem Tag mit Schrägstrich ab",
+      "subtitle": "Repo Pager",
+      "messages": [
+        {
+          "text": "🙋 <b>Neues Issue</b> in <a>Dennis-Otto/paperless-sync</a> von <b>sam-lee</b>\n<a>#316 Sync bricht bei einem Tag mit Schrägstrich ab</a>\n<blockquote>Seit 1.6.2 bricht der Sync beim ersten Dokument mit einem Tag wie Steuer/2026 ab. Im Log steht: invalid path.</blockquote>",
+          "buttons": [
+            [
+              "✍️ Antwort entwerfen",
+              "🤖 Assistent nochmal"
+            ],
+            [
+              "⏰ Später",
+              "✖ Ignorieren"
+            ]
+          ],
+          "time": "08:31"
+        },
+        {
+          "service": "Dieselbe Nachricht nach ⏰ Später"
+        },
+        {
+          "text": "🙋 <b>Neues Issue</b> in <a>Dennis-Otto/paperless-sync</a> von <b>sam-lee</b>\n<a>#316 Sync bricht bei einem Tag mit Schrägstrich ab</a>\n<blockquote>Seit 1.6.2 bricht der Sync beim ersten Dokument mit einem Tag wie Steuer/2026 ab. Im Log steht: invalid path.</blockquote>\n⏰ Zurück am 04.11.2026 um 12:32 UTC.",
+          "buttons": [
+            [
+              "✍️ Antwort entwerfen",
+              "🤖 Assistent nochmal"
+            ],
+            [
+              "⏰ Später",
+              "✖ Ignorieren"
+            ],
+            [
+              "⏰ Morgen früh",
+              "⏰ In einer Woche"
+            ]
+          ],
+          "time": "bearbeitet 08:31"
+        }
+      ]
+    },
+    "clear": {
+      "title": "Repo Pager",
+      "subtitle": "Bot",
+      "messages": [
+        {
+          "text": "🧹 <b>Erledigte Sachen, die noch ein Thema haben: 9</b>\nIhre Themen löschen, mit jeder Nachricht darin? Die ignorierter Sachen gehen mit. Was noch auf dich wartet, bleibt.",
+          "buttons": [
+            [
+              "🗑 Löschen"
+            ]
+          ],
+          "time": "18:04"
         }
       ]
     },
@@ -426,7 +662,7 @@ window.CHAT = {
         {
           "name": "🙋 paperless-sync#316 Sync bricht bei einem Tag mit Schrägstrich ab",
           "color": "#6fb9f0",
-          "text": "🙋 <b>Neues Issue</b> in <a>Dennis-Otto/paperless-sync</a> von <b>sam-lee</b>\n<a>#316 Sync bricht bei einem Tag mit Schrägstrich ab</a>\n<blockquote expandable>Seit 1.6.2 bricht der Sync beim ersten Dokument mit einem Tag wie Steuer/2026 ab. Im Log steht: invalid path.</blockquote>",
+          "text": "🙋 <b>Neues Issue</b> in <a>Dennis-Otto/paperless-sync</a> von <b>sam-lee</b>\n<a>#316 Sync bricht bei einem Tag mit Schrägstrich ab</a>\n<blockquote>Seit 1.6.2 bricht der Sync beim ersten Dokument mit einem Tag wie Steuer/2026 ab. Im Log steht: invalid path.</blockquote>",
           "time": "08:31"
         },
         {

@@ -1,6 +1,6 @@
 # A visual change sends one message per pull request, with the few changes that the eye sees
 
-- Status: accepted
+- Status: accepted, amended by [0362](0362-only-what-waits-for-the-maintainer-notifies.md): the pictures of the maintainer's own pull request that merges by itself come quietly
 - Date: 2026-11-17
 
 ## Context

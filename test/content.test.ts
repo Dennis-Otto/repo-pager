@@ -107,14 +107,14 @@ describe("the start of a text", () => {
   });
 
   it("is cut to its most characters, never inside an emoji", () => {
-    const long = excerpt("x".repeat(2000)) as string;
+    const long = excerpt("x".repeat(MAX_EXCERPT + 1)) as string;
     expect(long).toHaveLength(MAX_EXCERPT);
     expect(long.endsWith("x…")).toBe(true);
     const emoji = excerpt(`${"x".repeat(MAX_EXCERPT - 2)}😀😀`) as string;
     expect(emoji).toBe(`${"x".repeat(MAX_EXCERPT - 2)}…`);
     expect(cut("a😀b", 3)).toBe("a…");
     fc.assert(
-      fc.property(fc.string({ maxLength: 2000 }), (text) => {
+      fc.property(fc.string({ maxLength: 2 * MAX_EXCERPT }), (text) => {
         const start = excerpt(text);
         return start === undefined || start.length <= MAX_EXCERPT;
       }),
@@ -124,7 +124,7 @@ describe("the start of a text", () => {
   it("reads a body of any size at once", () => {
     const begin = Date.now();
     expect(excerpt("<!--".repeat(200_000))).toBeUndefined();
-    expect(excerpt(`a${" ".repeat(1000)}b`)).toBe(
+    expect(excerpt(`a${" ".repeat(MAX_EXCERPT)}b`)).toBe(
       `a${" ".repeat(MAX_EXCERPT - 2)}…`,
     );
     expect(excerpt("<!---->".repeat(9000))).toBeUndefined();
