@@ -1,3 +1,7 @@
+---
+title: "Telegram-Bot für GitHub: nur, was dich braucht"
+---
+
 # Repo Pager
 
 Ein Telegram-Bot auf einem Cloudflare Worker, der seinem Maintainer nur meldet, was ihn in seinen GitHub-Repositorys braucht, und es mit einem Knopf erledigt. Du betreibst ihn selbst, mit den kostenlosen Tarifen von Cloudflare und Telegram.
