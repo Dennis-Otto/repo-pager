@@ -157,7 +157,8 @@ async function ask(w: World, extra: object = {}) {
   const body = w.net.telegram("sendMessage").at(-1)?.body;
   return {
     lines: String(body?.text)
-      .replace(/<[^>]+>/g, "")
+      .replace(/<\/?b>/g, "")
+      .replace(/<a href="[^"]*">([^<]+)<\/a>/g, "$1")
       .split("\n"),
     text: String(body?.text),
     buttons: (body?.reply_markup?.inline_keyboard ?? []) as {
