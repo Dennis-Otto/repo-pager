@@ -1,6 +1,6 @@
 // The rules of what counts, event by event: each kind of event that pages the
 // maintainer, and each reason why one doesn't.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import buildRelease from "../.github/workflows/build-release.yml?raw";

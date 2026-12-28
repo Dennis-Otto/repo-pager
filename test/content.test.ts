@@ -1,7 +1,7 @@
 // What a thing says: the start of the text of an issue, a pull request, a
 // discussion or a comment, and the notes of a release from the body of its pull
 // request, as release-please and the blueprint write it.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {

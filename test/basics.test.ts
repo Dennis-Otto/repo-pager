@@ -1,6 +1,6 @@
 // The small parts: the cryptography, the settings, the allowlist of the buttons and
 // the escaping of every text that a message shows.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
