@@ -1,6 +1,6 @@
 // The small parts: the cryptography, the settings, the allowlist of the buttons and
 // the escaping of every text that a message shows.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -69,11 +69,11 @@ describe("cryptography", () => {
     expect(safeEqual("secret", "secrets")).toBe(false);
   });
 
-  it("reads hexadecimal digits and refuses anything else", () => {
+  it("reads hexadecimal digits and refuses anything else", async () => {
     expect(fromHex("00ff10")).toEqual(new Uint8Array([0, 255, 16]));
     expect(fromHex("abc")).toBeNull();
     expect(fromHex("zz")).toBeNull();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.uint8Array(), (bytes) => {
         expect(fromHex(toHex(bytes))).toEqual(bytes);
       }),
@@ -462,7 +462,7 @@ describe("the buttons", () => {
     ]);
   });
 
-  it("read back the data that they wrote, and nothing else", () => {
+  it("read back the data that they wrote, and nothing else", async () => {
     expect(parsePress(`send:${ID}:3`)).toEqual({
       action: "send",
       id: ID,
@@ -475,7 +475,7 @@ describe("the buttons", () => {
     });
     expect(parsePress(`remove:${ID}`)).toBeNull();
     expect(parsePress("later:other")).toBeNull();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.string(), (data) => {
         const press = parsePress(data);
         return press === null || data.startsWith(`${press.action}:`);
@@ -495,12 +495,14 @@ describe("the buttons", () => {
 });
 
 describe("the text of a message", () => {
-  it("escapes every text and cuts long ones", () => {
+  it("escapes every text and cuts long ones", async () => {
     expect(html(`<a href="x">&</a>`)).toBe(
       "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;",
     );
     expect(html("abcdef", 4)).toBe("abc…");
-    fc.assert(fc.property(fc.string(), (text) => !/[<>"]/.test(html(text))));
+    await fc.assert(
+      fc.property(fc.string(), (text) => !/[<>"]/.test(html(text))),
+    );
   });
 
   it("links only to GitHub", () => {
@@ -586,7 +588,7 @@ describe("the text of a message", () => {
     expect(render(contribution(), START, en)).not.toContain("blockquote");
   });
 
-  it("counts the characters as Telegram does, without tags and with an entity as one", () => {
+  it("counts the characters as Telegram does, without tags and with an entity as one", async () => {
     expect(
       visible('<a href="https://github.com/">a &amp; b</a> &lt;&gt;&quot;'),
     ).toBe(9);
@@ -596,7 +598,7 @@ describe("the text of a message", () => {
     expect(visible("<".repeat(200_000))).toBe(0);
     expect(visible("&".repeat(200_000))).toBe(200_000);
     expect(Date.now() - begin).toBeLessThan(1000);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.string(),
         (text) => visible(html(text, 10_000)) === text.length,

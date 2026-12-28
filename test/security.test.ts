@@ -5,7 +5,7 @@
 // next to code scanning, named by the kind of its secret and its file, never the
 // secret.
 import { env } from "cloudflare:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { press } from "../src/actions.ts";
@@ -386,12 +386,12 @@ describe("the rules of secret scanning", () => {
     }
   });
 
-  it("classify any payload without an error", () => {
+  it("classify any payload without an error", async () => {
     const events = fc.constantFrom(
       "repository_advisory",
       "secret_scanning_alert",
     );
-    fc.assert(
+    await fc.assert(
       fc.property(events, fc.object(), (name, extra) => {
         const outcome = classify(name, event(extra), ME);
         return "signal" in outcome || typeof outcome.ignored === "string";
