@@ -2700,7 +2700,7 @@ describe("any payload", () => {
     { requiredKeys: [] },
   );
 
-  it("is classified without an error, as a signal of its repository or with a reason", () => {
+  it("is classified without an error, as a signal of its repository or with a reason", async () => {
     const events = fc.constantFrom(
       "issues",
       "pull_request",
@@ -2719,7 +2719,7 @@ describe("any payload", () => {
       "push",
     );
     const signals = new Set<string>();
-    fc.assert(
+    await fc.assert(
       fc.property(events, payloads, (name, extra) => {
         const outcome = classify(name, event(extra as unknown as Payload), ME);
         if ("ignored" in outcome) {

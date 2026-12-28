@@ -386,12 +386,12 @@ describe("the rules of secret scanning", () => {
     }
   });
 
-  it("classify any payload without an error", () => {
+  it("classify any payload without an error", async () => {
     const events = fc.constantFrom(
       "repository_advisory",
       "secret_scanning_alert",
     );
-    fc.assert(
+    await fc.assert(
       fc.property(events, fc.object(), (name, extra) => {
         const outcome = classify(name, event(extra), ME);
         return "signal" in outcome || typeof outcome.ignored === "string";
