@@ -7,6 +7,12 @@ requests when there is none.
 
 ## Unreleased
 
+## [0.20.1](https://github.com/Dennis-Otto/repo-pager/compare/v0.20.0...v0.20.1) (2026-12-28)
+
+### Bug fixes
+
+* **deps:** let fast-check 5 pass ([#394](https://github.com/Dennis-Otto/repo-pager/issues/394)) ([49daccf](https://github.com/Dennis-Otto/repo-pager/commit/49daccf1e8aad30a0257bf98fedd2bbf5dd2ceb1))
+
 ## [0.20.0](https://github.com/Dennis-Otto/repo-pager/compare/v0.19.0...v0.20.0) (2026-12-23)
 
 ### Features
