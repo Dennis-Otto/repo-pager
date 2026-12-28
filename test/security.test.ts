@@ -5,7 +5,7 @@
 // next to code scanning, named by the kind of its secret and its file, never the
 // secret.
 import { env } from "cloudflare:test";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { press } from "../src/actions.ts";
