@@ -1,7 +1,7 @@
 // What a thing says: the start of the text of an issue, a pull request, a
 // discussion or a comment, and the notes of a release from the body of its pull
 // request, as release-please and the blueprint write it.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -106,14 +106,14 @@ describe("the start of a text", () => {
     expect(withoutComments("<!---->")).toBe("");
   });
 
-  it("is cut to its most characters, never inside an emoji", () => {
+  it("is cut to its most characters, never inside an emoji", async () => {
     const long = excerpt("x".repeat(MAX_EXCERPT + 1)) as string;
     expect(long).toHaveLength(MAX_EXCERPT);
     expect(long.endsWith("x…")).toBe(true);
     const emoji = excerpt(`${"x".repeat(MAX_EXCERPT - 2)}😀😀`) as string;
     expect(emoji).toBe(`${"x".repeat(MAX_EXCERPT - 2)}…`);
     expect(cut("a😀b", 3)).toBe("a…");
-    fc.assert(
+    await fc.assert(
       fc.property(fc.string({ maxLength: 2 * MAX_EXCERPT }), (text) => {
         const start = excerpt(text);
         return start === undefined || start.length <= MAX_EXCERPT;
